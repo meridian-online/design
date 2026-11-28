@@ -17,6 +17,35 @@ use kurbo::{PathEl, Point};
 
 use super::Icon;
 
+/// Tabler outline `abc`.
+#[rustfmt::skip]
+pub const ABC: Icon = Icon {
+    name: "abc",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 16.0)),
+        PathEl::LineTo(Point::new(3.0, 10.0)),
+        PathEl::CurveTo(Point::new(3.0, 8.895431), Point::new(3.895431, 8.0), Point::new(5.0, 8.0)),
+        PathEl::CurveTo(Point::new(6.104569, 8.0), Point::new(7.0, 8.895431), Point::new(7.0, 10.0)),
+        PathEl::LineTo(Point::new(7.0, 16.0)),
+        PathEl::MoveTo(Point::new(3.0, 13.0)),
+        PathEl::LineTo(Point::new(7.0, 13.0)),
+        PathEl::MoveTo(Point::new(10.0, 8.0)),
+        PathEl::LineTo(Point::new(10.0, 14.0)),
+        PathEl::CurveTo(Point::new(10.0, 15.104569), Point::new(10.895431, 16.0), Point::new(12.0, 16.0)),
+        PathEl::CurveTo(Point::new(13.104569, 16.0), Point::new(14.0, 15.104569), Point::new(14.0, 14.0)),
+        PathEl::LineTo(Point::new(14.0, 13.0)),
+        PathEl::CurveTo(Point::new(14.0, 11.895431), Point::new(13.104569, 11.0), Point::new(12.0, 11.0)),
+        PathEl::CurveTo(Point::new(10.895431, 11.0), Point::new(10.0, 11.895431), Point::new(10.0, 13.0)),
+        PathEl::LineTo(Point::new(10.0, 14.0)),
+        PathEl::MoveTo(Point::new(20.732, 12.0)),
+        PathEl::CurveTo(Point::new(20.279372, 11.216117), Point::new(19.356688, 10.833958), Point::new(18.482355, 11.068238)),
+        PathEl::CurveTo(Point::new(17.608023, 11.302518), Point::new(17.00004, 12.094824), Point::new(17.0, 13.0)),
+        PathEl::LineTo(Point::new(17.0, 14.0)),
+        PathEl::CurveTo(Point::new(17.000184, 14.902898), Point::new(17.605297, 15.693708), Point::new(18.476747, 15.929931)),
+        PathEl::CurveTo(Point::new(19.348196, 16.166153), Point::new(20.269852, 15.789201), Point::new(20.726, 15.01)),
+    ],
+};
+
 /// Tabler outline `adjustments`.
 #[rustfmt::skip]
 pub const ADJUSTMENTS: Icon = Icon {
@@ -164,6 +193,98 @@ pub const AXIS_Y: Icon = Icon {
     ],
 };
 
+/// Tabler outline `barcode`.
+#[rustfmt::skip]
+pub const BARCODE: Icon = Icon {
+    name: "barcode",
+    els: &[
+        PathEl::MoveTo(Point::new(4.0, 7.0)),
+        PathEl::LineTo(Point::new(4.0, 6.0)),
+        PathEl::CurveTo(Point::new(4.0, 4.895431), Point::new(4.895431, 4.0), Point::new(6.0, 4.0)),
+        PathEl::LineTo(Point::new(8.0, 4.0)),
+        PathEl::MoveTo(Point::new(4.0, 17.0)),
+        PathEl::LineTo(Point::new(4.0, 18.0)),
+        PathEl::CurveTo(Point::new(4.0, 19.104569), Point::new(4.895431, 20.0), Point::new(6.0, 20.0)),
+        PathEl::LineTo(Point::new(8.0, 20.0)),
+        PathEl::MoveTo(Point::new(16.0, 4.0)),
+        PathEl::LineTo(Point::new(18.0, 4.0)),
+        PathEl::CurveTo(Point::new(19.104569, 4.0), Point::new(20.0, 4.895431), Point::new(20.0, 6.0)),
+        PathEl::LineTo(Point::new(20.0, 7.0)),
+        PathEl::MoveTo(Point::new(16.0, 20.0)),
+        PathEl::LineTo(Point::new(18.0, 20.0)),
+        PathEl::CurveTo(Point::new(19.104569, 20.0), Point::new(20.0, 19.104569), Point::new(20.0, 18.0)),
+        PathEl::LineTo(Point::new(20.0, 17.0)),
+        PathEl::MoveTo(Point::new(5.0, 11.0)),
+        PathEl::LineTo(Point::new(6.0, 11.0)),
+        PathEl::LineTo(Point::new(6.0, 13.0)),
+        PathEl::LineTo(Point::new(5.0, 13.0)),
+        PathEl::LineTo(Point::new(5.0, 11.0)),
+        PathEl::MoveTo(Point::new(10.0, 11.0)),
+        PathEl::LineTo(Point::new(10.0, 13.0)),
+        PathEl::MoveTo(Point::new(14.0, 11.0)),
+        PathEl::LineTo(Point::new(15.0, 11.0)),
+        PathEl::LineTo(Point::new(15.0, 13.0)),
+        PathEl::LineTo(Point::new(14.0, 13.0)),
+        PathEl::LineTo(Point::new(14.0, 11.0)),
+        PathEl::MoveTo(Point::new(19.0, 11.0)),
+        PathEl::LineTo(Point::new(19.0, 13.0)),
+    ],
+};
+
+/// Tabler outline `bookmark`.
+#[rustfmt::skip]
+pub const BOOKMARK: Icon = Icon {
+    name: "bookmark",
+    els: &[
+        PathEl::MoveTo(Point::new(18.0, 7.0)),
+        PathEl::LineTo(Point::new(18.0, 21.0)),
+        PathEl::LineTo(Point::new(12.0, 17.0)),
+        PathEl::LineTo(Point::new(6.0, 21.0)),
+        PathEl::LineTo(Point::new(6.0, 7.0)),
+        PathEl::CurveTo(Point::new(6.0, 4.790861), Point::new(7.790861, 3.0), Point::new(10.0, 3.0)),
+        PathEl::LineTo(Point::new(14.0, 3.0)),
+        PathEl::CurveTo(Point::new(16.209139, 3.0), Point::new(18.0, 4.790861), Point::new(18.0, 7.0)),
+    ],
+};
+
+/// Tabler outline `braces`.
+#[rustfmt::skip]
+pub const BRACES: Icon = Icon {
+    name: "braces",
+    els: &[
+        PathEl::MoveTo(Point::new(7.0, 4.0)),
+        PathEl::CurveTo(Point::new(5.895431, 4.0), Point::new(5.0, 4.895431), Point::new(5.0, 6.0)),
+        PathEl::LineTo(Point::new(5.0, 9.0)),
+        PathEl::CurveTo(Point::new(5.0, 10.656854), Point::new(4.104569, 12.0), Point::new(3.0, 12.0)),
+        PathEl::CurveTo(Point::new(4.104569, 12.0), Point::new(5.0, 13.343146), Point::new(5.0, 15.0)),
+        PathEl::LineTo(Point::new(5.0, 18.0)),
+        PathEl::CurveTo(Point::new(5.0, 19.104569), Point::new(5.895431, 20.0), Point::new(7.0, 20.0)),
+        PathEl::MoveTo(Point::new(17.0, 4.0)),
+        PathEl::CurveTo(Point::new(18.104569, 4.0), Point::new(19.0, 4.895431), Point::new(19.0, 6.0)),
+        PathEl::LineTo(Point::new(19.0, 9.0)),
+        PathEl::CurveTo(Point::new(19.0, 10.656854), Point::new(19.895431, 12.0), Point::new(21.0, 12.0)),
+        PathEl::CurveTo(Point::new(19.895431, 12.0), Point::new(19.0, 13.343146), Point::new(19.0, 15.0)),
+        PathEl::LineTo(Point::new(19.0, 18.0)),
+        PathEl::CurveTo(Point::new(19.0, 19.104569), Point::new(18.104569, 20.0), Point::new(17.0, 20.0)),
+    ],
+};
+
+/// Tabler outline `brackets`.
+#[rustfmt::skip]
+pub const BRACKETS: Icon = Icon {
+    name: "brackets",
+    els: &[
+        PathEl::MoveTo(Point::new(8.0, 4.0)),
+        PathEl::LineTo(Point::new(5.0, 4.0)),
+        PathEl::LineTo(Point::new(5.0, 20.0)),
+        PathEl::LineTo(Point::new(8.0, 20.0)),
+        PathEl::MoveTo(Point::new(16.0, 4.0)),
+        PathEl::LineTo(Point::new(19.0, 4.0)),
+        PathEl::LineTo(Point::new(19.0, 20.0)),
+        PathEl::LineTo(Point::new(16.0, 20.0)),
+    ],
+};
+
 /// Tabler outline `bucket-droplet`.
 #[rustfmt::skip]
 pub const BUCKET_DROPLET: Icon = Icon {
@@ -187,6 +308,202 @@ pub const BUCKET_DROPLET: Icon = Icon {
         PathEl::CurveTo(Point::new(20.724, 13.85), Point::new(21.357, 12.673), Point::new(20.799, 11.595)),
         PathEl::CurveTo(Point::new(20.427, 10.877), Point::new(19.079, 8.578), Point::new(16.752, 4.7)),
         PathEl::CurveTo(Point::new(16.493249, 4.25929), Point::new(16.179387, 3.853354), Point::new(15.818, 3.492)),
+    ],
+};
+
+/// Tabler outline `building-bank`.
+#[rustfmt::skip]
+pub const BUILDING_BANK: Icon = Icon {
+    name: "building-bank",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 21.0)),
+        PathEl::LineTo(Point::new(21.0, 21.0)),
+        PathEl::MoveTo(Point::new(3.0, 10.0)),
+        PathEl::LineTo(Point::new(21.0, 10.0)),
+        PathEl::MoveTo(Point::new(5.0, 6.0)),
+        PathEl::LineTo(Point::new(12.0, 3.0)),
+        PathEl::LineTo(Point::new(19.0, 6.0)),
+        PathEl::MoveTo(Point::new(4.0, 10.0)),
+        PathEl::LineTo(Point::new(4.0, 21.0)),
+        PathEl::MoveTo(Point::new(20.0, 10.0)),
+        PathEl::LineTo(Point::new(20.0, 21.0)),
+        PathEl::MoveTo(Point::new(8.0, 14.0)),
+        PathEl::LineTo(Point::new(8.0, 17.0)),
+        PathEl::MoveTo(Point::new(12.0, 14.0)),
+        PathEl::LineTo(Point::new(12.0, 17.0)),
+        PathEl::MoveTo(Point::new(16.0, 14.0)),
+        PathEl::LineTo(Point::new(16.0, 17.0)),
+    ],
+};
+
+/// Tabler outline `building-community`.
+#[rustfmt::skip]
+pub const BUILDING_COMMUNITY: Icon = Icon {
+    name: "building-community",
+    els: &[
+        PathEl::MoveTo(Point::new(8.0, 9.0)),
+        PathEl::LineTo(Point::new(13.0, 14.0)),
+        PathEl::LineTo(Point::new(13.0, 21.0)),
+        PathEl::LineTo(Point::new(8.0, 21.0)),
+        PathEl::LineTo(Point::new(8.0, 17.0)),
+        PathEl::MoveTo(Point::new(8.0, 21.0)),
+        PathEl::LineTo(Point::new(3.0, 21.0)),
+        PathEl::LineTo(Point::new(3.0, 14.0)),
+        PathEl::LineTo(Point::new(8.0, 9.0)),
+        PathEl::MoveTo(Point::new(9.0, 10.0)),
+        PathEl::LineTo(Point::new(9.0, 4.0)),
+        PathEl::CurveTo(Point::new(9.0, 3.447715), Point::new(9.447715, 3.0), Point::new(10.0, 3.0)),
+        PathEl::LineTo(Point::new(20.0, 3.0)),
+        PathEl::CurveTo(Point::new(20.552285, 3.0), Point::new(21.0, 3.447715), Point::new(21.0, 4.0)),
+        PathEl::LineTo(Point::new(21.0, 21.0)),
+        PathEl::LineTo(Point::new(13.0, 21.0)),
+        PathEl::MoveTo(Point::new(13.0, 7.0)),
+        PathEl::LineTo(Point::new(13.0, 7.01)),
+        PathEl::MoveTo(Point::new(17.0, 7.0)),
+        PathEl::LineTo(Point::new(17.0, 7.01)),
+        PathEl::MoveTo(Point::new(17.0, 11.0)),
+        PathEl::LineTo(Point::new(17.0, 11.01)),
+        PathEl::MoveTo(Point::new(17.0, 15.0)),
+        PathEl::LineTo(Point::new(17.0, 15.01)),
+    ],
+};
+
+/// Tabler outline `building-factory`.
+#[rustfmt::skip]
+pub const BUILDING_FACTORY: Icon = Icon {
+    name: "building-factory",
+    els: &[
+        PathEl::MoveTo(Point::new(4.0, 21.0)),
+        PathEl::CurveTo(Point::new(5.147, 16.98), Point::new(5.983, 12.973), Point::new(6.0, 9.0)),
+        PathEl::LineTo(Point::new(12.0, 9.0)),
+        PathEl::CurveTo(Point::new(12.017, 12.973), Point::new(12.853, 16.98), Point::new(14.0, 21.0)),
+        PathEl::MoveTo(Point::new(12.5, 13.0)),
+        PathEl::LineTo(Point::new(17.0, 13.0)),
+        PathEl::CurveTo(Point::new(17.025, 15.612), Point::new(17.894, 18.296), Point::new(19.0, 21.0)),
+        PathEl::MoveTo(Point::new(9.0, 5.0)),
+        PathEl::CurveTo(Point::new(9.461176, 4.357492), Point::new(10.209288, 3.983436), Point::new(11.0, 4.0)),
+        PathEl::CurveTo(Point::new(11.790712, 3.983436), Point::new(12.538824, 4.357492), Point::new(13.0, 5.0)),
+        PathEl::CurveTo(Point::new(13.461176, 5.642508), Point::new(14.209288, 6.016564), Point::new(15.0, 6.0)),
+        PathEl::CurveTo(Point::new(15.790712, 6.016564), Point::new(16.538824, 5.642508), Point::new(17.0, 5.0)),
+        PathEl::CurveTo(Point::new(17.461176, 4.357492), Point::new(18.209288, 3.983436), Point::new(19.0, 4.0)),
+        PathEl::CurveTo(Point::new(19.790712, 3.983436), Point::new(20.538824, 4.357492), Point::new(21.0, 5.0)),
+        PathEl::MoveTo(Point::new(3.0, 21.0)),
+        PathEl::LineTo(Point::new(22.0, 21.0)),
+    ],
+};
+
+/// Tabler outline `calendar`.
+#[rustfmt::skip]
+pub const CALENDAR: Icon = Icon {
+    name: "calendar",
+    els: &[
+        PathEl::MoveTo(Point::new(4.0, 7.0)),
+        PathEl::CurveTo(Point::new(4.0, 5.895431), Point::new(4.895431, 5.0), Point::new(6.0, 5.0)),
+        PathEl::LineTo(Point::new(18.0, 5.0)),
+        PathEl::CurveTo(Point::new(19.104569, 5.0), Point::new(20.0, 5.895431), Point::new(20.0, 7.0)),
+        PathEl::LineTo(Point::new(20.0, 19.0)),
+        PathEl::CurveTo(Point::new(20.0, 20.104569), Point::new(19.104569, 21.0), Point::new(18.0, 21.0)),
+        PathEl::LineTo(Point::new(6.0, 21.0)),
+        PathEl::CurveTo(Point::new(4.895431, 21.0), Point::new(4.0, 20.104569), Point::new(4.0, 19.0)),
+        PathEl::LineTo(Point::new(4.0, 7.0)),
+        PathEl::MoveTo(Point::new(16.0, 3.0)),
+        PathEl::LineTo(Point::new(16.0, 7.0)),
+        PathEl::MoveTo(Point::new(8.0, 3.0)),
+        PathEl::LineTo(Point::new(8.0, 7.0)),
+        PathEl::MoveTo(Point::new(4.0, 11.0)),
+        PathEl::LineTo(Point::new(20.0, 11.0)),
+        PathEl::MoveTo(Point::new(11.0, 15.0)),
+        PathEl::LineTo(Point::new(12.0, 15.0)),
+        PathEl::MoveTo(Point::new(12.0, 15.0)),
+        PathEl::LineTo(Point::new(12.0, 18.0)),
+    ],
+};
+
+/// Tabler outline `calendar-event`.
+#[rustfmt::skip]
+pub const CALENDAR_EVENT: Icon = Icon {
+    name: "calendar-event",
+    els: &[
+        PathEl::MoveTo(Point::new(4.0, 7.0)),
+        PathEl::CurveTo(Point::new(4.0, 5.895431), Point::new(4.895431, 5.0), Point::new(6.0, 5.0)),
+        PathEl::LineTo(Point::new(18.0, 5.0)),
+        PathEl::CurveTo(Point::new(19.104569, 5.0), Point::new(20.0, 5.895431), Point::new(20.0, 7.0)),
+        PathEl::LineTo(Point::new(20.0, 19.0)),
+        PathEl::CurveTo(Point::new(20.0, 20.104569), Point::new(19.104569, 21.0), Point::new(18.0, 21.0)),
+        PathEl::LineTo(Point::new(6.0, 21.0)),
+        PathEl::CurveTo(Point::new(4.895431, 21.0), Point::new(4.0, 20.104569), Point::new(4.0, 19.0)),
+        PathEl::LineTo(Point::new(4.0, 7.0)),
+        PathEl::MoveTo(Point::new(16.0, 3.0)),
+        PathEl::LineTo(Point::new(16.0, 7.0)),
+        PathEl::MoveTo(Point::new(8.0, 3.0)),
+        PathEl::LineTo(Point::new(8.0, 7.0)),
+        PathEl::MoveTo(Point::new(4.0, 11.0)),
+        PathEl::LineTo(Point::new(20.0, 11.0)),
+        PathEl::MoveTo(Point::new(8.0, 15.0)),
+        PathEl::LineTo(Point::new(10.0, 15.0)),
+        PathEl::LineTo(Point::new(10.0, 17.0)),
+        PathEl::LineTo(Point::new(8.0, 17.0)),
+        PathEl::LineTo(Point::new(8.0, 15.0)),
+    ],
+};
+
+/// Tabler outline `calendar-stats`.
+#[rustfmt::skip]
+pub const CALENDAR_STATS: Icon = Icon {
+    name: "calendar-stats",
+    els: &[
+        PathEl::MoveTo(Point::new(11.795, 21.0)),
+        PathEl::LineTo(Point::new(5.0, 21.0)),
+        PathEl::CurveTo(Point::new(3.895431, 21.0), Point::new(3.0, 20.104569), Point::new(3.0, 19.0)),
+        PathEl::LineTo(Point::new(3.0, 7.0)),
+        PathEl::CurveTo(Point::new(3.0, 5.895431), Point::new(3.895431, 5.0), Point::new(5.0, 5.0)),
+        PathEl::LineTo(Point::new(17.0, 5.0)),
+        PathEl::CurveTo(Point::new(18.104569, 5.0), Point::new(19.0, 5.895431), Point::new(19.0, 7.0)),
+        PathEl::LineTo(Point::new(19.0, 11.0)),
+        PathEl::MoveTo(Point::new(18.0, 14.0)),
+        PathEl::LineTo(Point::new(18.0, 18.0)),
+        PathEl::LineTo(Point::new(22.0, 18.0)),
+        PathEl::MoveTo(Point::new(14.0, 18.0)),
+        PathEl::CurveTo(Point::new(14.0, 20.209139), Point::new(15.790861, 22.0), Point::new(18.0, 22.0)),
+        PathEl::CurveTo(Point::new(20.209139, 22.0), Point::new(22.0, 20.209139), Point::new(22.0, 18.0)),
+        PathEl::CurveTo(Point::new(22.0, 15.790861), Point::new(20.209139, 14.0), Point::new(18.0, 14.0)),
+        PathEl::CurveTo(Point::new(15.790861, 14.0), Point::new(14.0, 15.790861), Point::new(14.0, 18.0)),
+        PathEl::MoveTo(Point::new(15.0, 3.0)),
+        PathEl::LineTo(Point::new(15.0, 7.0)),
+        PathEl::MoveTo(Point::new(7.0, 3.0)),
+        PathEl::LineTo(Point::new(7.0, 7.0)),
+        PathEl::MoveTo(Point::new(3.0, 11.0)),
+        PathEl::LineTo(Point::new(19.0, 11.0)),
+    ],
+};
+
+/// Tabler outline `cash`.
+#[rustfmt::skip]
+pub const CASH: Icon = Icon {
+    name: "cash",
+    els: &[
+        PathEl::MoveTo(Point::new(7.0, 15.0)),
+        PathEl::LineTo(Point::new(4.0, 15.0)),
+        PathEl::CurveTo(Point::new(3.447715, 15.0), Point::new(3.0, 14.552285), Point::new(3.0, 14.0)),
+        PathEl::LineTo(Point::new(3.0, 6.0)),
+        PathEl::CurveTo(Point::new(3.0, 5.447715), Point::new(3.447715, 5.0), Point::new(4.0, 5.0)),
+        PathEl::LineTo(Point::new(16.0, 5.0)),
+        PathEl::CurveTo(Point::new(16.552285, 5.0), Point::new(17.0, 5.447715), Point::new(17.0, 6.0)),
+        PathEl::LineTo(Point::new(17.0, 9.0)),
+        PathEl::MoveTo(Point::new(7.0, 10.0)),
+        PathEl::CurveTo(Point::new(7.0, 9.447715), Point::new(7.447715, 9.0), Point::new(8.0, 9.0)),
+        PathEl::LineTo(Point::new(20.0, 9.0)),
+        PathEl::CurveTo(Point::new(20.552285, 9.0), Point::new(21.0, 9.447715), Point::new(21.0, 10.0)),
+        PathEl::LineTo(Point::new(21.0, 18.0)),
+        PathEl::CurveTo(Point::new(21.0, 18.552285), Point::new(20.552285, 19.0), Point::new(20.0, 19.0)),
+        PathEl::LineTo(Point::new(8.0, 19.0)),
+        PathEl::CurveTo(Point::new(7.447715, 19.0), Point::new(7.0, 18.552285), Point::new(7.0, 18.0)),
+        PathEl::LineTo(Point::new(7.0, 10.0)),
+        PathEl::MoveTo(Point::new(12.0, 14.0)),
+        PathEl::CurveTo(Point::new(12.0, 15.104569), Point::new(12.895431, 16.0), Point::new(14.0, 16.0)),
+        PathEl::CurveTo(Point::new(15.104569, 16.0), Point::new(16.0, 15.104569), Point::new(16.0, 14.0)),
+        PathEl::CurveTo(Point::new(16.0, 12.895431), Point::new(15.104569, 12.0), Point::new(14.0, 12.0)),
+        PathEl::CurveTo(Point::new(12.895431, 12.0), Point::new(12.0, 12.895431), Point::new(12.0, 14.0)),
     ],
 };
 
@@ -240,6 +557,53 @@ pub const CHART_BAR: Icon = Icon {
         PathEl::CurveTo(Point::new(9.447715, 20.0), Point::new(9.0, 19.552285), Point::new(9.0, 19.0)),
         PathEl::LineTo(Point::new(9.0, 5.0)),
         PathEl::MoveTo(Point::new(4.0, 20.0)),
+        PathEl::LineTo(Point::new(18.0, 20.0)),
+    ],
+};
+
+/// Tabler outline `chart-candle`.
+#[rustfmt::skip]
+pub const CHART_CANDLE: Icon = Icon {
+    name: "chart-candle",
+    els: &[
+        PathEl::MoveTo(Point::new(4.0, 7.0)),
+        PathEl::CurveTo(Point::new(4.0, 6.447715), Point::new(4.447715, 6.0), Point::new(5.0, 6.0)),
+        PathEl::LineTo(Point::new(7.0, 6.0)),
+        PathEl::CurveTo(Point::new(7.552285, 6.0), Point::new(8.0, 6.447715), Point::new(8.0, 7.0)),
+        PathEl::LineTo(Point::new(8.0, 10.0)),
+        PathEl::CurveTo(Point::new(8.0, 10.552285), Point::new(7.552285, 11.0), Point::new(7.0, 11.0)),
+        PathEl::LineTo(Point::new(5.0, 11.0)),
+        PathEl::CurveTo(Point::new(4.447715, 11.0), Point::new(4.0, 10.552285), Point::new(4.0, 10.0)),
+        PathEl::LineTo(Point::new(4.0, 7.0)),
+        PathEl::MoveTo(Point::new(6.0, 4.0)),
+        PathEl::LineTo(Point::new(6.0, 6.0)),
+        PathEl::MoveTo(Point::new(6.0, 11.0)),
+        PathEl::LineTo(Point::new(6.0, 20.0)),
+        PathEl::MoveTo(Point::new(10.0, 15.0)),
+        PathEl::CurveTo(Point::new(10.0, 14.447715), Point::new(10.447715, 14.0), Point::new(11.0, 14.0)),
+        PathEl::LineTo(Point::new(13.0, 14.0)),
+        PathEl::CurveTo(Point::new(13.552285, 14.0), Point::new(14.0, 14.447715), Point::new(14.0, 15.0)),
+        PathEl::LineTo(Point::new(14.0, 18.0)),
+        PathEl::CurveTo(Point::new(14.0, 18.552285), Point::new(13.552285, 19.0), Point::new(13.0, 19.0)),
+        PathEl::LineTo(Point::new(11.0, 19.0)),
+        PathEl::CurveTo(Point::new(10.447715, 19.0), Point::new(10.0, 18.552285), Point::new(10.0, 18.0)),
+        PathEl::LineTo(Point::new(10.0, 15.0)),
+        PathEl::MoveTo(Point::new(12.0, 4.0)),
+        PathEl::LineTo(Point::new(12.0, 14.0)),
+        PathEl::MoveTo(Point::new(12.0, 19.0)),
+        PathEl::LineTo(Point::new(12.0, 20.0)),
+        PathEl::MoveTo(Point::new(16.0, 6.0)),
+        PathEl::CurveTo(Point::new(16.0, 5.447715), Point::new(16.447715, 5.0), Point::new(17.0, 5.0)),
+        PathEl::LineTo(Point::new(19.0, 5.0)),
+        PathEl::CurveTo(Point::new(19.552285, 5.0), Point::new(20.0, 5.447715), Point::new(20.0, 6.0)),
+        PathEl::LineTo(Point::new(20.0, 10.0)),
+        PathEl::CurveTo(Point::new(20.0, 10.552285), Point::new(19.552285, 11.0), Point::new(19.0, 11.0)),
+        PathEl::LineTo(Point::new(17.0, 11.0)),
+        PathEl::CurveTo(Point::new(16.447715, 11.0), Point::new(16.0, 10.552285), Point::new(16.0, 10.0)),
+        PathEl::LineTo(Point::new(16.0, 6.0)),
+        PathEl::MoveTo(Point::new(18.0, 4.0)),
+        PathEl::LineTo(Point::new(18.0, 5.0)),
+        PathEl::MoveTo(Point::new(18.0, 11.0)),
         PathEl::LineTo(Point::new(18.0, 20.0)),
     ],
 };
@@ -437,6 +801,25 @@ pub const CHECK: Icon = Icon {
     ],
 };
 
+/// Tabler outline `checkbox`.
+#[rustfmt::skip]
+pub const CHECKBOX: Icon = Icon {
+    name: "checkbox",
+    els: &[
+        PathEl::MoveTo(Point::new(9.0, 11.0)),
+        PathEl::LineTo(Point::new(12.0, 14.0)),
+        PathEl::LineTo(Point::new(20.0, 6.0)),
+        PathEl::MoveTo(Point::new(20.0, 12.0)),
+        PathEl::LineTo(Point::new(20.0, 18.0)),
+        PathEl::CurveTo(Point::new(20.0, 19.104569), Point::new(19.104569, 20.0), Point::new(18.0, 20.0)),
+        PathEl::LineTo(Point::new(6.0, 20.0)),
+        PathEl::CurveTo(Point::new(4.895431, 20.0), Point::new(4.0, 19.104569), Point::new(4.0, 18.0)),
+        PathEl::LineTo(Point::new(4.0, 6.0)),
+        PathEl::CurveTo(Point::new(4.0, 4.895431), Point::new(4.895431, 4.0), Point::new(6.0, 4.0)),
+        PathEl::LineTo(Point::new(15.0, 4.0)),
+    ],
+};
+
 /// Tabler outline `chevron-down`.
 #[rustfmt::skip]
 pub const CHEVRON_DOWN: Icon = Icon {
@@ -530,6 +913,110 @@ pub const CLOCK: Icon = Icon {
     ],
 };
 
+/// Tabler outline `clock-hour-4`.
+#[rustfmt::skip]
+pub const CLOCK_HOUR_4: Icon = Icon {
+    name: "clock-hour-4",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 12.0)),
+        PathEl::CurveTo(Point::new(3.0, 16.970563), Point::new(7.029437, 21.0), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(16.970563, 21.0), Point::new(21.0, 16.970563), Point::new(21.0, 12.0)),
+        PathEl::CurveTo(Point::new(21.0, 7.029437), Point::new(16.970563, 3.0), Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(7.029437, 3.0), Point::new(3.0, 7.029437), Point::new(3.0, 12.0)),
+        PathEl::MoveTo(Point::new(12.0, 12.0)),
+        PathEl::LineTo(Point::new(15.0, 14.0)),
+        PathEl::MoveTo(Point::new(12.0, 7.0)),
+        PathEl::LineTo(Point::new(12.0, 12.0)),
+    ],
+};
+
+/// Tabler outline `cloud`.
+#[rustfmt::skip]
+pub const CLOUD: Icon = Icon {
+    name: "cloud",
+    els: &[
+        PathEl::MoveTo(Point::new(6.657, 18.0)),
+        PathEl::CurveTo(Point::new(4.085, 18.0), Point::new(2.0, 15.993), Point::new(2.0, 13.517)),
+        PathEl::CurveTo(Point::new(2.0, 11.042), Point::new(4.085, 9.035), Point::new(6.657, 9.035)),
+        PathEl::CurveTo(Point::new(7.05, 7.273), Point::new(8.451, 5.835), Point::new(10.332, 5.262)),
+        PathEl::CurveTo(Point::new(12.212, 4.69), Point::new(14.288, 5.069), Point::new(15.776, 6.262)),
+        PathEl::CurveTo(Point::new(17.264, 7.452), Point::new(17.938, 9.269), Point::new(17.546, 11.031)),
+        PathEl::LineTo(Point::new(18.536, 11.031)),
+        PathEl::CurveTo(Point::new(20.449, 11.031), Point::new(22.0, 12.591), Point::new(22.0, 14.517)),
+        PathEl::CurveTo(Point::new(22.0, 16.444), Point::new(20.449, 18.004), Point::new(18.535, 18.004)),
+        PathEl::LineTo(Point::new(6.657, 18.004)),
+    ],
+};
+
+/// Tabler outline `code`.
+#[rustfmt::skip]
+pub const CODE: Icon = Icon {
+    name: "code",
+    els: &[
+        PathEl::MoveTo(Point::new(7.0, 8.0)),
+        PathEl::LineTo(Point::new(3.0, 12.0)),
+        PathEl::LineTo(Point::new(7.0, 16.0)),
+        PathEl::MoveTo(Point::new(17.0, 8.0)),
+        PathEl::LineTo(Point::new(21.0, 12.0)),
+        PathEl::LineTo(Point::new(17.0, 16.0)),
+        PathEl::MoveTo(Point::new(14.0, 4.0)),
+        PathEl::LineTo(Point::new(10.0, 20.0)),
+    ],
+};
+
+/// Tabler outline `code-dots`.
+#[rustfmt::skip]
+pub const CODE_DOTS: Icon = Icon {
+    name: "code-dots",
+    els: &[
+        PathEl::MoveTo(Point::new(15.0, 12.0)),
+        PathEl::LineTo(Point::new(15.01, 12.0)),
+        PathEl::MoveTo(Point::new(12.0, 12.0)),
+        PathEl::LineTo(Point::new(12.01, 12.0)),
+        PathEl::MoveTo(Point::new(9.0, 12.0)),
+        PathEl::LineTo(Point::new(9.01, 12.0)),
+        PathEl::MoveTo(Point::new(6.0, 19.0)),
+        PathEl::CurveTo(Point::new(4.895431, 19.0), Point::new(4.0, 18.104569), Point::new(4.0, 17.0)),
+        PathEl::LineTo(Point::new(4.0, 13.0)),
+        PathEl::LineTo(Point::new(3.0, 12.0)),
+        PathEl::LineTo(Point::new(4.0, 11.0)),
+        PathEl::LineTo(Point::new(4.0, 7.0)),
+        PathEl::CurveTo(Point::new(4.0, 5.895431), Point::new(4.895431, 5.0), Point::new(6.0, 5.0)),
+        PathEl::MoveTo(Point::new(18.0, 19.0)),
+        PathEl::CurveTo(Point::new(19.104569, 19.0), Point::new(20.0, 18.104569), Point::new(20.0, 17.0)),
+        PathEl::LineTo(Point::new(20.0, 13.0)),
+        PathEl::LineTo(Point::new(21.0, 12.0)),
+        PathEl::LineTo(Point::new(20.0, 11.0)),
+        PathEl::LineTo(Point::new(20.0, 7.0)),
+        PathEl::CurveTo(Point::new(20.0, 5.895431), Point::new(19.104569, 5.0), Point::new(18.0, 5.0)),
+    ],
+};
+
+/// Tabler outline `coin`.
+#[rustfmt::skip]
+pub const COIN: Icon = Icon {
+    name: "coin",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 12.0)),
+        PathEl::CurveTo(Point::new(3.0, 16.970563), Point::new(7.029437, 21.0), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(16.970563, 21.0), Point::new(21.0, 16.970563), Point::new(21.0, 12.0)),
+        PathEl::CurveTo(Point::new(21.0, 7.029437), Point::new(16.970563, 3.0), Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(7.029437, 3.0), Point::new(3.0, 7.029437), Point::new(3.0, 12.0)),
+        PathEl::MoveTo(Point::new(14.8, 9.0)),
+        PathEl::CurveTo(Point::new(14.430867, 8.359677), Point::new(13.738684, 7.975131), Point::new(13.0, 8.0)),
+        PathEl::LineTo(Point::new(11.0, 8.0)),
+        PathEl::CurveTo(Point::new(9.895431, 8.0), Point::new(9.0, 8.895431), Point::new(9.0, 10.0)),
+        PathEl::CurveTo(Point::new(9.0, 11.104569), Point::new(9.895431, 12.0), Point::new(11.0, 12.0)),
+        PathEl::LineTo(Point::new(13.0, 12.0)),
+        PathEl::CurveTo(Point::new(14.104569, 12.0), Point::new(15.0, 12.895431), Point::new(15.0, 14.0)),
+        PathEl::CurveTo(Point::new(15.0, 15.104569), Point::new(14.104569, 16.0), Point::new(13.0, 16.0)),
+        PathEl::LineTo(Point::new(11.0, 16.0)),
+        PathEl::CurveTo(Point::new(10.261316, 16.024869), Point::new(9.569133, 15.640323), Point::new(9.2, 15.0)),
+        PathEl::MoveTo(Point::new(12.0, 7.0)),
+        PathEl::LineTo(Point::new(12.0, 17.0)),
+    ],
+};
+
 /// Tabler outline `copy`.
 #[rustfmt::skip]
 pub const COPY: Icon = Icon {
@@ -582,6 +1069,82 @@ pub const COPY_OFF: Icon = Icon {
     ],
 };
 
+/// Tabler outline `credit-card`.
+#[rustfmt::skip]
+pub const CREDIT_CARD: Icon = Icon {
+    name: "credit-card",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 8.0)),
+        PathEl::CurveTo(Point::new(3.0, 6.343146), Point::new(4.343146, 5.0), Point::new(6.0, 5.0)),
+        PathEl::LineTo(Point::new(18.0, 5.0)),
+        PathEl::CurveTo(Point::new(19.656854, 5.0), Point::new(21.0, 6.343146), Point::new(21.0, 8.0)),
+        PathEl::LineTo(Point::new(21.0, 16.0)),
+        PathEl::CurveTo(Point::new(21.0, 17.656854), Point::new(19.656854, 19.0), Point::new(18.0, 19.0)),
+        PathEl::LineTo(Point::new(6.0, 19.0)),
+        PathEl::CurveTo(Point::new(4.343146, 19.0), Point::new(3.0, 17.656854), Point::new(3.0, 16.0)),
+        PathEl::LineTo(Point::new(3.0, 8.0)),
+        PathEl::MoveTo(Point::new(3.0, 10.0)),
+        PathEl::LineTo(Point::new(21.0, 10.0)),
+        PathEl::MoveTo(Point::new(7.0, 15.0)),
+        PathEl::LineTo(Point::new(7.01, 15.0)),
+        PathEl::MoveTo(Point::new(11.0, 15.0)),
+        PathEl::LineTo(Point::new(13.0, 15.0)),
+    ],
+};
+
+/// Tabler outline `currency-bitcoin`.
+#[rustfmt::skip]
+pub const CURRENCY_BITCOIN: Icon = Icon {
+    name: "currency-bitcoin",
+    els: &[
+        PathEl::MoveTo(Point::new(6.0, 6.0)),
+        PathEl::LineTo(Point::new(14.0, 6.0)),
+        PathEl::CurveTo(Point::new(15.656854, 6.0), Point::new(17.0, 7.343146), Point::new(17.0, 9.0)),
+        PathEl::CurveTo(Point::new(17.0, 10.656854), Point::new(15.656854, 12.0), Point::new(14.0, 12.0)),
+        PathEl::CurveTo(Point::new(15.656854, 12.0), Point::new(17.0, 13.343146), Point::new(17.0, 15.0)),
+        PathEl::CurveTo(Point::new(17.0, 16.656854), Point::new(15.656854, 18.0), Point::new(14.0, 18.0)),
+        PathEl::LineTo(Point::new(6.0, 18.0)),
+        PathEl::MoveTo(Point::new(8.0, 6.0)),
+        PathEl::LineTo(Point::new(8.0, 18.0)),
+        PathEl::MoveTo(Point::new(8.0, 12.0)),
+        PathEl::LineTo(Point::new(14.0, 12.0)),
+        PathEl::MoveTo(Point::new(9.0, 3.0)),
+        PathEl::LineTo(Point::new(9.0, 6.0)),
+        PathEl::MoveTo(Point::new(13.0, 3.0)),
+        PathEl::LineTo(Point::new(13.0, 6.0)),
+        PathEl::MoveTo(Point::new(9.0, 18.0)),
+        PathEl::LineTo(Point::new(9.0, 21.0)),
+        PathEl::MoveTo(Point::new(13.0, 18.0)),
+        PathEl::LineTo(Point::new(13.0, 21.0)),
+    ],
+};
+
+/// Tabler outline `current-location`.
+#[rustfmt::skip]
+pub const CURRENT_LOCATION: Icon = Icon {
+    name: "current-location",
+    els: &[
+        PathEl::MoveTo(Point::new(9.0, 12.0)),
+        PathEl::CurveTo(Point::new(9.0, 13.656854), Point::new(10.343146, 15.0), Point::new(12.0, 15.0)),
+        PathEl::CurveTo(Point::new(13.656854, 15.0), Point::new(15.0, 13.656854), Point::new(15.0, 12.0)),
+        PathEl::CurveTo(Point::new(15.0, 10.343146), Point::new(13.656854, 9.0), Point::new(12.0, 9.0)),
+        PathEl::CurveTo(Point::new(10.343146, 9.0), Point::new(9.0, 10.343146), Point::new(9.0, 12.0)),
+        PathEl::MoveTo(Point::new(4.0, 12.0)),
+        PathEl::CurveTo(Point::new(4.0, 16.418278), Point::new(7.581722, 20.0), Point::new(12.0, 20.0)),
+        PathEl::CurveTo(Point::new(16.418278, 20.0), Point::new(20.0, 16.418278), Point::new(20.0, 12.0)),
+        PathEl::CurveTo(Point::new(20.0, 7.581722), Point::new(16.418278, 4.0), Point::new(12.0, 4.0)),
+        PathEl::CurveTo(Point::new(7.581722, 4.0), Point::new(4.0, 7.581722), Point::new(4.0, 12.0)),
+        PathEl::MoveTo(Point::new(12.0, 2.0)),
+        PathEl::LineTo(Point::new(12.0, 4.0)),
+        PathEl::MoveTo(Point::new(12.0, 20.0)),
+        PathEl::LineTo(Point::new(12.0, 22.0)),
+        PathEl::MoveTo(Point::new(20.0, 12.0)),
+        PathEl::LineTo(Point::new(22.0, 12.0)),
+        PathEl::MoveTo(Point::new(2.0, 12.0)),
+        PathEl::LineTo(Point::new(4.0, 12.0)),
+    ],
+};
+
 /// Tabler outline `cursor-text`.
 #[rustfmt::skip]
 pub const CURSOR_TEXT: Icon = Icon {
@@ -620,6 +1183,26 @@ pub const DATABASE: Icon = Icon {
         PathEl::CurveTo(Point::new(4.0, 19.656854), Point::new(7.581722, 21.0), Point::new(12.0, 21.0)),
         PathEl::CurveTo(Point::new(16.418278, 21.0), Point::new(20.0, 19.656854), Point::new(20.0, 18.0)),
         PathEl::LineTo(Point::new(20.0, 12.0)),
+    ],
+};
+
+/// Tabler outline `dna`.
+#[rustfmt::skip]
+pub const DNA: Icon = Icon {
+    name: "dna",
+    els: &[
+        PathEl::MoveTo(Point::new(14.828, 14.828)),
+        PathEl::CurveTo(Point::new(15.867826, 13.823702), Point::new(16.28485, 12.336488), Point::new(15.918789, 10.937971)),
+        PathEl::CurveTo(Point::new(15.552727, 9.539453), Point::new(14.460547, 8.447273), Point::new(13.062029, 8.081211)),
+        PathEl::CurveTo(Point::new(11.663512, 7.71515), Point::new(10.176298, 8.132174), Point::new(9.172, 9.172)),
+        PathEl::CurveTo(Point::new(7.656111, 10.741516), Point::new(7.677791, 13.236339), Point::new(9.220726, 14.779274)),
+        PathEl::CurveTo(Point::new(10.763661, 16.322209), Point::new(13.258484, 16.343889), Point::new(14.828, 14.828)),
+        PathEl::MoveTo(Point::new(9.172, 20.485)),
+        PathEl::CurveTo(Point::new(10.734137, 18.922863), Point::new(10.734137, 16.390137), Point::new(9.172, 14.828)),
+        PathEl::CurveTo(Point::new(7.609863, 13.265863), Point::new(5.077137, 13.265863), Point::new(3.515, 14.828)),
+        PathEl::MoveTo(Point::new(14.828, 3.515)),
+        PathEl::CurveTo(Point::new(13.265863, 5.077137), Point::new(13.265863, 7.609863), Point::new(14.828, 9.172)),
+        PathEl::CurveTo(Point::new(16.390137, 10.734137), Point::new(18.922863, 10.734137), Point::new(20.485, 9.172)),
     ],
 };
 
@@ -790,6 +1373,55 @@ pub const FILTER: Icon = Icon {
     ],
 };
 
+/// Tabler outline `fingerprint`.
+#[rustfmt::skip]
+pub const FINGERPRINT: Icon = Icon {
+    name: "fingerprint",
+    els: &[
+        PathEl::MoveTo(Point::new(18.9, 7.0)),
+        PathEl::CurveTo(Point::new(19.804453, 8.501182), Point::new(20.190917, 10.257836), Point::new(20.0, 12.0)),
+        PathEl::LineTo(Point::new(20.0, 13.0)),
+        PathEl::CurveTo(Point::new(19.99883, 14.052871), Point::new(20.274734, 15.087512), Point::new(20.8, 16.0)),
+        PathEl::MoveTo(Point::new(8.0, 11.0)),
+        PathEl::CurveTo(Point::new(8.0, 8.790861), Point::new(9.790861, 7.0), Point::new(12.0, 7.0)),
+        PathEl::CurveTo(Point::new(14.209139, 7.0), Point::new(16.0, 8.790861), Point::new(16.0, 11.0)),
+        PathEl::LineTo(Point::new(16.0, 12.0)),
+        PathEl::CurveTo(Point::new(16.0, 14.163702), Point::new(16.701779, 16.269038), Point::new(18.0, 18.0)),
+        PathEl::MoveTo(Point::new(12.0, 11.0)),
+        PathEl::LineTo(Point::new(12.0, 13.0)),
+        PathEl::CurveTo(Point::new(11.996808, 15.859397), Point::new(12.869249, 18.65121), Point::new(14.5, 21.0)),
+        PathEl::MoveTo(Point::new(8.0, 15.0)),
+        PathEl::CurveTo(Point::new(8.244703, 17.089833), Point::new(8.853927, 19.120578), Point::new(9.8, 21.0)),
+        PathEl::MoveTo(Point::new(4.9, 19.0)),
+        PathEl::CurveTo(Point::new(4.225248, 16.730305), Point::new(3.921339, 14.366563), Point::new(4.0, 12.0)),
+        PathEl::LineTo(Point::new(4.0, 11.0)),
+        PathEl::CurveTo(Point::new(3.992196, 8.137983), Point::new(5.513904, 5.489821), Point::new(7.990543, 4.055434)),
+        PathEl::CurveTo(Point::new(10.467182, 2.621048), Point::new(13.521417, 2.618975), Point::new(16.0, 4.05)),
+    ],
+};
+
+/// Tabler outline `flask`.
+#[rustfmt::skip]
+pub const FLASK: Icon = Icon {
+    name: "flask",
+    els: &[
+        PathEl::MoveTo(Point::new(9.0, 3.0)),
+        PathEl::LineTo(Point::new(15.0, 3.0)),
+        PathEl::MoveTo(Point::new(10.0, 9.0)),
+        PathEl::LineTo(Point::new(14.0, 9.0)),
+        PathEl::MoveTo(Point::new(10.0, 3.0)),
+        PathEl::LineTo(Point::new(10.0, 9.0)),
+        PathEl::LineTo(Point::new(6.0, 20.0)),
+        PathEl::CurveTo(Point::new(5.902182, 20.196784), Point::new(5.902453, 20.428081), Point::new(6.00073, 20.624635)),
+        PathEl::CurveTo(Point::new(6.099007, 20.82119), Point::new(6.283883, 20.960184), Point::new(6.5, 21.0)),
+        PathEl::LineTo(Point::new(17.5, 21.0)),
+        PathEl::CurveTo(Point::new(17.716117, 20.960184), Point::new(17.900993, 20.82119), Point::new(17.99927, 20.624635)),
+        PathEl::CurveTo(Point::new(18.097547, 20.428081), Point::new(18.097818, 20.196784), Point::new(18.0, 20.0)),
+        PathEl::LineTo(Point::new(14.0, 9.0)),
+        PathEl::LineTo(Point::new(14.0, 3.0)),
+    ],
+};
+
 /// Tabler outline `fold`.
 #[rustfmt::skip]
 pub const FOLD: Icon = Icon {
@@ -835,6 +1467,91 @@ pub const FOLDER: Icon = Icon {
     ],
 };
 
+/// Tabler outline `git-branch`.
+#[rustfmt::skip]
+pub const GIT_BRANCH: Icon = Icon {
+    name: "git-branch",
+    els: &[
+        PathEl::MoveTo(Point::new(5.0, 18.0)),
+        PathEl::CurveTo(Point::new(5.0, 19.104569), Point::new(5.895431, 20.0), Point::new(7.0, 20.0)),
+        PathEl::CurveTo(Point::new(8.104569, 20.0), Point::new(9.0, 19.104569), Point::new(9.0, 18.0)),
+        PathEl::CurveTo(Point::new(9.0, 16.895431), Point::new(8.104569, 16.0), Point::new(7.0, 16.0)),
+        PathEl::CurveTo(Point::new(5.895431, 16.0), Point::new(5.0, 16.895431), Point::new(5.0, 18.0)),
+        PathEl::MoveTo(Point::new(5.0, 6.0)),
+        PathEl::CurveTo(Point::new(5.0, 7.104569), Point::new(5.895431, 8.0), Point::new(7.0, 8.0)),
+        PathEl::CurveTo(Point::new(8.104569, 8.0), Point::new(9.0, 7.104569), Point::new(9.0, 6.0)),
+        PathEl::CurveTo(Point::new(9.0, 4.895431), Point::new(8.104569, 4.0), Point::new(7.0, 4.0)),
+        PathEl::CurveTo(Point::new(5.895431, 4.0), Point::new(5.0, 4.895431), Point::new(5.0, 6.0)),
+        PathEl::MoveTo(Point::new(15.0, 6.0)),
+        PathEl::CurveTo(Point::new(15.0, 7.104569), Point::new(15.895431, 8.0), Point::new(17.0, 8.0)),
+        PathEl::CurveTo(Point::new(18.104569, 8.0), Point::new(19.0, 7.104569), Point::new(19.0, 6.0)),
+        PathEl::CurveTo(Point::new(19.0, 4.895431), Point::new(18.104569, 4.0), Point::new(17.0, 4.0)),
+        PathEl::CurveTo(Point::new(15.895431, 4.0), Point::new(15.0, 4.895431), Point::new(15.0, 6.0)),
+        PathEl::MoveTo(Point::new(7.0, 8.0)),
+        PathEl::LineTo(Point::new(7.0, 16.0)),
+        PathEl::MoveTo(Point::new(9.0, 18.0)),
+        PathEl::LineTo(Point::new(15.0, 18.0)),
+        PathEl::CurveTo(Point::new(16.104569, 18.0), Point::new(17.0, 17.104569), Point::new(17.0, 16.0)),
+        PathEl::LineTo(Point::new(17.0, 11.0)),
+        PathEl::MoveTo(Point::new(14.0, 14.0)),
+        PathEl::LineTo(Point::new(17.0, 11.0)),
+        PathEl::LineTo(Point::new(20.0, 14.0)),
+    ],
+};
+
+/// Tabler outline `grid-dots`.
+#[rustfmt::skip]
+pub const GRID_DOTS: Icon = Icon {
+    name: "grid-dots",
+    els: &[
+        PathEl::MoveTo(Point::new(4.0, 5.0)),
+        PathEl::CurveTo(Point::new(4.0, 5.552285), Point::new(4.447715, 6.0), Point::new(5.0, 6.0)),
+        PathEl::CurveTo(Point::new(5.552285, 6.0), Point::new(6.0, 5.552285), Point::new(6.0, 5.0)),
+        PathEl::CurveTo(Point::new(6.0, 4.447715), Point::new(5.552285, 4.0), Point::new(5.0, 4.0)),
+        PathEl::CurveTo(Point::new(4.447715, 4.0), Point::new(4.0, 4.447715), Point::new(4.0, 5.0)),
+        PathEl::MoveTo(Point::new(11.0, 5.0)),
+        PathEl::CurveTo(Point::new(11.0, 5.552285), Point::new(11.447715, 6.0), Point::new(12.0, 6.0)),
+        PathEl::CurveTo(Point::new(12.552285, 6.0), Point::new(13.0, 5.552285), Point::new(13.0, 5.0)),
+        PathEl::CurveTo(Point::new(13.0, 4.447715), Point::new(12.552285, 4.0), Point::new(12.0, 4.0)),
+        PathEl::CurveTo(Point::new(11.447715, 4.0), Point::new(11.0, 4.447715), Point::new(11.0, 5.0)),
+        PathEl::MoveTo(Point::new(18.0, 5.0)),
+        PathEl::CurveTo(Point::new(18.0, 5.552285), Point::new(18.447715, 6.0), Point::new(19.0, 6.0)),
+        PathEl::CurveTo(Point::new(19.552285, 6.0), Point::new(20.0, 5.552285), Point::new(20.0, 5.0)),
+        PathEl::CurveTo(Point::new(20.0, 4.447715), Point::new(19.552285, 4.0), Point::new(19.0, 4.0)),
+        PathEl::CurveTo(Point::new(18.447715, 4.0), Point::new(18.0, 4.447715), Point::new(18.0, 5.0)),
+        PathEl::MoveTo(Point::new(4.0, 12.0)),
+        PathEl::CurveTo(Point::new(4.0, 12.552285), Point::new(4.447715, 13.0), Point::new(5.0, 13.0)),
+        PathEl::CurveTo(Point::new(5.552285, 13.0), Point::new(6.0, 12.552285), Point::new(6.0, 12.0)),
+        PathEl::CurveTo(Point::new(6.0, 11.447715), Point::new(5.552285, 11.0), Point::new(5.0, 11.0)),
+        PathEl::CurveTo(Point::new(4.447715, 11.0), Point::new(4.0, 11.447715), Point::new(4.0, 12.0)),
+        PathEl::MoveTo(Point::new(11.0, 12.0)),
+        PathEl::CurveTo(Point::new(11.0, 12.552285), Point::new(11.447715, 13.0), Point::new(12.0, 13.0)),
+        PathEl::CurveTo(Point::new(12.552285, 13.0), Point::new(13.0, 12.552285), Point::new(13.0, 12.0)),
+        PathEl::CurveTo(Point::new(13.0, 11.447715), Point::new(12.552285, 11.0), Point::new(12.0, 11.0)),
+        PathEl::CurveTo(Point::new(11.447715, 11.0), Point::new(11.0, 11.447715), Point::new(11.0, 12.0)),
+        PathEl::MoveTo(Point::new(18.0, 12.0)),
+        PathEl::CurveTo(Point::new(18.0, 12.552285), Point::new(18.447715, 13.0), Point::new(19.0, 13.0)),
+        PathEl::CurveTo(Point::new(19.552285, 13.0), Point::new(20.0, 12.552285), Point::new(20.0, 12.0)),
+        PathEl::CurveTo(Point::new(20.0, 11.447715), Point::new(19.552285, 11.0), Point::new(19.0, 11.0)),
+        PathEl::CurveTo(Point::new(18.447715, 11.0), Point::new(18.0, 11.447715), Point::new(18.0, 12.0)),
+        PathEl::MoveTo(Point::new(4.0, 19.0)),
+        PathEl::CurveTo(Point::new(4.0, 19.552285), Point::new(4.447715, 20.0), Point::new(5.0, 20.0)),
+        PathEl::CurveTo(Point::new(5.552285, 20.0), Point::new(6.0, 19.552285), Point::new(6.0, 19.0)),
+        PathEl::CurveTo(Point::new(6.0, 18.447715), Point::new(5.552285, 18.0), Point::new(5.0, 18.0)),
+        PathEl::CurveTo(Point::new(4.447715, 18.0), Point::new(4.0, 18.447715), Point::new(4.0, 19.0)),
+        PathEl::MoveTo(Point::new(11.0, 19.0)),
+        PathEl::CurveTo(Point::new(11.0, 19.552285), Point::new(11.447715, 20.0), Point::new(12.0, 20.0)),
+        PathEl::CurveTo(Point::new(12.552285, 20.0), Point::new(13.0, 19.552285), Point::new(13.0, 19.0)),
+        PathEl::CurveTo(Point::new(13.0, 18.447715), Point::new(12.552285, 18.0), Point::new(12.0, 18.0)),
+        PathEl::CurveTo(Point::new(11.447715, 18.0), Point::new(11.0, 18.447715), Point::new(11.0, 19.0)),
+        PathEl::MoveTo(Point::new(18.0, 19.0)),
+        PathEl::CurveTo(Point::new(18.0, 19.552285), Point::new(18.447715, 20.0), Point::new(19.0, 20.0)),
+        PathEl::CurveTo(Point::new(19.552285, 20.0), Point::new(20.0, 19.552285), Point::new(20.0, 19.0)),
+        PathEl::CurveTo(Point::new(20.0, 18.447715), Point::new(19.552285, 18.0), Point::new(19.0, 18.0)),
+        PathEl::CurveTo(Point::new(18.447715, 18.0), Point::new(18.0, 18.447715), Point::new(18.0, 19.0)),
+    ],
+};
+
 /// Tabler outline `grip-vertical`.
 #[rustfmt::skip]
 pub const GRIP_VERTICAL: Icon = Icon {
@@ -873,6 +1590,22 @@ pub const GRIP_VERTICAL: Icon = Icon {
     ],
 };
 
+/// Tabler outline `hash`.
+#[rustfmt::skip]
+pub const HASH: Icon = Icon {
+    name: "hash",
+    els: &[
+        PathEl::MoveTo(Point::new(5.0, 9.0)),
+        PathEl::LineTo(Point::new(19.0, 9.0)),
+        PathEl::MoveTo(Point::new(5.0, 15.0)),
+        PathEl::LineTo(Point::new(19.0, 15.0)),
+        PathEl::MoveTo(Point::new(11.0, 4.0)),
+        PathEl::LineTo(Point::new(7.0, 20.0)),
+        PathEl::MoveTo(Point::new(17.0, 4.0)),
+        PathEl::LineTo(Point::new(13.0, 20.0)),
+    ],
+};
+
 /// Tabler outline `hierarchy`.
 #[rustfmt::skip]
 pub const HIERARCHY: Icon = Icon {
@@ -898,6 +1631,87 @@ pub const HIERARCHY: Icon = Icon {
         PathEl::LineTo(Point::new(17.5, 17.5)),
         PathEl::MoveTo(Point::new(12.0, 7.0)),
         PathEl::LineTo(Point::new(12.0, 13.0)),
+    ],
+};
+
+/// Tabler outline `home`.
+#[rustfmt::skip]
+pub const HOME: Icon = Icon {
+    name: "home",
+    els: &[
+        PathEl::MoveTo(Point::new(5.0, 12.0)),
+        PathEl::LineTo(Point::new(3.0, 12.0)),
+        PathEl::LineTo(Point::new(12.0, 3.0)),
+        PathEl::LineTo(Point::new(21.0, 12.0)),
+        PathEl::LineTo(Point::new(19.0, 12.0)),
+        PathEl::MoveTo(Point::new(5.0, 12.0)),
+        PathEl::LineTo(Point::new(5.0, 19.0)),
+        PathEl::CurveTo(Point::new(5.0, 20.104569), Point::new(5.895431, 21.0), Point::new(7.0, 21.0)),
+        PathEl::LineTo(Point::new(17.0, 21.0)),
+        PathEl::CurveTo(Point::new(18.104569, 21.0), Point::new(19.0, 20.104569), Point::new(19.0, 19.0)),
+        PathEl::LineTo(Point::new(19.0, 12.0)),
+        PathEl::MoveTo(Point::new(9.0, 21.0)),
+        PathEl::LineTo(Point::new(9.0, 15.0)),
+        PathEl::CurveTo(Point::new(9.0, 13.895431), Point::new(9.895431, 13.0), Point::new(11.0, 13.0)),
+        PathEl::LineTo(Point::new(13.0, 13.0)),
+        PathEl::CurveTo(Point::new(14.104569, 13.0), Point::new(15.0, 13.895431), Point::new(15.0, 15.0)),
+        PathEl::LineTo(Point::new(15.0, 21.0)),
+    ],
+};
+
+/// Tabler outline `hourglass`.
+#[rustfmt::skip]
+pub const HOURGLASS: Icon = Icon {
+    name: "hourglass",
+    els: &[
+        PathEl::MoveTo(Point::new(6.5, 7.0)),
+        PathEl::LineTo(Point::new(17.5, 7.0)),
+        PathEl::MoveTo(Point::new(6.5, 17.0)),
+        PathEl::LineTo(Point::new(17.5, 17.0)),
+        PathEl::MoveTo(Point::new(6.0, 20.0)),
+        PathEl::LineTo(Point::new(6.0, 18.0)),
+        PathEl::CurveTo(Point::new(6.0, 14.686292), Point::new(8.686292, 12.0), Point::new(12.0, 12.0)),
+        PathEl::CurveTo(Point::new(15.313708, 12.0), Point::new(18.0, 14.686292), Point::new(18.0, 18.0)),
+        PathEl::LineTo(Point::new(18.0, 20.0)),
+        PathEl::CurveTo(Point::new(18.0, 20.552285), Point::new(17.552285, 21.0), Point::new(17.0, 21.0)),
+        PathEl::LineTo(Point::new(7.0, 21.0)),
+        PathEl::CurveTo(Point::new(6.447715, 21.0), Point::new(6.0, 20.552285), Point::new(6.0, 20.0)),
+        PathEl::MoveTo(Point::new(6.0, 4.0)),
+        PathEl::LineTo(Point::new(6.0, 6.0)),
+        PathEl::CurveTo(Point::new(6.0, 9.313708), Point::new(8.686292, 12.0), Point::new(12.0, 12.0)),
+        PathEl::CurveTo(Point::new(15.313708, 12.0), Point::new(18.0, 9.313708), Point::new(18.0, 6.0)),
+        PathEl::LineTo(Point::new(18.0, 4.0)),
+        PathEl::CurveTo(Point::new(18.0, 3.447715), Point::new(17.552285, 3.0), Point::new(17.0, 3.0)),
+        PathEl::LineTo(Point::new(7.0, 3.0)),
+        PathEl::CurveTo(Point::new(6.447715, 3.0), Point::new(6.0, 3.447715), Point::new(6.0, 4.0)),
+    ],
+};
+
+/// Tabler outline `id`.
+#[rustfmt::skip]
+pub const ID: Icon = Icon {
+    name: "id",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 7.0)),
+        PathEl::CurveTo(Point::new(3.0, 5.343146), Point::new(4.343146, 4.0), Point::new(6.0, 4.0)),
+        PathEl::LineTo(Point::new(18.0, 4.0)),
+        PathEl::CurveTo(Point::new(19.656854, 4.0), Point::new(21.0, 5.343146), Point::new(21.0, 7.0)),
+        PathEl::LineTo(Point::new(21.0, 17.0)),
+        PathEl::CurveTo(Point::new(21.0, 18.656854), Point::new(19.656854, 20.0), Point::new(18.0, 20.0)),
+        PathEl::LineTo(Point::new(6.0, 20.0)),
+        PathEl::CurveTo(Point::new(4.343146, 20.0), Point::new(3.0, 18.656854), Point::new(3.0, 17.0)),
+        PathEl::LineTo(Point::new(3.0, 7.0)),
+        PathEl::MoveTo(Point::new(7.0, 10.0)),
+        PathEl::CurveTo(Point::new(7.0, 11.104569), Point::new(7.895431, 12.0), Point::new(9.0, 12.0)),
+        PathEl::CurveTo(Point::new(10.104569, 12.0), Point::new(11.0, 11.104569), Point::new(11.0, 10.0)),
+        PathEl::CurveTo(Point::new(11.0, 8.895431), Point::new(10.104569, 8.0), Point::new(9.0, 8.0)),
+        PathEl::CurveTo(Point::new(7.895431, 8.0), Point::new(7.0, 8.895431), Point::new(7.0, 10.0)),
+        PathEl::MoveTo(Point::new(15.0, 8.0)),
+        PathEl::LineTo(Point::new(17.0, 8.0)),
+        PathEl::MoveTo(Point::new(15.0, 12.0)),
+        PathEl::LineTo(Point::new(17.0, 12.0)),
+        PathEl::MoveTo(Point::new(7.0, 16.0)),
+        PathEl::LineTo(Point::new(17.0, 16.0)),
     ],
 };
 
@@ -1034,6 +1848,28 @@ pub const LAYOUT_SIDEBAR: Icon = Icon {
     ],
 };
 
+/// Tabler outline `letter-case`.
+#[rustfmt::skip]
+pub const LETTER_CASE: Icon = Icon {
+    name: "letter-case",
+    els: &[
+        PathEl::MoveTo(Point::new(14.0, 15.5)),
+        PathEl::CurveTo(Point::new(14.0, 17.432997), Point::new(15.567003, 19.0), Point::new(17.5, 19.0)),
+        PathEl::CurveTo(Point::new(19.432997, 19.0), Point::new(21.0, 17.432997), Point::new(21.0, 15.5)),
+        PathEl::CurveTo(Point::new(21.0, 13.567003), Point::new(19.432997, 12.0), Point::new(17.5, 12.0)),
+        PathEl::CurveTo(Point::new(15.567003, 12.0), Point::new(14.0, 13.567003), Point::new(14.0, 15.5)),
+        PathEl::MoveTo(Point::new(3.0, 19.0)),
+        PathEl::LineTo(Point::new(3.0, 8.5)),
+        PathEl::CurveTo(Point::new(3.0, 6.567003), Point::new(4.567003, 5.0), Point::new(6.5, 5.0)),
+        PathEl::CurveTo(Point::new(8.432997, 5.0), Point::new(10.0, 6.567003), Point::new(10.0, 8.5)),
+        PathEl::LineTo(Point::new(10.0, 19.0)),
+        PathEl::MoveTo(Point::new(3.0, 13.0)),
+        PathEl::LineTo(Point::new(10.0, 13.0)),
+        PathEl::MoveTo(Point::new(21.0, 12.0)),
+        PathEl::LineTo(Point::new(21.0, 19.0)),
+    ],
+};
+
 /// Tabler outline `link`.
 #[rustfmt::skip]
 pub const LINK: Icon = Icon {
@@ -1072,6 +1908,40 @@ pub const LIST: Icon = Icon {
         PathEl::LineTo(Point::new(5.0, 12.01)),
         PathEl::MoveTo(Point::new(5.0, 18.0)),
         PathEl::LineTo(Point::new(5.0, 18.01)),
+    ],
+};
+
+/// Tabler outline `list-details`.
+#[rustfmt::skip]
+pub const LIST_DETAILS: Icon = Icon {
+    name: "list-details",
+    els: &[
+        PathEl::MoveTo(Point::new(13.0, 5.0)),
+        PathEl::LineTo(Point::new(21.0, 5.0)),
+        PathEl::MoveTo(Point::new(13.0, 9.0)),
+        PathEl::LineTo(Point::new(18.0, 9.0)),
+        PathEl::MoveTo(Point::new(13.0, 15.0)),
+        PathEl::LineTo(Point::new(21.0, 15.0)),
+        PathEl::MoveTo(Point::new(13.0, 19.0)),
+        PathEl::LineTo(Point::new(18.0, 19.0)),
+        PathEl::MoveTo(Point::new(3.0, 5.0)),
+        PathEl::CurveTo(Point::new(3.0, 4.447715), Point::new(3.447715, 4.0), Point::new(4.0, 4.0)),
+        PathEl::LineTo(Point::new(8.0, 4.0)),
+        PathEl::CurveTo(Point::new(8.552285, 4.0), Point::new(9.0, 4.447715), Point::new(9.0, 5.0)),
+        PathEl::LineTo(Point::new(9.0, 9.0)),
+        PathEl::CurveTo(Point::new(9.0, 9.552285), Point::new(8.552285, 10.0), Point::new(8.0, 10.0)),
+        PathEl::LineTo(Point::new(4.0, 10.0)),
+        PathEl::CurveTo(Point::new(3.447715, 10.0), Point::new(3.0, 9.552285), Point::new(3.0, 9.0)),
+        PathEl::LineTo(Point::new(3.0, 5.0)),
+        PathEl::MoveTo(Point::new(3.0, 15.0)),
+        PathEl::CurveTo(Point::new(3.0, 14.447715), Point::new(3.447715, 14.0), Point::new(4.0, 14.0)),
+        PathEl::LineTo(Point::new(8.0, 14.0)),
+        PathEl::CurveTo(Point::new(8.552285, 14.0), Point::new(9.0, 14.447715), Point::new(9.0, 15.0)),
+        PathEl::LineTo(Point::new(9.0, 19.0)),
+        PathEl::CurveTo(Point::new(9.0, 19.552285), Point::new(8.552285, 20.0), Point::new(8.0, 20.0)),
+        PathEl::LineTo(Point::new(4.0, 20.0)),
+        PathEl::CurveTo(Point::new(3.447715, 20.0), Point::new(3.0, 19.552285), Point::new(3.0, 19.0)),
+        PathEl::LineTo(Point::new(3.0, 15.0)),
     ],
 };
 
@@ -1137,6 +2007,92 @@ pub const LOCK: Icon = Icon {
     ],
 };
 
+/// Tabler outline `mail`.
+#[rustfmt::skip]
+pub const MAIL: Icon = Icon {
+    name: "mail",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 7.0)),
+        PathEl::CurveTo(Point::new(3.0, 5.895431), Point::new(3.895431, 5.0), Point::new(5.0, 5.0)),
+        PathEl::LineTo(Point::new(19.0, 5.0)),
+        PathEl::CurveTo(Point::new(20.104569, 5.0), Point::new(21.0, 5.895431), Point::new(21.0, 7.0)),
+        PathEl::LineTo(Point::new(21.0, 17.0)),
+        PathEl::CurveTo(Point::new(21.0, 18.104569), Point::new(20.104569, 19.0), Point::new(19.0, 19.0)),
+        PathEl::LineTo(Point::new(5.0, 19.0)),
+        PathEl::CurveTo(Point::new(3.895431, 19.0), Point::new(3.0, 18.104569), Point::new(3.0, 17.0)),
+        PathEl::LineTo(Point::new(3.0, 7.0)),
+        PathEl::MoveTo(Point::new(3.0, 7.0)),
+        PathEl::LineTo(Point::new(12.0, 13.0)),
+        PathEl::LineTo(Point::new(21.0, 7.0)),
+    ],
+};
+
+/// Tabler outline `mailbox`.
+#[rustfmt::skip]
+pub const MAILBOX: Icon = Icon {
+    name: "mailbox",
+    els: &[
+        PathEl::MoveTo(Point::new(10.0, 21.0)),
+        PathEl::LineTo(Point::new(10.0, 14.5)),
+        PathEl::CurveTo(Point::new(10.0, 12.567003), Point::new(8.432997, 11.0), Point::new(6.5, 11.0)),
+        PathEl::CurveTo(Point::new(4.567003, 11.0), Point::new(3.0, 12.567003), Point::new(3.0, 14.5)),
+        PathEl::LineTo(Point::new(3.0, 21.0)),
+        PathEl::LineTo(Point::new(21.0, 21.0)),
+        PathEl::LineTo(Point::new(21.0, 15.0)),
+        PathEl::CurveTo(Point::new(21.0, 12.790861), Point::new(19.209139, 11.0), Point::new(17.0, 11.0)),
+        PathEl::LineTo(Point::new(6.5, 11.0)),
+        PathEl::MoveTo(Point::new(12.0, 11.0)),
+        PathEl::LineTo(Point::new(12.0, 3.0)),
+        PathEl::LineTo(Point::new(16.0, 3.0)),
+        PathEl::LineTo(Point::new(18.0, 5.0)),
+        PathEl::LineTo(Point::new(16.0, 7.0)),
+        PathEl::LineTo(Point::new(12.0, 7.0)),
+        PathEl::MoveTo(Point::new(6.0, 15.0)),
+        PathEl::LineTo(Point::new(7.0, 15.0)),
+    ],
+};
+
+/// Tabler outline `map`.
+#[rustfmt::skip]
+pub const MAP: Icon = Icon {
+    name: "map",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 7.0)),
+        PathEl::LineTo(Point::new(9.0, 4.0)),
+        PathEl::LineTo(Point::new(15.0, 7.0)),
+        PathEl::LineTo(Point::new(21.0, 4.0)),
+        PathEl::LineTo(Point::new(21.0, 17.0)),
+        PathEl::LineTo(Point::new(15.0, 20.0)),
+        PathEl::LineTo(Point::new(9.0, 17.0)),
+        PathEl::LineTo(Point::new(3.0, 20.0)),
+        PathEl::LineTo(Point::new(3.0, 7.0)),
+        PathEl::MoveTo(Point::new(9.0, 4.0)),
+        PathEl::LineTo(Point::new(9.0, 17.0)),
+        PathEl::MoveTo(Point::new(15.0, 7.0)),
+        PathEl::LineTo(Point::new(15.0, 20.0)),
+    ],
+};
+
+/// Tabler outline `map-pin`.
+#[rustfmt::skip]
+pub const MAP_PIN: Icon = Icon {
+    name: "map-pin",
+    els: &[
+        PathEl::MoveTo(Point::new(9.0, 11.0)),
+        PathEl::CurveTo(Point::new(9.0, 12.656854), Point::new(10.343146, 14.0), Point::new(12.0, 14.0)),
+        PathEl::CurveTo(Point::new(13.656854, 14.0), Point::new(15.0, 12.656854), Point::new(15.0, 11.0)),
+        PathEl::CurveTo(Point::new(15.0, 9.343146), Point::new(13.656854, 8.0), Point::new(12.0, 8.0)),
+        PathEl::CurveTo(Point::new(10.343146, 8.0), Point::new(9.0, 9.343146), Point::new(9.0, 11.0)),
+        PathEl::MoveTo(Point::new(17.657, 16.657)),
+        PathEl::LineTo(Point::new(13.414, 20.9)),
+        PathEl::CurveTo(Point::new(12.633115, 21.680098), Point::new(11.367885, 21.680098), Point::new(10.587, 20.9)),
+        PathEl::LineTo(Point::new(6.343, 16.657)),
+        PathEl::CurveTo(Point::new(3.218924, 13.532763), Point::new(3.219011, 8.467518), Point::new(6.343194, 5.343389)),
+        PathEl::CurveTo(Point::new(9.467378, 2.219259), Point::new(14.532622, 2.219259), Point::new(17.656806, 5.343389)),
+        PathEl::CurveTo(Point::new(20.780989, 8.467518), Point::new(20.781076, 13.532763), Point::new(17.657, 16.657)),
+    ],
+};
+
 /// Tabler outline `math-function`.
 #[rustfmt::skip]
 pub const MATH_FUNCTION: Icon = Icon {
@@ -1180,6 +2136,45 @@ pub const MAXIMIZE: Icon = Icon {
     ],
 };
 
+/// Tabler outline `medical-cross`.
+#[rustfmt::skip]
+pub const MEDICAL_CROSS: Icon = Icon {
+    name: "medical-cross",
+    els: &[
+        PathEl::MoveTo(Point::new(13.0, 3.0)),
+        PathEl::CurveTo(Point::new(13.552285, 3.0), Point::new(14.0, 3.447715), Point::new(14.0, 4.0)),
+        PathEl::LineTo(Point::new(14.0, 8.535)),
+        PathEl::LineTo(Point::new(17.928, 6.268)),
+        PathEl::CurveTo(Point::new(18.40628, 5.991871), Point::new(19.01785, 6.155732), Point::new(19.294, 6.634)),
+        PathEl::LineTo(Point::new(20.294, 8.366)),
+        PathEl::CurveTo(Point::new(20.570129, 8.84428), Point::new(20.406268, 9.45585), Point::new(19.928, 9.732)),
+        PathEl::LineTo(Point::new(16.001, 12.0)),
+        PathEl::LineTo(Point::new(19.928, 14.269)),
+        PathEl::CurveTo(Point::new(20.406268, 14.54515), Point::new(20.570129, 15.15672), Point::new(20.294, 15.635)),
+        PathEl::LineTo(Point::new(19.294, 17.367)),
+        PathEl::CurveTo(Point::new(19.01785, 17.845268), Point::new(18.40628, 18.009129), Point::new(17.928, 17.733)),
+        PathEl::LineTo(Point::new(14.0, 15.464)),
+        PathEl::LineTo(Point::new(14.0, 20.0)),
+        PathEl::CurveTo(Point::new(14.0, 20.552285), Point::new(13.552285, 21.0), Point::new(13.0, 21.0)),
+        PathEl::LineTo(Point::new(11.0, 21.0)),
+        PathEl::CurveTo(Point::new(10.447715, 21.0), Point::new(10.0, 20.552285), Point::new(10.0, 20.0)),
+        PathEl::LineTo(Point::new(10.0, 15.464)),
+        PathEl::LineTo(Point::new(6.072, 17.732)),
+        PathEl::CurveTo(Point::new(5.59372, 18.008129), Point::new(4.98215, 17.844268), Point::new(4.706, 17.366)),
+        PathEl::LineTo(Point::new(3.706, 15.634)),
+        PathEl::CurveTo(Point::new(3.429871, 15.15572), Point::new(3.593732, 14.54415), Point::new(4.072, 14.268)),
+        PathEl::LineTo(Point::new(7.999, 12.0)),
+        PathEl::LineTo(Point::new(4.072, 9.732)),
+        PathEl::CurveTo(Point::new(3.593732, 9.45585), Point::new(3.429871, 8.84428), Point::new(3.706, 8.366)),
+        PathEl::LineTo(Point::new(4.706, 6.634)),
+        PathEl::CurveTo(Point::new(4.98215, 6.155732), Point::new(5.59372, 5.991871), Point::new(6.072, 6.268)),
+        PathEl::LineTo(Point::new(10.0, 8.535)),
+        PathEl::LineTo(Point::new(10.0, 4.0)),
+        PathEl::CurveTo(Point::new(10.0, 3.447715), Point::new(10.447715, 3.0), Point::new(11.0, 3.0)),
+        PathEl::LineTo(Point::new(13.0, 3.0)),
+    ],
+};
+
 /// Tabler outline `minimize`.
 #[rustfmt::skip]
 pub const MINIMIZE: Icon = Icon {
@@ -1201,6 +2196,55 @@ pub const MINIMIZE: Icon = Icon {
         PathEl::LineTo(Point::new(7.0, 9.0)),
         PathEl::CurveTo(Point::new(8.104569, 9.0), Point::new(9.0, 8.104569), Point::new(9.0, 7.0)),
         PathEl::LineTo(Point::new(9.0, 5.0)),
+    ],
+};
+
+/// Tabler outline `numbers`.
+#[rustfmt::skip]
+pub const NUMBERS: Icon = Icon {
+    name: "numbers",
+    els: &[
+        PathEl::MoveTo(Point::new(8.0, 10.0)),
+        PathEl::LineTo(Point::new(8.0, 3.0)),
+        PathEl::LineTo(Point::new(6.0, 5.0)),
+        PathEl::MoveTo(Point::new(6.0, 16.0)),
+        PathEl::CurveTo(Point::new(6.0, 14.895431), Point::new(6.895431, 14.0), Point::new(8.0, 14.0)),
+        PathEl::CurveTo(Point::new(9.104569, 14.0), Point::new(10.0, 14.895431), Point::new(10.0, 16.0)),
+        PathEl::CurveTo(Point::new(10.0, 16.591), Point::new(9.399, 17.46), Point::new(9.0, 18.0)),
+        PathEl::LineTo(Point::new(6.0, 21.0)),
+        PathEl::LineTo(Point::new(10.0, 21.0)),
+        PathEl::MoveTo(Point::new(15.0, 14.0)),
+        PathEl::CurveTo(Point::new(15.0, 15.104569), Point::new(15.895431, 16.0), Point::new(17.0, 16.0)),
+        PathEl::CurveTo(Point::new(18.104569, 16.0), Point::new(19.0, 15.104569), Point::new(19.0, 14.0)),
+        PathEl::CurveTo(Point::new(19.0, 12.895431), Point::new(18.104569, 12.0), Point::new(17.0, 12.0)),
+        PathEl::CurveTo(Point::new(18.104569, 12.0), Point::new(19.0, 11.104569), Point::new(19.0, 10.0)),
+        PathEl::CurveTo(Point::new(19.0, 8.895431), Point::new(18.104569, 8.0), Point::new(17.0, 8.0)),
+        PathEl::CurveTo(Point::new(15.895431, 8.0), Point::new(15.0, 8.895431), Point::new(15.0, 10.0)),
+        PathEl::MoveTo(Point::new(6.5, 10.0)),
+        PathEl::LineTo(Point::new(9.5, 10.0)),
+    ],
+};
+
+/// Tabler outline `package`.
+#[rustfmt::skip]
+pub const PACKAGE: Icon = Icon {
+    name: "package",
+    els: &[
+        PathEl::MoveTo(Point::new(12.0, 3.0)),
+        PathEl::LineTo(Point::new(20.0, 7.5)),
+        PathEl::LineTo(Point::new(20.0, 16.5)),
+        PathEl::LineTo(Point::new(12.0, 21.0)),
+        PathEl::LineTo(Point::new(4.0, 16.5)),
+        PathEl::LineTo(Point::new(4.0, 7.5)),
+        PathEl::LineTo(Point::new(12.0, 3.0)),
+        PathEl::MoveTo(Point::new(12.0, 12.0)),
+        PathEl::LineTo(Point::new(20.0, 7.5)),
+        PathEl::MoveTo(Point::new(12.0, 12.0)),
+        PathEl::LineTo(Point::new(12.0, 21.0)),
+        PathEl::MoveTo(Point::new(12.0, 12.0)),
+        PathEl::LineTo(Point::new(4.0, 7.5)),
+        PathEl::MoveTo(Point::new(16.0, 5.25)),
+        PathEl::LineTo(Point::new(8.0, 9.75)),
     ],
 };
 
@@ -1235,6 +2279,72 @@ pub const PALETTE: Icon = Icon {
         PathEl::CurveTo(Point::new(17.052285, 11.5), Point::new(17.5, 11.052285), Point::new(17.5, 10.5)),
         PathEl::CurveTo(Point::new(17.5, 9.947715), Point::new(17.052285, 9.5), Point::new(16.5, 9.5)),
         PathEl::CurveTo(Point::new(15.947715, 9.5), Point::new(15.5, 9.947715), Point::new(15.5, 10.5)),
+    ],
+};
+
+/// Tabler outline `percentage`.
+#[rustfmt::skip]
+pub const PERCENTAGE: Icon = Icon {
+    name: "percentage",
+    els: &[
+        PathEl::MoveTo(Point::new(16.0, 17.0)),
+        PathEl::CurveTo(Point::new(16.0, 17.552285), Point::new(16.447715, 18.0), Point::new(17.0, 18.0)),
+        PathEl::CurveTo(Point::new(17.552285, 18.0), Point::new(18.0, 17.552285), Point::new(18.0, 17.0)),
+        PathEl::CurveTo(Point::new(18.0, 16.447715), Point::new(17.552285, 16.0), Point::new(17.0, 16.0)),
+        PathEl::CurveTo(Point::new(16.447715, 16.0), Point::new(16.0, 16.447715), Point::new(16.0, 17.0)),
+        PathEl::MoveTo(Point::new(6.0, 7.0)),
+        PathEl::CurveTo(Point::new(6.0, 7.552285), Point::new(6.447715, 8.0), Point::new(7.0, 8.0)),
+        PathEl::CurveTo(Point::new(7.552285, 8.0), Point::new(8.0, 7.552285), Point::new(8.0, 7.0)),
+        PathEl::CurveTo(Point::new(8.0, 6.447715), Point::new(7.552285, 6.0), Point::new(7.0, 6.0)),
+        PathEl::CurveTo(Point::new(6.447715, 6.0), Point::new(6.0, 6.447715), Point::new(6.0, 7.0)),
+        PathEl::MoveTo(Point::new(6.0, 18.0)),
+        PathEl::LineTo(Point::new(18.0, 6.0)),
+    ],
+};
+
+/// Tabler outline `phone`.
+#[rustfmt::skip]
+pub const PHONE: Icon = Icon {
+    name: "phone",
+    els: &[
+        PathEl::MoveTo(Point::new(5.0, 4.0)),
+        PathEl::LineTo(Point::new(9.0, 4.0)),
+        PathEl::LineTo(Point::new(11.0, 9.0)),
+        PathEl::LineTo(Point::new(8.5, 10.5)),
+        PathEl::CurveTo(Point::new(9.570958, 12.671531), Point::new(11.328469, 14.429042), Point::new(13.5, 15.5)),
+        PathEl::LineTo(Point::new(15.0, 13.0)),
+        PathEl::LineTo(Point::new(20.0, 15.0)),
+        PathEl::LineTo(Point::new(20.0, 19.0)),
+        PathEl::CurveTo(Point::new(20.0, 20.104569), Point::new(19.104569, 21.0), Point::new(18.0, 21.0)),
+        PathEl::CurveTo(Point::new(9.927649, 20.509439), Point::new(3.490561, 14.072351), Point::new(3.0, 6.0)),
+        PathEl::CurveTo(Point::new(3.0, 4.895431), Point::new(3.895431, 4.0), Point::new(5.0, 4.0)),
+    ],
+};
+
+/// Tabler outline `plane`.
+#[rustfmt::skip]
+pub const PLANE: Icon = Icon {
+    name: "plane",
+    els: &[
+        PathEl::MoveTo(Point::new(16.0, 10.0)),
+        PathEl::LineTo(Point::new(20.0, 10.0)),
+        PathEl::CurveTo(Point::new(21.104569, 10.0), Point::new(22.0, 10.895431), Point::new(22.0, 12.0)),
+        PathEl::CurveTo(Point::new(22.0, 13.104569), Point::new(21.104569, 14.0), Point::new(20.0, 14.0)),
+        PathEl::LineTo(Point::new(16.0, 14.0)),
+        PathEl::LineTo(Point::new(12.0, 21.0)),
+        PathEl::LineTo(Point::new(9.0, 21.0)),
+        PathEl::LineTo(Point::new(11.0, 14.0)),
+        PathEl::LineTo(Point::new(7.0, 14.0)),
+        PathEl::LineTo(Point::new(5.0, 16.0)),
+        PathEl::LineTo(Point::new(2.0, 16.0)),
+        PathEl::LineTo(Point::new(4.0, 12.0)),
+        PathEl::LineTo(Point::new(2.0, 8.0)),
+        PathEl::LineTo(Point::new(5.0, 8.0)),
+        PathEl::LineTo(Point::new(7.0, 10.0)),
+        PathEl::LineTo(Point::new(11.0, 10.0)),
+        PathEl::LineTo(Point::new(9.0, 3.0)),
+        PathEl::LineTo(Point::new(12.0, 3.0)),
+        PathEl::LineTo(Point::new(16.0, 10.0)),
     ],
 };
 
@@ -1293,6 +2403,22 @@ pub const PLAYER_STOP: Icon = Icon {
     ],
 };
 
+/// Tabler outline `question-mark`.
+#[rustfmt::skip]
+pub const QUESTION_MARK: Icon = Icon {
+    name: "question-mark",
+    els: &[
+        PathEl::MoveTo(Point::new(8.0, 8.0)),
+        PathEl::CurveTo(Point::new(8.0, 6.343146), Point::new(9.567003, 5.0), Point::new(11.5, 5.0)),
+        PathEl::LineTo(Point::new(12.5, 5.0)),
+        PathEl::CurveTo(Point::new(14.432997, 5.0), Point::new(16.0, 6.343146), Point::new(16.0, 8.0)),
+        PathEl::CurveTo(Point::new(16.075646, 9.333762), Point::new(15.260259, 10.556842), Point::new(14.0, 11.0)),
+        PathEl::CurveTo(Point::new(12.739741, 11.590878), Point::new(11.924354, 13.221651), Point::new(12.0, 15.0)),
+        PathEl::MoveTo(Point::new(12.0, 19.0)),
+        PathEl::LineTo(Point::new(12.0, 19.01)),
+    ],
+};
+
 /// Tabler outline `refresh`.
 #[rustfmt::skip]
 pub const REFRESH: Icon = Icon {
@@ -1334,6 +2460,39 @@ pub const ROW_INSERT_BOTTOM: Icon = Icon {
     ],
 };
 
+/// Tabler outline `ruler`.
+#[rustfmt::skip]
+pub const RULER: Icon = Icon {
+    name: "ruler",
+    els: &[
+        PathEl::MoveTo(Point::new(5.0, 4.0)),
+        PathEl::LineTo(Point::new(19.0, 4.0)),
+        PathEl::CurveTo(Point::new(19.552285, 4.0), Point::new(20.0, 4.447715), Point::new(20.0, 5.0)),
+        PathEl::LineTo(Point::new(20.0, 10.0)),
+        PathEl::CurveTo(Point::new(20.0, 10.552285), Point::new(19.552285, 11.0), Point::new(19.0, 11.0)),
+        PathEl::LineTo(Point::new(12.0, 11.0)),
+        PathEl::CurveTo(Point::new(11.447715, 11.0), Point::new(11.0, 11.447715), Point::new(11.0, 12.0)),
+        PathEl::LineTo(Point::new(11.0, 19.0)),
+        PathEl::CurveTo(Point::new(11.0, 19.552285), Point::new(10.552285, 20.0), Point::new(10.0, 20.0)),
+        PathEl::LineTo(Point::new(5.0, 20.0)),
+        PathEl::CurveTo(Point::new(4.447715, 20.0), Point::new(4.0, 19.552285), Point::new(4.0, 19.0)),
+        PathEl::LineTo(Point::new(4.0, 5.0)),
+        PathEl::CurveTo(Point::new(4.0, 4.447715), Point::new(4.447715, 4.0), Point::new(5.0, 4.0)),
+        PathEl::MoveTo(Point::new(4.0, 8.0)),
+        PathEl::LineTo(Point::new(6.0, 8.0)),
+        PathEl::MoveTo(Point::new(4.0, 12.0)),
+        PathEl::LineTo(Point::new(7.0, 12.0)),
+        PathEl::MoveTo(Point::new(4.0, 16.0)),
+        PathEl::LineTo(Point::new(6.0, 16.0)),
+        PathEl::MoveTo(Point::new(8.0, 4.0)),
+        PathEl::LineTo(Point::new(8.0, 6.0)),
+        PathEl::MoveTo(Point::new(12.0, 4.0)),
+        PathEl::LineTo(Point::new(12.0, 7.0)),
+        PathEl::MoveTo(Point::new(16.0, 4.0)),
+        PathEl::LineTo(Point::new(16.0, 6.0)),
+    ],
+};
+
 /// Tabler outline `schema`.
 #[rustfmt::skip]
 pub const SCHEMA: Icon = Icon {
@@ -1365,6 +2524,25 @@ pub const SCHEMA: Icon = Icon {
         PathEl::LineTo(Point::new(7.5, 10.0)),
         PathEl::MoveTo(Point::new(7.5, 14.0)),
         PathEl::LineTo(Point::new(7.5, 18.0)),
+    ],
+};
+
+/// Tabler outline `school`.
+#[rustfmt::skip]
+pub const SCHOOL: Icon = Icon {
+    name: "school",
+    els: &[
+        PathEl::MoveTo(Point::new(22.0, 9.0)),
+        PathEl::LineTo(Point::new(12.0, 5.0)),
+        PathEl::LineTo(Point::new(2.0, 9.0)),
+        PathEl::LineTo(Point::new(12.0, 13.0)),
+        PathEl::LineTo(Point::new(22.0, 9.0)),
+        PathEl::LineTo(Point::new(22.0, 15.0)),
+        PathEl::MoveTo(Point::new(6.0, 10.6)),
+        PathEl::LineTo(Point::new(6.0, 16.0)),
+        PathEl::CurveTo(Point::new(6.0, 17.656854), Point::new(8.686292, 19.0), Point::new(12.0, 19.0)),
+        PathEl::CurveTo(Point::new(15.313708, 19.0), Point::new(18.0, 17.656854), Point::new(18.0, 16.0)),
+        PathEl::LineTo(Point::new(18.0, 10.6)),
     ],
 };
 
@@ -1420,6 +2598,58 @@ pub const SETTINGS: Icon = Icon {
     ],
 };
 
+/// Tabler outline `shield-lock`.
+#[rustfmt::skip]
+pub const SHIELD_LOCK: Icon = Icon {
+    name: "shield-lock",
+    els: &[
+        PathEl::MoveTo(Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(14.335831, 5.066575), Point::new(17.384472, 6.142566), Point::new(20.5, 6.0)),
+        PathEl::CurveTo(Point::new(21.416445, 9.11753), Point::new(21.02942, 12.473444), Point::new(19.427405, 15.300529)),
+        PathEl::CurveTo(Point::new(17.825389, 18.127615), Point::new(15.145356, 20.184157), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(8.854644, 20.184157), Point::new(6.174611, 18.127615), Point::new(4.572595, 15.300529)),
+        PathEl::CurveTo(Point::new(2.97058, 12.473444), Point::new(2.583555, 9.11753), Point::new(3.5, 6.0)),
+        PathEl::CurveTo(Point::new(6.615528, 6.142566), Point::new(9.664169, 5.066575), Point::new(12.0, 3.0)),
+        PathEl::MoveTo(Point::new(11.0, 11.0)),
+        PathEl::CurveTo(Point::new(11.0, 11.552285), Point::new(11.447715, 12.0), Point::new(12.0, 12.0)),
+        PathEl::CurveTo(Point::new(12.552285, 12.0), Point::new(13.0, 11.552285), Point::new(13.0, 11.0)),
+        PathEl::CurveTo(Point::new(13.0, 10.447715), Point::new(12.552285, 10.0), Point::new(12.0, 10.0)),
+        PathEl::CurveTo(Point::new(11.447715, 10.0), Point::new(11.0, 10.447715), Point::new(11.0, 11.0)),
+        PathEl::MoveTo(Point::new(12.0, 12.0)),
+        PathEl::LineTo(Point::new(12.0, 14.5)),
+    ],
+};
+
+/// Tabler outline `ship`.
+#[rustfmt::skip]
+pub const SHIP: Icon = Icon {
+    name: "ship",
+    els: &[
+        PathEl::MoveTo(Point::new(2.0, 20.0)),
+        PathEl::CurveTo(Point::new(2.461176, 20.642508), Point::new(3.209288, 21.016564), Point::new(4.0, 21.0)),
+        PathEl::CurveTo(Point::new(4.790712, 21.016564), Point::new(5.538824, 20.642508), Point::new(6.0, 20.0)),
+        PathEl::CurveTo(Point::new(6.461176, 19.357492), Point::new(7.209288, 18.983436), Point::new(8.0, 19.0)),
+        PathEl::CurveTo(Point::new(8.790712, 18.983436), Point::new(9.538824, 19.357492), Point::new(10.0, 20.0)),
+        PathEl::CurveTo(Point::new(10.461176, 20.642508), Point::new(11.209288, 21.016564), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(12.790712, 21.016564), Point::new(13.538824, 20.642508), Point::new(14.0, 20.0)),
+        PathEl::CurveTo(Point::new(14.461176, 19.357492), Point::new(15.209288, 18.983436), Point::new(16.0, 19.0)),
+        PathEl::CurveTo(Point::new(16.790712, 18.983436), Point::new(17.538824, 19.357492), Point::new(18.0, 20.0)),
+        PathEl::CurveTo(Point::new(18.461176, 20.642508), Point::new(19.209288, 21.016564), Point::new(20.0, 21.0)),
+        PathEl::CurveTo(Point::new(20.790712, 21.016564), Point::new(21.538824, 20.642508), Point::new(22.0, 20.0)),
+        PathEl::MoveTo(Point::new(4.0, 18.0)),
+        PathEl::LineTo(Point::new(3.0, 13.0)),
+        PathEl::LineTo(Point::new(21.0, 13.0)),
+        PathEl::LineTo(Point::new(19.0, 17.0)),
+        PathEl::MoveTo(Point::new(5.0, 13.0)),
+        PathEl::LineTo(Point::new(5.0, 7.0)),
+        PathEl::LineTo(Point::new(13.0, 7.0)),
+        PathEl::LineTo(Point::new(17.0, 13.0)),
+        PathEl::MoveTo(Point::new(7.0, 7.0)),
+        PathEl::LineTo(Point::new(7.0, 3.0)),
+        PathEl::LineTo(Point::new(6.0, 3.0)),
+    ],
+};
+
 /// Tabler outline `sort-ascending`.
 #[rustfmt::skip]
 pub const SORT_ASCENDING: Icon = Icon {
@@ -1458,6 +2688,36 @@ pub const SORT_DESCENDING: Icon = Icon {
     ],
 };
 
+/// Tabler outline `stethoscope`.
+#[rustfmt::skip]
+pub const STETHOSCOPE: Icon = Icon {
+    name: "stethoscope",
+    els: &[
+        PathEl::MoveTo(Point::new(6.0, 4.0)),
+        PathEl::LineTo(Point::new(5.0, 4.0)),
+        PathEl::CurveTo(Point::new(3.895431, 4.0), Point::new(3.0, 4.895431), Point::new(3.0, 6.0)),
+        PathEl::LineTo(Point::new(3.0, 9.5)),
+        PathEl::CurveTo(Point::new(3.0, 12.537566), Point::new(5.462434, 15.0), Point::new(8.5, 15.0)),
+        PathEl::CurveTo(Point::new(11.537566, 15.0), Point::new(14.0, 12.537566), Point::new(14.0, 9.5)),
+        PathEl::LineTo(Point::new(14.0, 6.0)),
+        PathEl::CurveTo(Point::new(14.0, 4.895431), Point::new(13.104569, 4.0), Point::new(12.0, 4.0)),
+        PathEl::LineTo(Point::new(11.0, 4.0)),
+        PathEl::MoveTo(Point::new(8.0, 15.0)),
+        PathEl::CurveTo(Point::new(8.0, 18.313708), Point::new(10.686292, 21.0), Point::new(14.0, 21.0)),
+        PathEl::CurveTo(Point::new(17.313708, 21.0), Point::new(20.0, 18.313708), Point::new(20.0, 15.0)),
+        PathEl::LineTo(Point::new(20.0, 12.0)),
+        PathEl::MoveTo(Point::new(11.0, 3.0)),
+        PathEl::LineTo(Point::new(11.0, 5.0)),
+        PathEl::MoveTo(Point::new(6.0, 3.0)),
+        PathEl::LineTo(Point::new(6.0, 5.0)),
+        PathEl::MoveTo(Point::new(18.0, 10.0)),
+        PathEl::CurveTo(Point::new(18.0, 11.104569), Point::new(18.895431, 12.0), Point::new(20.0, 12.0)),
+        PathEl::CurveTo(Point::new(21.104569, 12.0), Point::new(22.0, 11.104569), Point::new(22.0, 10.0)),
+        PathEl::CurveTo(Point::new(22.0, 8.895431), Point::new(21.104569, 8.0), Point::new(20.0, 8.0)),
+        PathEl::CurveTo(Point::new(18.895431, 8.0), Point::new(18.0, 8.895431), Point::new(18.0, 10.0)),
+    ],
+};
+
 /// Tabler outline `sum`.
 #[rustfmt::skip]
 pub const SUM: Icon = Icon {
@@ -1493,6 +2753,50 @@ pub const TABLE: Icon = Icon {
         PathEl::LineTo(Point::new(21.0, 10.0)),
         PathEl::MoveTo(Point::new(10.0, 3.0)),
         PathEl::LineTo(Point::new(10.0, 21.0)),
+    ],
+};
+
+/// Tabler outline `tag`.
+#[rustfmt::skip]
+pub const TAG: Icon = Icon {
+    name: "tag",
+    els: &[
+        PathEl::MoveTo(Point::new(6.5, 7.5)),
+        PathEl::CurveTo(Point::new(6.5, 8.052285), Point::new(6.947715, 8.5), Point::new(7.5, 8.5)),
+        PathEl::CurveTo(Point::new(8.052285, 8.5), Point::new(8.5, 8.052285), Point::new(8.5, 7.5)),
+        PathEl::CurveTo(Point::new(8.5, 6.947715), Point::new(8.052285, 6.5), Point::new(7.5, 6.5)),
+        PathEl::CurveTo(Point::new(6.947715, 6.5), Point::new(6.5, 6.947715), Point::new(6.5, 7.5)),
+        PathEl::MoveTo(Point::new(3.0, 6.0)),
+        PathEl::LineTo(Point::new(3.0, 11.172)),
+        PathEl::CurveTo(Point::new(3.000113, 11.70239), Point::new(3.210901, 12.211015), Point::new(3.586, 12.586)),
+        PathEl::LineTo(Point::new(11.296, 20.296)),
+        PathEl::CurveTo(Point::new(12.237134, 21.236994), Point::new(13.762866, 21.236994), Point::new(14.704, 20.296)),
+        PathEl::LineTo(Point::new(20.296, 14.704)),
+        PathEl::CurveTo(Point::new(21.236994, 13.762866), Point::new(21.236994, 12.237134), Point::new(20.296, 11.296)),
+        PathEl::LineTo(Point::new(12.586, 3.586)),
+        PathEl::CurveTo(Point::new(12.211015, 3.210901), Point::new(11.70239, 3.000113), Point::new(11.172, 3.0)),
+        PathEl::LineTo(Point::new(6.0, 3.0)),
+        PathEl::CurveTo(Point::new(4.343146, 3.0), Point::new(3.0, 4.343146), Point::new(3.0, 6.0)),
+    ],
+};
+
+/// Tabler outline `toggle-left`.
+#[rustfmt::skip]
+pub const TOGGLE_LEFT: Icon = Icon {
+    name: "toggle-left",
+    els: &[
+        PathEl::MoveTo(Point::new(6.0, 12.0)),
+        PathEl::CurveTo(Point::new(6.0, 13.104569), Point::new(6.895431, 14.0), Point::new(8.0, 14.0)),
+        PathEl::CurveTo(Point::new(9.104569, 14.0), Point::new(10.0, 13.104569), Point::new(10.0, 12.0)),
+        PathEl::CurveTo(Point::new(10.0, 10.895431), Point::new(9.104569, 10.0), Point::new(8.0, 10.0)),
+        PathEl::CurveTo(Point::new(6.895431, 10.0), Point::new(6.0, 10.895431), Point::new(6.0, 12.0)),
+        PathEl::MoveTo(Point::new(2.0, 12.0)),
+        PathEl::CurveTo(Point::new(2.0, 8.686292), Point::new(4.686292, 6.0), Point::new(8.0, 6.0)),
+        PathEl::LineTo(Point::new(16.0, 6.0)),
+        PathEl::CurveTo(Point::new(19.313708, 6.0), Point::new(22.0, 8.686292), Point::new(22.0, 12.0)),
+        PathEl::CurveTo(Point::new(22.0, 15.313708), Point::new(19.313708, 18.0), Point::new(16.0, 18.0)),
+        PathEl::LineTo(Point::new(8.0, 18.0)),
+        PathEl::CurveTo(Point::new(4.686292, 18.0), Point::new(2.0, 15.313708), Point::new(2.0, 12.0)),
     ],
 };
 
@@ -1602,6 +2906,104 @@ pub const UPLOAD: Icon = Icon {
     ],
 };
 
+/// Tabler outline `user`.
+#[rustfmt::skip]
+pub const USER: Icon = Icon {
+    name: "user",
+    els: &[
+        PathEl::MoveTo(Point::new(8.0, 7.0)),
+        PathEl::CurveTo(Point::new(8.0, 9.209139), Point::new(9.790861, 11.0), Point::new(12.0, 11.0)),
+        PathEl::CurveTo(Point::new(14.209139, 11.0), Point::new(16.0, 9.209139), Point::new(16.0, 7.0)),
+        PathEl::CurveTo(Point::new(16.0, 4.790861), Point::new(14.209139, 3.0), Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(9.790861, 3.0), Point::new(8.0, 4.790861), Point::new(8.0, 7.0)),
+        PathEl::MoveTo(Point::new(6.0, 21.0)),
+        PathEl::LineTo(Point::new(6.0, 19.0)),
+        PathEl::CurveTo(Point::new(6.0, 16.790861), Point::new(7.790861, 15.0), Point::new(10.0, 15.0)),
+        PathEl::LineTo(Point::new(14.0, 15.0)),
+        PathEl::CurveTo(Point::new(16.209139, 15.0), Point::new(18.0, 16.790861), Point::new(18.0, 19.0)),
+        PathEl::LineTo(Point::new(18.0, 21.0)),
+    ],
+};
+
+/// Tabler outline `world`.
+#[rustfmt::skip]
+pub const WORLD: Icon = Icon {
+    name: "world",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 12.0)),
+        PathEl::CurveTo(Point::new(3.0, 16.970563), Point::new(7.029437, 21.0), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(16.970563, 21.0), Point::new(21.0, 16.970563), Point::new(21.0, 12.0)),
+        PathEl::CurveTo(Point::new(21.0, 7.029437), Point::new(16.970563, 3.0), Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(7.029437, 3.0), Point::new(3.0, 7.029437), Point::new(3.0, 12.0)),
+        PathEl::MoveTo(Point::new(3.6, 9.0)),
+        PathEl::LineTo(Point::new(20.4, 9.0)),
+        PathEl::MoveTo(Point::new(3.6, 15.0)),
+        PathEl::LineTo(Point::new(20.4, 15.0)),
+        PathEl::MoveTo(Point::new(11.5, 3.0)),
+        PathEl::CurveTo(Point::new(8.06294, 8.507776), Point::new(8.06294, 15.492224), Point::new(11.5, 21.0)),
+        PathEl::MoveTo(Point::new(12.5, 3.0)),
+        PathEl::CurveTo(Point::new(15.93706, 8.507776), Point::new(15.93706, 15.492224), Point::new(12.5, 21.0)),
+    ],
+};
+
+/// Tabler outline `world-longitude`.
+#[rustfmt::skip]
+pub const WORLD_LONGITUDE: Icon = Icon {
+    name: "world-longitude",
+    els: &[
+        PathEl::MoveTo(Point::new(3.0, 12.0)),
+        PathEl::CurveTo(Point::new(3.0, 16.970563), Point::new(7.029437, 21.0), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(16.970563, 21.0), Point::new(21.0, 16.970563), Point::new(21.0, 12.0)),
+        PathEl::CurveTo(Point::new(21.0, 7.029437), Point::new(16.970563, 3.0), Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(7.029437, 3.0), Point::new(3.0, 7.029437), Point::new(3.0, 12.0)),
+        PathEl::MoveTo(Point::new(11.5, 3.0)),
+        PathEl::CurveTo(Point::new(8.64825, 5.112302), Point::new(6.966333, 8.451155), Point::new(6.966333, 12.0)),
+        PathEl::CurveTo(Point::new(6.966333, 15.548845), Point::new(8.64825, 18.887698), Point::new(11.5, 21.0)),
+        PathEl::MoveTo(Point::new(12.5, 3.0)),
+        PathEl::CurveTo(Point::new(15.35175, 5.112302), Point::new(17.033667, 8.451155), Point::new(17.033667, 12.0)),
+        PathEl::CurveTo(Point::new(17.033667, 15.548845), Point::new(15.35175, 18.887698), Point::new(12.5, 21.0)),
+        PathEl::MoveTo(Point::new(12.0, 3.0)),
+        PathEl::LineTo(Point::new(12.0, 21.0)),
+    ],
+};
+
+/// Tabler outline `world-www`.
+#[rustfmt::skip]
+pub const WORLD_WWW: Icon = Icon {
+    name: "world-www",
+    els: &[
+        PathEl::MoveTo(Point::new(19.5, 7.0)),
+        PathEl::CurveTo(Point::new(17.826775, 4.495735), Point::new(15.011809, 2.99442), Point::new(12.0, 3.0)),
+        PathEl::CurveTo(Point::new(8.993455, 2.998162), Point::new(6.184965, 4.499225), Point::new(4.516, 7.0)),
+        PathEl::MoveTo(Point::new(11.5, 3.0)),
+        PathEl::CurveTo(Point::new(10.720629, 4.248604), Point::new(10.106822, 5.593196), Point::new(9.674, 7.0)),
+        PathEl::MoveTo(Point::new(12.5, 3.0)),
+        PathEl::CurveTo(Point::new(13.280067, 4.2485), Point::new(13.894548, 5.593097), Point::new(14.328, 7.0)),
+        PathEl::MoveTo(Point::new(19.5, 17.0)),
+        PathEl::CurveTo(Point::new(17.826775, 19.504265), Point::new(15.011809, 21.00558), Point::new(12.0, 21.0)),
+        PathEl::CurveTo(Point::new(8.993455, 21.001838), Point::new(6.184965, 19.500775), Point::new(4.516, 17.0)),
+        PathEl::MoveTo(Point::new(11.5, 21.0)),
+        PathEl::CurveTo(Point::new(10.720629, 19.751396), Point::new(10.106822, 18.406804), Point::new(9.674, 17.0)),
+        PathEl::MoveTo(Point::new(12.5, 21.0)),
+        PathEl::CurveTo(Point::new(13.280067, 19.7515), Point::new(13.894548, 18.406903), Point::new(14.328, 17.0)),
+        PathEl::MoveTo(Point::new(2.0, 10.0)),
+        PathEl::LineTo(Point::new(3.0, 14.0)),
+        PathEl::LineTo(Point::new(4.5, 10.0)),
+        PathEl::LineTo(Point::new(6.0, 14.0)),
+        PathEl::LineTo(Point::new(7.0, 10.0)),
+        PathEl::MoveTo(Point::new(17.0, 10.0)),
+        PathEl::LineTo(Point::new(18.0, 14.0)),
+        PathEl::LineTo(Point::new(19.5, 10.0)),
+        PathEl::LineTo(Point::new(21.0, 14.0)),
+        PathEl::LineTo(Point::new(22.0, 10.0)),
+        PathEl::MoveTo(Point::new(9.5, 10.0)),
+        PathEl::LineTo(Point::new(10.5, 14.0)),
+        PathEl::LineTo(Point::new(12.0, 10.0)),
+        PathEl::LineTo(Point::new(13.5, 14.0)),
+        PathEl::LineTo(Point::new(14.5, 10.0)),
+    ],
+};
+
 /// Tabler outline `x`.
 #[rustfmt::skip]
 pub const X: Icon = Icon {
@@ -1653,6 +3055,7 @@ pub const ZOOM_OUT: Icon = Icon {
 /// Every icon in this set, sorted by name (binary-searchable).
 #[rustfmt::skip]
 pub const ALL: &[Icon] = &[
+    ABC,
     ADJUSTMENTS,
     ALERT_TRIANGLE,
     ARROW_BACK_UP,
@@ -1660,9 +3063,21 @@ pub const ALL: &[Icon] = &[
     ARROWS_SORT,
     AXIS_X,
     AXIS_Y,
+    BARCODE,
+    BOOKMARK,
+    BRACES,
+    BRACKETS,
     BUCKET_DROPLET,
+    BUILDING_BANK,
+    BUILDING_COMMUNITY,
+    BUILDING_FACTORY,
+    CALENDAR,
+    CALENDAR_EVENT,
+    CALENDAR_STATS,
+    CASH,
     CHART_AREA,
     CHART_BAR,
+    CHART_CANDLE,
     CHART_DOTS,
     CHART_FUNNEL,
     CHART_HISTOGRAM,
@@ -1672,6 +3087,7 @@ pub const ALL: &[Icon] = &[
     CHART_SANKEY,
     CHART_TREEMAP,
     CHECK,
+    CHECKBOX,
     CHEVRON_DOWN,
     CHEVRON_LEFT,
     CHEVRON_RIGHT,
@@ -1679,10 +3095,19 @@ pub const ALL: &[Icon] = &[
     CIRCLE_CHECK,
     CIRCLE_X,
     CLOCK,
+    CLOCK_HOUR_4,
+    CLOUD,
+    CODE,
+    CODE_DOTS,
+    COIN,
     COPY,
     COPY_OFF,
+    CREDIT_CARD,
+    CURRENCY_BITCOIN,
+    CURRENT_LOCATION,
     CURSOR_TEXT,
     DATABASE,
+    DNA,
     DOTS_VERTICAL,
     DOWNLOAD,
     EXTERNAL_LINK,
@@ -1691,40 +3116,72 @@ pub const ALL: &[Icon] = &[
     FILE,
     FILE_IMPORT,
     FILTER,
+    FINGERPRINT,
+    FLASK,
     FOLD,
     FOLDER,
+    GIT_BRANCH,
+    GRID_DOTS,
     GRIP_VERTICAL,
+    HASH,
     HIERARCHY,
+    HOME,
+    HOURGLASS,
+    ID,
     INFO_CIRCLE,
     JSON,
     KEY,
     LAYOUT_COLUMNS,
     LAYOUT_SIDEBAR,
+    LETTER_CASE,
     LINK,
     LIST,
+    LIST_DETAILS,
     LIST_NUMBERS,
     LOADER_2,
     LOCK,
+    MAIL,
+    MAILBOX,
+    MAP,
+    MAP_PIN,
     MATH_FUNCTION,
     MAXIMIZE,
+    MEDICAL_CROSS,
     MINIMIZE,
+    NUMBERS,
+    PACKAGE,
     PALETTE,
+    PERCENTAGE,
+    PHONE,
+    PLANE,
     PLAYER_PAUSE,
     PLAYER_PLAY,
     PLAYER_STOP,
+    QUESTION_MARK,
     REFRESH,
     ROW_INSERT_BOTTOM,
+    RULER,
     SCHEMA,
+    SCHOOL,
     SEARCH,
     SETTINGS,
+    SHIELD_LOCK,
+    SHIP,
     SORT_ASCENDING,
     SORT_DESCENDING,
+    STETHOSCOPE,
     SUM,
     TABLE,
+    TAG,
+    TOGGLE_LEFT,
     TRANSFORM,
     TRASH,
     UNLINK,
     UPLOAD,
+    USER,
+    WORLD,
+    WORLD_LONGITUDE,
+    WORLD_WWW,
     X,
     ZOOM_IN,
     ZOOM_OUT,

@@ -112,3 +112,127 @@ fn the_chrome_s_icons_are_in_the_manifest() {
         );
     }
 }
+
+/// A column's type glyph comes from FineType. Its taxonomy names a Tabler icon
+/// for most types, and a consumer falls back to one icon per type family, then
+/// per storage type, where it names none. Every name in those three lists must
+/// resolve, or a column would draw the last resort instead of its type.
+#[test]
+fn the_finetype_type_icons_are_in_the_manifest() {
+    // The icon names FineType's taxonomy gives its types.
+    let taxonomy = [
+        "abc",
+        "bookmark",
+        "building-bank",
+        "building-community",
+        "building-factory",
+        "calendar",
+        "calendar-event",
+        "cash",
+        "chart-bar",
+        "chart-line",
+        "checkbox",
+        "clock",
+        "cloud",
+        "code",
+        "coin",
+        "credit-card",
+        "current-location",
+        "dna",
+        "file",
+        "flask",
+        "folder",
+        "home",
+        "hourglass",
+        "id",
+        "key",
+        "link",
+        "list",
+        "lock",
+        "mail",
+        "mailbox",
+        "map",
+        "map-pin",
+        "medical-cross",
+        "numbers",
+        "package",
+        "palette",
+        "percentage",
+        "phone",
+        "ruler",
+        "school",
+        "shield-lock",
+        "ship",
+        "tag",
+        "user",
+        "world",
+    ];
+    // One icon per type family, for a type the taxonomy gives no icon.
+    let families = [
+        // datetime
+        "calendar",
+        "clock",
+        "clock-hour-4",
+        "calendar-event",
+        "world-longitude",
+        "hash",
+        "calendar-stats",
+        "hourglass",
+        // geography
+        "current-location",
+        "map-pin",
+        "mailbox",
+        "plane",
+        "grid-dots",
+        "map",
+        "phone",
+        // finance
+        "coin",
+        "chart-candle",
+        "building-bank",
+        "percentage",
+        "currency-bitcoin",
+        "credit-card",
+        // identity
+        "user",
+        "stethoscope",
+        "id",
+        "barcode",
+        "building-factory",
+        "school",
+        // representation
+        "flask",
+        "letter-case",
+        "key",
+        "file",
+        "code-dots",
+        "toggle-left",
+        "list-numbers",
+        // technology
+        "world-www",
+        "code",
+        "fingerprint",
+        "git-branch",
+        "lock",
+        "folder",
+        "cloud",
+        // container
+        "braces",
+        "brackets",
+        "list-details",
+    ];
+    // One icon per storage type, for a column FineType did not label.
+    let storage = [
+        "hash",
+        "clock",
+        "letter-case",
+        "toggle-left",
+        "question-mark",
+    ];
+    for name in taxonomy.iter().chain(&families).chain(&storage) {
+        assert!(
+            icons::Icon::by_name(name).is_some(),
+            "{name} is not in the icon manifest"
+        );
+    }
+}
