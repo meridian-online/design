@@ -9,6 +9,10 @@
 //! produced, right-aligned, and for a step a timeline column and a duration.
 //! `SPACE_4` trails the row.
 //!
+//! A folded group's row whose fold this list does not change takes the member
+//! count alone ([`StepRow::members`]), in the fold control's place, with no
+//! chevron and no control.
+//!
 //! A row too narrow for all of that keeps its gutter, its mark and its fold
 //! control, and gives up the rest least essential first: when the name would
 //! be squeezed below four ems (or its own width, if shorter), the timeline and
@@ -19,13 +23,20 @@
 //! row's: where the keys act, a fill and a bar. Focused ([`StepRow::focused`])
 //! is the node the canvas shows: the selection wash with a 1px inside rule.
 //! A row with both takes the wash, the rule and the bar. Hover and pressed are
-//! the list row's.
+//! the list row's. An inert row ([`StepRow::inert`]) is a readout: it takes no
+//! click, no hover or pressed fill and no keyboard focus, while its cursor,
+//! its wash and its fold control stay. A struck row ([`StepRow::struck`]) is
+//! one that is going: its name in the secondary ink with a rule through it in
+//! that ink, both painted inside the row so they fade with it.
 //!
 //! The caller holds everything, the gutter included: [`Gutter::lanes`] is the
 //! list's widest row, so every row's gutter is one width, and a lane at or past
 //! it is ignored. A [`Timeline`] is clamped to the run's span and put in order;
 //! one with a NaN end draws no bar. The fold control is its own target: a click
-//! on it reports `fold_clicked`, not `clicked`.
+//! on it reports `fold_clicked`, not `clicked`. The response reports where
+//! the name was drawn, where the fold control is, and which of the trailing
+//! columns the row kept, so a caller that draws beside a part never has to
+//! place it again.
 //!
 //! The row's accessibility node is a `Row` named `"<name>, <state word>"`,
 //! selected while focused. The fold control is a `Button` named by the row's
@@ -44,7 +55,7 @@ use egui::epaint::CubicBezierShape;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 use meridian_design::chrome::{INK_DARK, INK_LIGHT};
 // The fold chevron's size is not in `Tokens`, so it is read from `control`.
-use meridian_design::control::ICON_XS;
+use meridian_design::control::{HAIRLINE, ICON_XS};
 use meridian_design::focus;
 use meridian_design::marks::{glyph, word, MarkShape};
 use meridian_design::typography::UI_SIZE;
@@ -104,6 +115,15 @@ pub enum Fold {
     Unfolded,
 }
 
+/// What sits in the fold control's place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FoldPart {
+    /// The live control: the chevron and, while folded, the count.
+    Control(Fold),
+    /// The member count alone, with no control.
+    Count(usize),
+}
+
 /// What a row stands for. A table draws its name in the secondary ink and has
 /// no timeline or duration, though it keeps their columns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -123,9 +143,11 @@ pub struct StepRow<'a> {
     label: &'a str,
     output: Option<&'a str>,
     timeline: Option<(Timeline, &'a str)>,
-    fold: Option<Fold>,
+    fold: Option<FoldPart>,
     focused: bool,
     cursor: bool,
+    inert: bool,
+    struck: bool,
 }
 
 impl<'a> StepRow<'a> {
@@ -141,6 +163,8 @@ impl<'a> StepRow<'a> {
             fold: None,
             focused: false,
             cursor: false,
+            inert: false,
+            struck: false,
         }
     }
 
@@ -158,9 +182,32 @@ impl<'a> StepRow<'a> {
     }
 
     /// The row heads a group: a fold control, and the member count while
-    /// folded.
+    /// folded. Replaces [`StepRow::members`].
     pub fn fold(mut self, fold: Fold) -> Self {
-        self.fold = Some(fold);
+        self.fold = Some(FoldPart::Control(fold));
+        self
+    }
+
+    /// The row heads a folded group whose fold this list does not change: the
+    /// member count in the fold control's place, with no chevron and no
+    /// control. Replaces [`StepRow::fold`].
+    pub fn members(mut self, members: usize) -> Self {
+        self.fold = Some(FoldPart::Count(members));
+        self
+    }
+
+    /// The row is a readout that no click acts on: it senses no click, draws
+    /// no hover or pressed fill and takes no keyboard focus. Its cursor, its
+    /// wash and its fold control are unchanged.
+    pub fn inert(mut self, inert: bool) -> Self {
+        self.inert = inert;
+        self
+    }
+
+    /// The row is going (a step removed and not yet saved): its name in the
+    /// secondary ink with a rule through it in that ink.
+    pub fn struck(mut self, struck: bool) -> Self {
+        self.struck = struck;
         self
     }
 
@@ -186,13 +233,27 @@ pub struct StepRowResponse {
     pub clicked: bool,
     /// The fold control was clicked. The caller flips the fold.
     pub fold_clicked: bool,
+    /// The fold control's rect, across the row's height; `None` for a row
+    /// with no control, a row showing [`StepRow::members`] included.
+    pub fold_rect: Option<Rect>,
+    /// Where the name was drawn: its text's box, as cut with an ellipsis.
+    /// Zero wide at the name's leading edge when the row left it no room.
+    pub name_rect: Rect,
+    /// The row kept its output column: the output was given and drawn.
+    pub output_kept: bool,
+    /// The row kept its timeline column: the gridlines were drawn, and for a
+    /// step with a timeline, its bar and duration.
+    pub timeline_kept: bool,
 }
 
 /// Draw a step row across the width `ui` has left and report what was clicked.
 pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
-    let list = ListRow::new(RowHeight::Grid)
+    let mut list = ListRow::new(RowHeight::Grid)
         .selected(row.cursor)
         .wash(row.focused);
+    if row.inert {
+        list = list.inert();
+    }
     let response = list_row(ui, list, |_, _| ()).response;
     let rect = response.rect;
 
@@ -205,10 +266,24 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     });
 
     let cols = Columns::of(ui, rect, &row);
+    let name = name_galley(ui, &row, &cols);
+    let name_rect = name.as_ref().map_or_else(
+        || {
+            Rect::from_x_y_ranges(
+                cols.name_left..=cols.name_left,
+                rect.center().y..=rect.center().y,
+            )
+        },
+        |galley| {
+            let top = cap_centred_galley_top(ui.painter(), galley, rect.center().y);
+            Rect::from_min_size(egui::pos2(cols.name_left, top), galley.size())
+        },
+    );
 
     let mut fold_clicked = false;
     let mut fold_focus = None;
-    if let (Some(fold), Some((left, right))) = (row.fold, cols.fold) {
+    let mut fold_rect_out = None;
+    if let (Some(FoldPart::Control(fold)), Some((left, right))) = (row.fold, cols.fold) {
         let fold_rect =
             Rect::from_x_y_ranges(left..=right.max(left), rect.y_range()).intersect(rect);
         let fold_response = ui.interact(fold_rect, response.id.with("fold"), Sense::click());
@@ -220,10 +295,11 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
         });
         fold_clicked = fold_response.clicked();
         fold_focus = fold_response.has_focus().then_some(fold_rect);
+        fold_rect_out = Some(fold_rect);
     }
 
     if ui.is_rect_visible(rect) {
-        paint_row(ui, rect, &row, &cols);
+        paint_row(ui, rect, &row, &cols, name.map(|g| (g, name_rect)));
         // The chevron reads as a control, so its ring takes the chip's corner,
         // as a vertical tab's close control does.
         if let Some(fold_rect) = fold_focus {
@@ -233,8 +309,12 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     }
 
     StepRowResponse {
-        clicked: response.clicked(),
+        clicked: !row.inert && response.clicked(),
         fold_clicked,
+        fold_rect: fold_rect_out,
+        name_rect,
+        output_kept: cols.output.is_some(),
+        timeline_kept: cols.timeline_left.is_some(),
         response,
     }
 }
@@ -415,17 +495,37 @@ impl Columns {
     }
 }
 
-/// The trailing edge of the fold control that starts at `left`: the chevron
-/// and, while folded, `SPACE_1` and the member count.
-fn fold_end(ui: &egui::Ui, left: f32, fold: Fold) -> f32 {
+/// The trailing edge of the fold part that starts at `left`: the chevron and,
+/// while folded, `SPACE_1` and the member count; or the count alone.
+fn fold_end(ui: &egui::Ui, left: f32, fold: FoldPart) -> f32 {
+    let count = |members| count_galley(ui, members, Color32::PLACEHOLDER).size().x;
     match fold {
-        Fold::Unfolded => left + ICON_XS,
-        Fold::Folded { members } => {
-            left + ICON_XS
-                + ui.tokens().space[1]
-                + count_galley(ui, members, Color32::PLACEHOLDER).size().x
+        FoldPart::Control(Fold::Unfolded) => left + ICON_XS,
+        FoldPart::Control(Fold::Folded { members }) => {
+            left + ICON_XS + ui.tokens().space[1] + count(members)
         }
+        FoldPart::Count(members) => left + count(members),
     }
+}
+
+/// The name as it is drawn: in its ink, cut with an ellipsis to its room.
+/// `None` when the row leaves it no room, so a lone ellipsis cannot run past
+/// it.
+fn name_galley(
+    ui: &egui::Ui,
+    row: &StepRow<'_>,
+    cols: &Columns,
+) -> Option<std::sync::Arc<egui::Galley>> {
+    if cols.name_room <= 0.0 {
+        return None;
+    }
+    let sem = semantic(mode_of(ui).is_dark());
+    let ink = match row.entry {
+        StepEntry::Step if !row.struck => sem.text.primary,
+        _ => sem.text.secondary,
+    };
+    let galley = label_galley(ui, row.label, to_color32(ink), cols.name_room);
+    (galley.size().x <= cols.name_room + 0.5).then_some(galley)
 }
 
 fn count_galley(ui: &egui::Ui, members: usize, ink: Color32) -> std::sync::Arc<egui::Galley> {
@@ -433,7 +533,13 @@ fn count_galley(ui: &egui::Ui, members: usize, ink: Color32) -> std::sync::Arc<e
         .layout_no_wrap(members.to_string(), FontId::proportional(UI_SIZE), ink)
 }
 
-fn paint_row(ui: &egui::Ui, rect: Rect, row: &StepRow<'_>, cols: &Columns) {
+fn paint_row(
+    ui: &egui::Ui,
+    rect: Rect,
+    row: &StepRow<'_>,
+    cols: &Columns,
+    name: Option<(std::sync::Arc<egui::Galley>, Rect)>,
+) {
     let t = ui.tokens();
     let mode = mode_of(ui);
     let dark = mode.is_dark();
@@ -453,31 +559,30 @@ fn paint_row(ui: &egui::Ui, rect: Rect, row: &StepRow<'_>, cols: &Columns) {
     );
 
     // The fold control, cut at the row's trailing padding.
-    if let (Some(fold), Some((left, right))) = (row.fold, cols.fold) {
+    if let (Some(part), Some((left, right))) = (row.fold, cols.fold) {
         let painter = painter.with_clip_rect(painter.clip_rect().intersect(Rect::from_x_y_ranges(
             left..=right.max(left),
             rect.y_range(),
         )));
         let muted = c(sem.text.muted);
-        let name = match fold {
-            Fold::Folded { .. } => "chevron-right",
-            Fold::Unfolded => "chevron-down",
+        let (chevron, count) = match part {
+            FoldPart::Control(Fold::Folded { members }) => (Some("chevron-right"), Some(members)),
+            FoldPart::Control(Fold::Unfolded) => (Some("chevron-down"), None),
+            FoldPart::Count(members) => (None, Some(members)),
         };
-        if let Some(chevron) = Icon::by_name(name) {
+        let mut x = left;
+        if let Some(icon) = chevron.and_then(Icon::by_name) {
             let at = Rect::from_center_size(
                 egui::pos2(left + ICON_XS / 2.0, centre_y),
                 Vec2::splat(ICON_XS),
             );
-            chevron.paint(&painter, at, muted);
+            icon.paint(&painter, at, muted);
+            x += ICON_XS + t.space[1];
         }
-        if let Fold::Folded { members } = fold {
+        if let Some(members) = count {
             let galley = count_galley(ui, members, muted);
             let top = cap_centred_galley_top(ui.painter(), &galley, centre_y);
-            painter.galley(
-                egui::pos2(left + ICON_XS + t.space[1], top),
-                galley,
-                Color32::PLACEHOLDER,
-            );
+            painter.galley(egui::pos2(x, top), galley, Color32::PLACEHOLDER);
         }
     }
 
@@ -492,20 +597,17 @@ fn paint_row(ui: &egui::Ui, rect: Rect, row: &StepRow<'_>, cols: &Columns) {
         );
     }
 
-    // The name takes what the columns leave, cut with an ellipsis; with no
-    // room at all it is not drawn, so a lone ellipsis cannot run past its room.
-    if cols.name_room > 0.0 {
-        let name_ink = match row.entry {
-            StepEntry::Step => sem.text.primary,
-            StepEntry::Table => sem.text.secondary,
-        };
-        let galley = label_galley(ui, row.label, c(name_ink), cols.name_room);
-        if galley.size().x <= cols.name_room + 0.5 {
-            let top = cap_centred_galley_top(ui.painter(), &galley, centre_y);
-            painter.galley(
-                egui::pos2(cols.name_left, top),
-                galley,
-                Color32::PLACEHOLDER,
+    // The name takes what the columns leave, cut with an ellipsis. A struck
+    // name has a hairline through it, on the row's centre where the name's
+    // caps are centred, in the name's ink.
+    if let Some((galley, at)) = name {
+        painter.galley(at.min, galley, Color32::PLACEHOLDER);
+        if row.struck {
+            let y = centre_y.round();
+            painter.rect_filled(
+                Rect::from_x_y_ranges(at.x_range(), y - HAIRLINE / 2.0..=y + HAIRLINE / 2.0),
+                radius::NONE,
+                c(sem.text.secondary),
             );
         }
     }

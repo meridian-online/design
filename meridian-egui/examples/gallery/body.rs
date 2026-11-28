@@ -1271,6 +1271,19 @@ fn steps(ui: &mut egui::Ui, state: &mut GalleryState) {
         );
     });
     figures(ui, |ui| {
+        figure(
+            ui,
+            520.0,
+            "readouts: inert (no hover, no click) · struck · the loads' count without a control",
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                step_row(ui, spine_row(&SPINE[3], true).inert(true));
+                step_row(ui, spine_row(&SPINE[1], true).struck(true));
+                step_row(ui, spine_row(&SPINE[0], true).members(3).inert(true));
+            },
+        );
+    });
+    figures(ui, |ui| {
         figure(ui, 120.0, "the thin form; ranking focused", |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             for (i, s) in SPINE.iter().enumerate() {
