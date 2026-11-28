@@ -49,8 +49,11 @@ struct Spec {
     output: Option<&'static str>,
     timeline: Option<(f32, f32)>,
     fold: Option<Fold>,
+    members: Option<usize>,
     focused: bool,
     cursor: bool,
+    inert: bool,
+    struck: bool,
 }
 
 impl Spec {
@@ -67,8 +70,11 @@ impl Spec {
             output: Some(OUTPUT),
             timeline: Some((0.28, 0.52)),
             fold: None,
+            members: None,
             focused: false,
             cursor: false,
+            inert: false,
+            struck: false,
         }
     }
 }
@@ -78,6 +84,10 @@ struct Out {
     rect: Option<Rect>,
     clicked: bool,
     fold_clicked: bool,
+    fold_rect: Option<Rect>,
+    name_rect: Option<Rect>,
+    output_kept: bool,
+    timeline_kept: bool,
 }
 
 fn drawn(mode: Mode, spec: Spec) -> Harness<'static, Out> {
@@ -101,7 +111,9 @@ fn drawn_at(mode: Mode, spec: Spec, width: f32) -> Harness<'static, Out> {
                     };
                     let mut row = StepRow::new(spec.entry, gutter, spec.mark, spec.label)
                         .focused(spec.focused)
-                        .cursor(spec.cursor);
+                        .cursor(spec.cursor)
+                        .inert(spec.inert)
+                        .struck(spec.struck);
                     if let Some(o) = spec.output {
                         row = row.output(o);
                     }
@@ -111,8 +123,15 @@ fn drawn_at(mode: Mode, spec: Spec, width: f32) -> Harness<'static, Out> {
                     if let Some(f) = spec.fold {
                         row = row.fold(f);
                     }
+                    if let Some(n) = spec.members {
+                        row = row.members(n);
+                    }
                     let r: StepRowResponse = step_row(ui, row);
                     out.rect = Some(r.response.rect);
+                    out.fold_rect = r.fold_rect;
+                    out.name_rect = Some(r.name_rect);
+                    out.output_kept = r.output_kept;
+                    out.timeline_kept = r.timeline_kept;
                     out.clicked |= r.clicked;
                     out.fold_clicked |= r.fold_clicked;
                 });
@@ -1228,4 +1247,252 @@ fn a_step_mark_with_keyboard_focus_is_ringed_square_on_its_cell_and_not_without(
             assert_eq!(rings[0].stroke.width, meridian_design::focus::RING_WIDTH);
         }
     }
+}
+
+// ─── what the response reports ──────────────────────────────────────────────
+
+#[test]
+fn the_response_reports_the_drawn_name_the_fold_control_and_the_columns_kept() {
+    let mode = Mode::Light;
+    let mut spec = Spec::new();
+    spec.fold = Some(Fold::Folded { members: 3 });
+    let h = drawn(mode, spec.clone());
+    let (_, name, _) = text(&h, NAME);
+    let out = h.state();
+    assert!(
+        near_rect(out.name_rect.unwrap(), name),
+        "{:?} {name:?}",
+        out.name_rect
+    );
+    let row = row_rect(&h);
+    let fold = out.fold_rect.expect("a fold control reports its rect");
+    assert!(
+        near(fold.left(), row.left() + gutter_width(2) + SPACE_3),
+        "{fold:?}"
+    );
+    assert!(near(fold.height(), row.height()), "{fold:?}");
+    assert!(
+        name.left() >= fold.right() + SPACE_3 - 0.01,
+        "{fold:?} {name:?}"
+    );
+    assert!(out.output_kept && out.timeline_kept);
+
+    // Narrowing: each flag says whether its part was drawn, and the name's rect
+    // follows the name as it is cut.
+    let mut width = WIDTH;
+    while width >= 100.0 {
+        let h = drawn_at(mode, spec.clone(), width);
+        let drawn = parts(&h, &spec, mode);
+        let has = |n: &str| drawn.iter().any(|(part, _)| *part == n);
+        let out = h.state();
+        assert_eq!(out.timeline_kept, has("timeline"), "at {width}");
+        assert_eq!(out.output_kept, has("output"), "at {width}");
+        if has("name") {
+            let (_, name, _) = text(&h, &NAME[..2]);
+            assert!(near_rect(out.name_rect.unwrap(), name), "at {width}");
+        }
+        width -= 5.0;
+    }
+
+    // No fold, no rect; no output, not kept.
+    let mut bare = Spec::new();
+    bare.output = None;
+    let h = drawn(mode, bare);
+    assert_eq!(h.state().fold_rect, None);
+    assert!(!h.state().output_kept);
+    assert!(h.state().timeline_kept);
+}
+
+#[test]
+fn a_row_with_no_room_for_its_name_reports_it_zero_wide() {
+    let mut spec = Spec::new();
+    spec.fold = Some(Fold::Folded { members: 3 });
+    let h = drawn_at(Mode::Light, spec, 50.0);
+    let name = h.state().name_rect.unwrap();
+    assert!(texts(&h).iter().all(|(s, _, _)| !s.starts_with("jo")));
+    assert!(near(name.width(), 0.0), "{name:?}");
+}
+
+// ─── an inert row ───────────────────────────────────────────────────────────
+
+#[test]
+fn an_inert_row_takes_no_click_and_no_pointer_fill_and_keeps_its_cursor_and_fold() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut spec = Spec::new();
+        spec.inert = true;
+        for how in [Interact::Hover, Interact::Pressed] {
+            let (rects, row) = interacted(mode, spec.clone(), how);
+            assert!(
+                on_row(&rects, row).is_empty(),
+                "{mode:?} {how:?}: {rects:?}"
+            );
+        }
+        let mut h = drawn(mode, spec.clone());
+        let (_, name, _) = text(&h, NAME);
+        click_at(&mut h, name.center());
+        assert!(
+            !h.state().clicked,
+            "{mode:?}: an inert row reports no click"
+        );
+
+        let mut cursor = spec.clone();
+        cursor.cursor = true;
+        let (rects, row) = interacted(mode, cursor, Interact::Hover);
+        let fills = on_row(&rects, row);
+        assert_eq!(fills.len(), 1, "{mode:?}: {fills:?}");
+        assert_eq!(fills[0].fill, ink(sem.rows.cursor_background));
+        assert_eq!(leading_bars(&rects, row).len(), 1, "{mode:?}");
+
+        let mut folded = spec.clone();
+        folded.fold = Some(Fold::Folded { members: 3 });
+        let mut h = drawn(mode, folded);
+        let (_, count, _) = text(&h, "3");
+        click_at(&mut h, count.center());
+        assert!(
+            h.state().fold_clicked,
+            "{mode:?}: the fold control stays live"
+        );
+        assert!(!h.state().clicked);
+    }
+}
+
+#[test]
+fn an_inert_row_takes_no_keyboard_focus() {
+    let mut spec = Spec::new();
+    spec.inert = true;
+    let mut h = drawn(Mode::Light, spec);
+    h.key_press(egui::Key::Tab);
+    h.run();
+    let label = format!("{NAME}, {}", word(StepMark::Ok));
+    assert!(!h
+        .get_by_role_and_label(AccessRole::Row, &label)
+        .is_focused());
+}
+
+// ─── a folded group's count without a control ───────────────────────────────
+
+#[test]
+fn members_draws_the_count_alone_where_the_fold_control_goes_and_no_control() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut spec = Spec::new();
+        spec.members = Some(3);
+        let mut h = drawn(mode, spec.clone());
+        let row = row_rect(&h);
+        let lead = row.left() + gutter_width(2) + SPACE_3;
+        let (_, count, count_ink) = text(&h, "3");
+        assert_eq!(count_ink, ink(sem.text.muted), "{mode:?}");
+        assert!(near(count.left(), lead), "{mode:?}: {count:?}");
+        let (_, name, _) = text(&h, NAME);
+        assert!(
+            name.left() >= count.right() + SPACE_3 - 0.01,
+            "{name:?} {count:?}"
+        );
+        assert!(
+            !paths(&h)
+                .iter()
+                .any(|p| path_colour(p) == ink(sem.text.muted)
+                    && Rect::from_points(&p.points).right() <= name.left()),
+            "{mode:?}: no chevron"
+        );
+        assert_eq!(h.state().fold_rect, None);
+        assert!(
+            h.query_by_role(AccessRole::Button).is_none(),
+            "{mode:?}: no control"
+        );
+
+        click_at(&mut h, count.center());
+        assert!(!h.state().fold_clicked, "{mode:?}");
+        assert!(h.state().clicked, "{mode:?}: the count is part of the row");
+    }
+}
+
+// ─── a struck row ───────────────────────────────────────────────────────────
+
+/// The 1px rules filled in `ink` within the name's span.
+fn rules_through(rects: &[Painted], name: Rect, ink: Color32) -> Vec<Painted> {
+    rects
+        .iter()
+        .filter(|r| r.fill == ink && near(r.rect.height(), 1.0) && r.rect.width() > 1.0)
+        .filter(|r| r.rect.left() >= name.left() - 0.01 && r.rect.right() <= name.right() + 0.01)
+        .copied()
+        .collect()
+}
+
+#[test]
+fn a_struck_row_draws_its_name_in_the_secondary_ink_with_a_rule_through_it() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        for entry in [StepEntry::Step, StepEntry::Table] {
+            let mut spec = Spec::new();
+            spec.entry = entry;
+            spec.struck = true;
+            let h = drawn(mode, spec);
+            let (_, name, name_ink) = text(&h, NAME);
+            assert_eq!(name_ink, ink(sem.text.secondary), "{mode:?} {entry:?}");
+            let rules = rules_through(&painted(&h, mode), name, ink(sem.text.secondary));
+            assert_eq!(rules.len(), 1, "{mode:?} {entry:?}: {rules:?}");
+            let rule = rules[0].rect;
+            assert!(near(rule.left(), name.left()) && near(rule.right(), name.right()));
+            assert!(
+                name.y_range().contains(rule.center().y),
+                "{rule:?} {name:?}"
+            );
+        }
+        let h = drawn(mode, Spec::new());
+        let (_, name, name_ink) = text(&h, NAME);
+        assert_eq!(name_ink, ink(sem.text.primary), "{mode:?}");
+        assert!(rules_through(&painted(&h, mode), name, ink(sem.text.secondary)).is_empty());
+    }
+}
+
+#[test]
+fn a_struck_row_s_rule_fades_with_the_row() {
+    let mode = Mode::Light;
+    let sem = semantic(false);
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(WIDTH + 40.0, 80.0))
+        .build_ui(move |ui| {
+            theme::apply(ui.ctx(), mode);
+            ui.multiply_opacity(0.5);
+            let gutter = Gutter {
+                lanes: 1,
+                node: Some(0),
+                through: &[],
+                from_above: &[],
+                to_below: &[],
+            };
+            step_row(
+                ui,
+                StepRow::new(StepEntry::Step, gutter, StepMark::Ok, NAME).struck(true),
+            );
+        });
+    harness.run();
+    let (_, name, _) = text(&harness, NAME);
+    let full = ink(sem.text.secondary);
+    // A faded text keeps its layout's ink and fades its glyphs' vertices.
+    let glyph = flat(&harness.output().shapes)
+        .into_iter()
+        .find_map(|s| match s {
+            egui::Shape::Text(t) if t.galley.job.text.starts_with(NAME) => t.galley.rows[0]
+                .visuals
+                .mesh
+                .vertices
+                .first()
+                .map(|v| v.color),
+            _ => None,
+        })
+        .expect("the name was drawn");
+    assert!(glyph.a() < full.a(), "the name fades: {glyph:?}");
+    let faded: Vec<_> = painted(&harness, mode)
+        .into_iter()
+        .filter(|r| near(r.rect.height(), 1.0) && near(r.rect.width(), name.width()))
+        .collect();
+    assert_eq!(faded.len(), 1, "{faded:?}");
+    assert!(
+        faded[0].fill.a() < full.a(),
+        "the rule fades with it: {:?}",
+        faded[0].fill
+    );
 }
