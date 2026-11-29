@@ -1337,7 +1337,8 @@ fn rail(ui: &mut egui::Ui, width: f32, tabs: &[(&str, &str, bool, bool)]) -> Opt
             &mut child,
             VerticalTab::new(node, activity)
                 .current(*current)
-                .dirty(*dirty),
+                .dirty(*dirty)
+                .closable(tabs.len() > 1),
         );
         if r.close_clicked {
             out = Some((i, true));
@@ -1388,6 +1389,14 @@ fn vertical_tabs(ui: &mut egui::Ui, state: &mut GalleryState) {
                     .map(|(i, (n, a, d))| (*n, *a, i == 1, *d))
                     .collect();
                 rail(ui, 360.0, &tabs);
+            },
+        );
+        figure(
+            ui,
+            360.0,
+            "the only place open: current and unsaved, with no close control",
+            |ui| {
+                rail(ui, 360.0, &[("ranking", "Chart", true, true)]);
             },
         );
     });

@@ -1,8 +1,8 @@
 //! The vertical tab, read out of the paint list and the accessibility tree:
 //! the row's geometry, its inks at rest and under the pointer, the current
 //! place's cell and how it covers the rail's rule, the dirty dot, the close
-//! control and its own click, a long name cut before the dot and the close
-//! control, and the accessibility roles.
+//! control and its own click, a tab that cannot be closed, a long name cut
+//! before the dot and the close control, and the accessibility roles.
 
 mod common;
 
@@ -30,6 +30,7 @@ struct Spec {
     activity: &'static str,
     current: bool,
     dirty: bool,
+    closable: bool,
 }
 
 impl Spec {
@@ -39,7 +40,12 @@ impl Spec {
             activity: ACTIVITY,
             current: false,
             dirty: false,
+            closable: true,
         }
+    }
+    fn unclosable(mut self) -> Self {
+        self.closable = false;
+        self
     }
     fn current(mut self) -> Self {
         self.current = true;
@@ -67,7 +73,8 @@ fn drawn(mode: Mode, spec: Spec) -> Harness<'static, Out> {
                 ui.allocate_ui(egui::vec2(WIDTH, 40.0), |ui| {
                     let tab = VerticalTab::new(spec.node, spec.activity)
                         .current(spec.current)
-                        .dirty(spec.dirty);
+                        .dirty(spec.dirty)
+                        .closable(spec.closable);
                     let r: VerticalTabResponse = vertical_tab(ui, tab);
                     out.rect = Some(r.response.rect);
                     out.clicked |= r.clicked;
@@ -514,6 +521,7 @@ fn a_long_node_name_is_cut_and_the_dot_and_close_keep_their_places() {
             activity: "Chart",
             current: true,
             dirty: true,
+            ..Spec::new()
         };
         let h = drawn(mode, spec);
         let row = row_rect(&h);
@@ -552,6 +560,7 @@ fn a_long_name_without_a_dot_stops_before_the_close_control() {
         activity: "Grid",
         current: false,
         dirty: false,
+        ..Spec::new()
     };
     let h = drawn(Mode::Light, spec);
     let t = label_text(&h);
@@ -790,5 +799,53 @@ fn a_close_control_that_took_focus_from_a_non_current_tab_stays_shown_and_closes
         press(&mut h, egui::Key::Enter);
         assert!(h.state().close_clicked, "{mode:?}");
         assert!(!h.state().clicked, "{mode:?}");
+    }
+}
+
+// ─── a tab that cannot be closed ────────────────────────────────────────────
+
+#[test]
+fn a_tab_that_cannot_be_closed_never_draws_or_exposes_the_close_control() {
+    for mode in MODES {
+        for how in [
+            Interact::Rest,
+            Interact::Hover,
+            Interact::CloseHover,
+            Interact::Focus,
+        ] {
+            let spec = Spec::new().current().unclosable();
+            let (rects, h) = frame(mode, spec, how);
+            let sem = semantic(mode.is_dark());
+            let area = close_rect(row_rect(&h));
+            assert!(glyph_in(&h, area).is_empty(), "{mode:?}");
+            let neutral = sem.role(Role::Neutral);
+            assert!(filled(&rects, ink(neutral.background.active)).is_empty());
+            assert!(h
+                .query_by_role_and_label(AccessRole::Button, "Close")
+                .is_none());
+        }
+    }
+}
+
+#[test]
+fn a_click_where_the_close_control_would_be_clicks_the_tab() {
+    let mut h = drawn(Mode::Light, Spec::new().current().unclosable());
+    let at = close_rect(row_rect(&h)).center();
+    click_at(&mut h, at);
+    assert!(h.state().clicked);
+    assert!(!h.state().close_clicked);
+}
+
+#[test]
+fn a_tab_that_cannot_be_closed_keeps_the_close_controls_room() {
+    // The dot and the cut stay where they are, so nothing moves when a
+    // second place opens and the control comes back.
+    for mode in MODES {
+        let h = drawn(mode, Spec::new().current().dirty().unclosable());
+        let row = row_rect(&h);
+        let dots = circles(&h);
+        assert_eq!(dots.len(), 1, "{mode:?}");
+        let want_x = close_rect(row).left() - SPACE_2 - DOT / 2.0;
+        assert!(near(dots[0].center.x, want_x), "{:?}", dots[0]);
     }
 }

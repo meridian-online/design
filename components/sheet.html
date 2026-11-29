@@ -297,6 +297,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .vt .x { color: var(--m-text-muted); visibility: hidden; width: var(--m-control-xs); height: var(--m-control-xs); display: flex; align-items: center; justify-content: center; flex: none; }
 .vt.is-hover { background: var(--m-rows-hover-bg); color: var(--m-text-primary); }
 .vt.is-hover .x, .vt.cur .x, .vt.is-focus .x, .vt .x.is-focus { visibility: visible; }
+.vt.only .x { visibility: hidden; }
 .vt .x.is-hover, .vt .x.is-focus { background: var(--m-neutral-bg-active); color: var(--m-text-primary); }
 .vt .x.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .vt.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
@@ -731,6 +732,9 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
       <div class="vt is-hover"><span class="l">rising <em>· Grid</em></span><span class="x is-hover"><i class="ic xs" data-i="x"></i></span></div>
       <div class="vt"><span class="l">analytics_30d <em>· Grid</em></span><span class="x is-focus"><i class="ic xs" data-i="x"></i></span></div>
     </div><figcaption>current and under the pointer · the close control under the pointer · the close control with the keys</figcaption></figure>
+    <figure><div class="vwrap" style="width: 260px"><div class="vtabs a" style="width: 170px">
+      <div class="vt cur only is-hover"><span class="l">ranking <em>· Chart</em></span><span class="dirty"></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+    </div><div class="canvas-stub">canvas</div></div><figcaption>the only place open, under the pointer: no close control, and its room stays empty</figcaption></figure>
   </div>
 </div>
 <div class="spec"><div class="cap">B<span>a bar on the edge that faces the canvas</span></div>
@@ -745,6 +749,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 </div>
 <p class="pick"><b>Pick: A.</b> It is the ribbon's joined cell turned on its side: the current place is the tab whose edge opens onto the canvas. B is a line tab rotated, which is consistent, and at a glance it is the list row's cursor moved to the other edge.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="pick"><b>The only place open, my call.</b> Closing the last place does nothing, since a window always shows one, so a caller marks that tab as not closable and its close control is neither drawn nor offered to the keys or a screen reader. Its room stays empty rather than going to the label, so the dot and the cut do not move when a second place opens and the control returns.</p>
 
 <!-- ================================================================= -->
 <h2>12 · Run status <small>the activity area in the title band's centre</small></h2>
