@@ -9,8 +9,11 @@
 //! close control is an 18 square holding a 12 "x" in the muted ink; it is drawn
 //! only under the pointer, on the current place, or while the row or the control
 //! has keyboard focus (so a keyboard or screen-reader user can close any place),
-//! and takes the active wash and the primary ink when the pointer is on it or it
-//! has focus, with a focus ring at the chip radius while it has focus.
+//! and never on a tab the caller marks as not closable, such as the only place
+//! open; a tab that cannot be closed keeps the control's room, so nothing moves
+//! when it becomes closable. The control takes the active wash and the primary
+//! ink when the pointer is on it or it has focus, with a focus ring at the chip
+//! radius while it has focus.
 //!
 //! The current place is a cell joined to the canvas: the raised surface with a
 //! 1px rule on its top, bottom and leading side, the leading corners at the
@@ -45,6 +48,7 @@ pub struct VerticalTab<'a> {
     activity: &'a str,
     current: bool,
     dirty: bool,
+    closable: bool,
 }
 
 impl<'a> VerticalTab<'a> {
@@ -55,6 +59,7 @@ impl<'a> VerticalTab<'a> {
             activity,
             current: false,
             dirty: false,
+            closable: true,
         }
     }
 
@@ -67,6 +72,14 @@ impl<'a> VerticalTab<'a> {
     /// The place holds an unsaved draft: a dot is shown.
     pub fn dirty(mut self, dirty: bool) -> Self {
         self.dirty = dirty;
+        self
+    }
+
+    /// The place can be closed (the default). Pass `false` where closing would
+    /// do nothing, such as the only place open: the close control is then
+    /// neither drawn nor sensed nor exposed, and its room stays empty.
+    pub fn closable(mut self, closable: bool) -> Self {
+        self.closable = closable;
         self
     }
 }
@@ -117,12 +130,13 @@ pub fn vertical_tab(ui: &mut egui::Ui, tab: VerticalTab<'_>) -> VerticalTabRespo
 
     // The control is shown, and takes the pointer, only under the pointer or
     // on the current place, and while the row or the control has keyboard
-    // focus, so that a keyboard or screen-reader user can close any place.
-    // What is hidden is not sensed, so a click on its place goes to the row.
+    // focus, so that a keyboard or screen-reader user can close any place;
+    // never on a tab the caller says cannot be closed. What is hidden is not sensed, so a click on its place goes to the row.
     let hovered = response.contains_pointer();
     let close_id = response.id.with("close");
     let close_focused = row.memory(|m| m.has_focus(close_id));
-    let close_shown = hovered || tab.current || response.has_focus() || close_focused;
+    let close_shown =
+        tab.closable && (hovered || tab.current || response.has_focus() || close_focused);
     let close_rect = Rect::from_center_size(
         egui::pos2(rect.right() - t.space[2] - HEIGHT_XS / 2.0, rect.center().y),
         Vec2::splat(HEIGHT_XS),
