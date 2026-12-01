@@ -18,12 +18,12 @@ use meridian_egui::{
     align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, menu_item,
     menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs, run_status, section,
     segmented, step_mark, step_row, teaching_message, text_field, theme, tooltip_for_action,
-    vertical_tab, widgets, Anchor, Bars, Button, DistributionBar, Fold, Gutter, LineTabs, ListRow,
-    MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, Notification, NotificationId,
-    NotificationLayer, Picker, PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow,
-    RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented, SegmentedOption, Severity,
-    StepEntry, StepMark, StepRow, TabPick, TextField, Timeline, Toast, ToastLayer, VerticalTab,
-    Weight,
+    vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone, DistributionBar, Fold,
+    Gutter, LineTabs, ListRow, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, Notification,
+    NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome, PickerRow, Popover,
+    RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented, SegmentedOption,
+    Severity, StepEntry, StepMark, StepRow, TabPick, TextField, Timeline, Toast, ToastLayer,
+    VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -283,6 +283,7 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     steps(ui, state);
     vertical_tabs(ui, state);
     run_statuses(ui);
+    callouts(ui);
     together(ui, state);
 
     state.notifications.show(ui.ctx());
@@ -1483,6 +1484,42 @@ fn run_statuses(ui: &mut egui::Ui) {
                     ui.label(RichText::new("19,028 rows").color(theme::to_color32(secondary)));
                 });
             });
+        });
+    });
+}
+
+/// 13 · Callout.
+fn callouts(ui: &mut egui::Ui) {
+    heading(
+        ui,
+        "13 · Callout",
+        "a boxed message with an icon, a title and a sentence",
+    );
+    figures(ui, |ui| {
+        figure(ui, 360.0, "warning, title and wrapped body", |ui| {
+            Callout::new(CalloutTone::Warning, "ledger.parquet can't travel")
+                .body(
+                    "This file is 42 MB, over the 10 MB limit, and only lives on this Mac. \
+                     A copy the receiver points at would make a different Protocol.",
+                )
+                .show(ui);
+        });
+        figure(ui, 360.0, "info, title and wrapped body", |ui| {
+            Callout::new(CalloutTone::Info, "Original files stay where they are")
+                .body(
+                    "Bringing files in copies them into the Protocol folder. Later edits to \
+                     the originals won't reach this Protocol.",
+                )
+                .show(ui);
+        });
+    });
+    figures(ui, |ui| {
+        figure(ui, 360.0, "info, title only", |ui| {
+            Callout::new(
+                CalloutTone::Info,
+                "Results travel so charts draw before Trust.",
+            )
+            .show(ui);
         });
     });
 }
