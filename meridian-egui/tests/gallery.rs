@@ -23,7 +23,7 @@ const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
 
 /// Wide enough for the widest row of figures and tall enough for every
 /// section, so nothing is clipped.
-const SIZE: egui::Vec2 = egui::vec2(1400.0, 6200.0);
+const SIZE: egui::Vec2 = egui::vec2(1400.0, 6600.0);
 
 fn gallery(mode: Mode, wgpu: bool) -> Harness<'static, GalleryState> {
     let mut builder = Harness::builder().with_size(SIZE);
@@ -54,6 +54,7 @@ fn the_gallery_draws_every_section_in_both_modes() {
             "10 · Step row",
             "11 · Vertical tab",
             "12 · Run status",
+            "13 · Callout",
             "The three treatments together",
         ] {
             harness.get_by_label(title);

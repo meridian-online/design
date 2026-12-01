@@ -324,6 +324,17 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .sband { height: var(--m-row-grid); display: flex; align-items: center; gap: var(--m-space-3); padding: 0 var(--m-space-4); background: var(--m-status-bar-bg); box-shadow: inset 0 var(--m-hairline) 0 var(--m-border-subtle); color: var(--m-text-secondary); }
 .sband b { font-weight: 400; color: var(--m-text-primary); }
 .sband .end { margin-left: auto; }
+
+/* ---------- 13. callout ---------- */
+.callout { display: flex; align-items: flex-start; gap: var(--m-control-gap); width: 100%; padding: var(--m-space-4) var(--m-space-5); border: var(--m-hairline) solid var(--m-info-border); background: var(--m-blue-2); color: var(--m-text-primary); }
+.callout.warn { border-color: var(--m-warning-border); background: var(--m-amber-2); }
+.callout.neutral { background: var(--m-surface-sunken); }
+.callout .ic { margin-top: var(--m-space-1); color: var(--m-blue-11); }
+.callout.warn .ic { color: var(--m-amber-11); }
+.callout .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--m-space-1); }
+.callout .title { font-weight: 500; color: var(--m-text-primary); }
+.callout .desc { color: var(--m-text-secondary); }
+.mcard { background: var(--m-surface-overlay); border: var(--m-hairline) solid var(--m-border-default); box-shadow: var(--m-shadow-modal); padding: var(--m-modal-padding); display: flex; flex-direction: column; gap: var(--m-section-gap); }
 .w360 { width: 360px; }
 .w520 { width: 520px; }
 
@@ -340,6 +351,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .rtab { border-radius: var(--m-radius-control) var(--m-radius-control) 0 0; }
 .vtabs.a .vt.cur { border-radius: var(--m-radius-control) 0 0 var(--m-radius-control); }
 .pop, .insp, .steps, .thin { border-radius: var(--m-radius-panel); overflow: hidden; }
+.callout, .mcard { border-radius: var(--m-radius-panel); }
 .pop.reason { overflow: visible; }
 .rs .pb, .rs .pb i { border-radius: var(--m-radius-chip); }
 .rs.a { overflow: hidden; }
@@ -350,7 +362,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <body>
 
 <h1>Component sheet</h1>
-<p class="lede">The twelve components the design review adds to <code>meridian-egui</code>, each drawn in every state its entry lists, in light and dark, over the emitted <code>tokens.css</code>. Where a look was open, the candidates are lettered and kept beside the one that was ruled. Hover and pressed states are drawn fixed, so nothing here depends on where the pointer is. Each component ends with the pick, its reason and the ruling; this page with its rulings is the reference each component is built and reviewed against.</p>
+<p class="lede">The components in <code>meridian-egui</code>, each drawn in every state its entry lists, in light and dark, over the emitted <code>tokens.css</code>. Where a look was open, the candidates are lettered and kept beside the one that was ruled. Hover and pressed states are drawn fixed, so nothing here depends on where the pointer is. Each component ends with the pick, its reason and the ruling; this page with its rulings is the reference each component is built and reviewed against.</p>
 
 <table class="open">
 <tr><th>Choice</th><th>Candidates</th><th>Ruled, 22 November 2026</th></tr>
@@ -368,6 +380,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <tr><td>10 · the focused step</td><td>A the selection wash · B a heavier name and a dot</td><td>A</td></tr>
 <tr><td>11 · vertical tab's current place</td><td>A a cell joined to the canvas · B a bar on the canvas edge</td><td>A</td></tr>
 <tr><td>12 · run status while running</td><td>A the bar along the foot · B the bar inline</td><td>A</td></tr>
+<tr><td>13 · callout ground</td><td>A step-2 tone wash · B sunken neutral ground</td><td>A (2 December 2026)</td></tr>
 </table>
 
 <!-- ================================================================= -->
@@ -778,6 +791,33 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
 
 <!-- ================================================================= -->
+<h2 id="callout">13 · Callout <small>a boxed message with an icon, a title and a sentence</small></h2>
+<p>An inline box at the panel corner, with a 1px rule in the tone's border ink, a 14px Tabler icon (<code>alert-triangle</code> for warning, <code>info-circle</code> for info), a medium-weight title in primary ink and an optional wrapped body in secondary ink. Takes the full width it is given and casts no shadow. The icon takes step 11 of its scale (<code>--m-amber-11</code>, <code>--m-blue-11</code>) rather than step 9: in light mode <code>--m-warning-border</code> measures 2.32:1 on amber-2 and 2.47:1 on the raised plane, below the 3:1 non-text floor, whereas step 11 clears 4.5:1 on every ground in both modes.</p>
+<div class="spec"><div class="cap">A<span>a step-2 tone wash inside the 1px tone rule</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure class="w360"><div class="callout warn"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div><figcaption>warning, title and wrapped body</figcaption></figure>
+    <figure class="w360"><div class="callout"><i class="ic" data-i="info-circle"></i><div class="copy"><div class="title">Original files stay where they are</div><div class="desc">Bringing files in copies them into the Protocol folder. Later edits to the originals won't reach this Protocol.</div></div></div><figcaption>info, title and wrapped body</figcaption></figure>
+  </div>
+  <div class="row" style="align-items: flex-start">
+    <figure class="w360"><div class="callout"><i class="ic" data-i="info-circle"></i><div class="copy"><div class="title">Results travel so charts draw before Trust.</div></div></div><figcaption>info, title only</figcaption></figure>
+  </div>
+</div>
+<div class="spec"><div class="cap">B<span>the sunken neutral ground inside the 1px tone rule</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure class="w360"><div class="callout warn neutral"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div><figcaption>warning, title and wrapped body</figcaption></figure>
+    <figure class="w360"><div class="callout neutral"><i class="ic" data-i="info-circle"></i><div class="copy"><div class="title">Original files stay where they are</div><div class="desc">Bringing files in copies them into the Protocol folder. Later edits to the originals won't reach this Protocol.</div></div></div><figcaption>info, title and wrapped body</figcaption></figure>
+  </div>
+</div>
+<div class="spec"><div class="cap">In a modal card<span>on the overlay surface, where Brightfield's Save dialog places it</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure class="w360"><div class="mcard"><div class="callout warn"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div></div><figcaption>A · step-2 wash on the overlay surface</figcaption></figure>
+    <figure class="w360"><div class="mcard"><div class="callout warn neutral"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div></div><figcaption>B · sunken neutral on the overlay surface</figcaption></figure>
+  </div>
+</div>
+<p class="pick"><b>Pick: A.</b> The step-2 wash separates a refusal or notice from the list rows around it inside a modal without lifting the border past 1px or adding a bar, while keeping primary and secondary text well over 4.5:1 on both planes in both modes. B stays quieter, though on a dark overlay the sunken ground reads closer to an inset field than a message.</p>
+<p class="ruling"><b>Ruling, 2 December 2026:</b> A stands.</p>
+
+<!-- ================================================================= -->
 <h2>The three treatments together <small>with the line tabs that exist today</small></h2>
 <p>The chrome plan requires that the ribbon's tabs, the activity switcher and the open places cannot be mistaken for one another. These are the picks, side by side.</p>
 <div class="spec">
@@ -839,6 +879,7 @@ const ICONS = {
   "clock": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0;M12 7v5l3 3",
   "loader-2": "M12 3a9 9 0 1 0 9 9",
   "alert-triangle": "M12 9v4;M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0;M12 16h.01",
+  "info-circle": "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0;M12 9h.01;M11 12h1v4h1",
   "database": "M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0;M4 6v6a8 3 0 0 0 16 0v-6;M4 12v6a8 3 0 0 0 16 0v-6",
   "plus": "M12 5l0 14;M5 12l14 0",
   "file": "M14 3v4a1 1 0 0 0 1 1h4;M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2",

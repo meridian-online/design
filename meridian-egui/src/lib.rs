@@ -47,6 +47,7 @@ pub use icons::Icon;
 // shape the tokens alone cannot supply; all of them draw exclusively through
 // the token system.
 pub mod button;
+pub mod callout;
 pub mod distribution;
 pub mod key_chip;
 pub mod list_row;
@@ -66,6 +67,7 @@ pub mod text_field;
 pub mod vertical_tab;
 
 pub use button::{button, Button, ButtonResponse, Weight};
+pub use callout::{Callout, CalloutTone};
 pub use distribution::{distribution_bar, Bars, DistributionBar, DistributionResponse};
 pub use key_chip::{key_chip, key_chip_with, tooltip_for_action, KeyInk, KeySize};
 pub use list_row::{list_row, ListRow, ListRowResponse, RowHeight, RowState};
