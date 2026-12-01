@@ -7,6 +7,7 @@
 mod common;
 
 use common::{assert_corner, ink, near, painted};
+use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
@@ -243,5 +244,22 @@ fn callout_icon_and_text_clear_the_text_contrast_floor_on_the_wash() {
                 );
             }
         }
+    }
+}
+
+#[test]
+fn the_callout_publishes_alert_for_warning_and_status_for_info() {
+    let title = "ledger.parquet can't travel";
+    let body = "This file is 42 MB and only lives on this Mac.";
+    for mode in MODES {
+        let warn = drawn(mode, CalloutTone::Warning, 320.0, title, Some(body));
+        let alert = warn.get_by_role(AccessRole::Alert);
+        alert.get_by_label(title);
+        alert.get_by_label(body);
+
+        let info = drawn(mode, CalloutTone::Info, 320.0, title, Some(body));
+        let status = info.get_by_role(AccessRole::Status);
+        status.get_by_label(title);
+        status.get_by_label(body);
     }
 }

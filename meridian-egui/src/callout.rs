@@ -100,8 +100,16 @@ impl<'a> Callout<'a> {
         let line_h = ui.text_style_height(&egui::TextStyle::Body);
         let icon_top = ((line_h - ICON_SM) / 2.0).max(0.0);
 
+        let role = match self.tone {
+            CalloutTone::Warning => egui::accesskit::Role::Alert,
+            CalloutTone::Info => egui::accesskit::Role::Status,
+        };
+
         frame
             .show(ui, |ui| {
+                ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                    node.set_role(role);
+                });
                 ui.set_width(inner_width);
                 ui.horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
@@ -137,43 +145,5 @@ impl<'a> Callout<'a> {
                 });
             })
             .response
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use egui::Rect;
-    use egui_kittest::kittest::Queryable;
-    use egui_kittest::Harness;
-
-    use super::{Callout, CalloutTone};
-    use crate::{theme, Mode};
-
-    #[test]
-    fn a_callout_is_as_wide_as_its_ui_and_holds_its_title_and_body() {
-        let title = "ledger.parquet can't travel";
-        let body = "This file is 42 MB and only lives on this Mac.";
-        let mut harness = Harness::builder()
-            .with_size(egui::vec2(360.0, 200.0))
-            .build_ui_state(
-                move |ui, rect: &mut Rect| {
-                    theme::apply(ui.ctx(), Mode::Light);
-                    ui.allocate_ui(egui::vec2(320.0, 160.0), |ui| {
-                        *rect = Callout::new(CalloutTone::Warning, title)
-                            .body(body)
-                            .show(ui)
-                            .rect;
-                    });
-                },
-                Rect::NOTHING,
-            );
-        harness.run();
-        assert!(
-            (harness.state().width() - 320.0).abs() < 0.01,
-            "expected width 320, got {}",
-            harness.state().width()
-        );
-        harness.get_by_label(title);
-        harness.get_by_label(body);
     }
 }
