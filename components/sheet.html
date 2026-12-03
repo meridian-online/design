@@ -718,6 +718,9 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <div class="spec"><div class="cap">Readouts<span>a row no click acts on, a row that is going, and a fold no click changes</span></div>
   <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa" data-steps="readouts"></div><figcaption>ranking is inert, and stays at rest under the pointer · join_installs is struck · the loads show their count without a control</figcaption></figure></div>
 </div>
+<div class="spec"><div class="cap">Before a run<span>no row of the list has a timeline, so the list draws no timeline column</span></div>
+  <div class="row" style="align-items: flex-start"><figure><div class="steps fa tb" data-steps="unrun" style="width: 240px"></div><figcaption>the names take the column's room and the duration's</figcaption></figure></div>
+</div>
 <div class="spec"><div class="cap">The thin form<span>one mark per step in a 24 cell; composed from the mark, not a component of its own</span></div>
   <div class="row" style="align-items: flex-start">
     <figure><div class="thin" data-thin></div><figcaption>ranking focused</figcaption></figure>
@@ -726,6 +729,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <p class="pick"><b>Pick: timeline B.</b> Measured from a live Flight Explainer run: its rows are 30, its bar is 16 with a 1px rule and a 2px corner, and its marks sit on their lane in the gutter, 7 across with a 1.5 stroke, as they are drawn here. At 6 the bar reads as an underline; at half the row it reads as a span of time. Flight Explainer draws its marks in one grey and tells state apart by fill alone; the marks here keep an ink per state as well.</p>
 <p class="pick"><b>Pick: marks B, focused A.</b> Round marks told apart by ink alone fail for a reader who cannot tell red from green, and the icons at 14 are busier than a list of forty steps wants. The shapes are a ring, a half disc, a disc, a diamond and a ring with a centre: five outlines that differ in grey. For the focused step, the selection wash is what the guideline keeps for a thing that is selected, and it stays visible beside the cursor's bar when both land on one row.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="pick"><b>Before a run, my call.</b> A list none of whose rows has a timeline draws no timeline column: its gridlines mark out a run that has not happened, and in a 240 rail the column and the duration take about half the row, so a table named after a file is cut to its first nine letters. The list makes the call for every row, so its rows keep one lattice, and the column returns with the first timing.</p>
 <p class="pick"><b>Readouts, my call.</b> A row no click acts on yet is inert: it draws no hover or pressed fill and takes no click or keyboard focus, so it does not offer a gesture that does nothing, and its cursor, wash and fold control stay. A step removed and not yet saved is struck: its name takes the secondary ink, as a table's does, with a hairline rule through it in that ink, both drawn inside the row so they fade with it. A folded group whose fold the list does not change shows its member count alone where the fold control sits, in the control's muted ink, with no chevron, since a chevron reads as a control.</p>
 
 <!-- ================================================================= -->
@@ -932,7 +936,7 @@ function stepRow(r) {
   const cls = ['srow', r.table ? 'table' : '', r.struck ? 'struck' : '', ...(r.is || []).map(c => 'is-' + c)].join(' ');
   const fold = r.count !== undefined ? `<span class="fold">${r.count}</span>`
     : r.fold === undefined ? '' : `<span class="fold"><i class="ic xs" data-i="${r.fold ? 'chevron-right' : 'chevron-down'}"></i>${r.fold || ''}</span>`;
-  const tl = r.tl ? `<span class="tl"><i class="${r.state === 'failed' ? 'failed' : r.state === 'running' ? 'running' : ''}" style="left:${r.tl[0] * 100}%;width:${(r.tl[1] - r.tl[0]) * 100}%"></i></span><span class="dur">${r.dur || ''}</span>` : `<span class="tl"></span><span class="dur"></span>`;
+  const tl = r.notl ? '' : r.tl ? `<span class="tl"><i class="${r.state === 'failed' ? 'failed' : r.state === 'running' ? 'running' : ''}" style="left:${r.tl[0] * 100}%;width:${(r.tl[1] - r.tl[0]) * 100}%"></i></span><span class="dur">${r.dur || ''}</span>` : `<span class="tl"></span><span class="dur"></span>`;
   return `<div class="${cls}">${gutter({ width: 1, ...r.g }, r.state)}${fold}<span class="name">${r.name}</span><span class="out">${r.out || ''}</span>${tl}</div>`;
 }
 const LIST = [
@@ -952,7 +956,8 @@ const READOUTS = [
   { ...LIST[1], struck: true, is: [] },
   { ...LIST[0], fold: undefined, count: 3 },
 ];
-const STEP_LISTS = { list: LIST, states: STATES, readouts: READOUTS };
+const UNRUN = [LIST[1], LIST[2]].map(r => ({ ...r, state: 'notrun', out: '', tl: undefined, dur: undefined, notl: true, is: [] }));
+const STEP_LISTS = { list: LIST, states: STATES, readouts: READOUTS, unrun: UNRUN };
 document.querySelectorAll('[data-steps]').forEach(el => { el.innerHTML = STEP_LISTS[el.dataset.steps].map(stepRow).join(''); });
 document.querySelectorAll('[data-thin]').forEach(el => { el.innerHTML = ['ok', 'ok', 'ok', 'ok', 'failed', 'stale', 'running', 'notrun'].map((s, i) => `<div class="cell${i === 3 ? ' is-focused' : i === 1 ? ' is-hover' : ''}"><span class="mk">${markSvg(s)}</span></div>`).join(''); });
 const order = ['notrun', 'running', 'ok', 'failed', 'stale'], words = ['not run', 'running', 'ok', 'failed', 'stale'];

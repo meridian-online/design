@@ -13,6 +13,11 @@
 //! count alone ([`StepRow::members`]), in the fold control's place, with no
 //! chevron and no control.
 //!
+//! A list none of whose rows has a timeline (a Protocol that has not run)
+//! draws no timeline column at all ([`StepRow::timeline_column`]): each row's
+//! name and output take the column's room and the duration's, and the output
+//! ends at the row's trailing padding.
+//!
 //! A row too narrow for all of that keeps its gutter, its mark and its fold
 //! control, and gives up the rest least essential first: when the name would
 //! be squeezed below four ems (or its own width, if shorter), the timeline and
@@ -125,7 +130,8 @@ enum FoldPart {
 }
 
 /// What a row stands for. A table draws its name in the secondary ink and has
-/// no timeline or duration, though it keeps their columns.
+/// no timeline or duration, though it keeps their columns while its list has
+/// them ([`StepRow::timeline_column`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StepEntry {
     Step,
@@ -148,6 +154,7 @@ pub struct StepRow<'a> {
     cursor: bool,
     inert: bool,
     struck: bool,
+    timeline_column: bool,
 }
 
 impl<'a> StepRow<'a> {
@@ -165,6 +172,7 @@ impl<'a> StepRow<'a> {
             cursor: false,
             inert: false,
             struck: false,
+            timeline_column: true,
         }
     }
 
@@ -211,6 +219,18 @@ impl<'a> StepRow<'a> {
         self
     }
 
+    /// Whether the row's list draws a timeline column: `true` unless set. A
+    /// list none of whose rows has a timeline passes `false` to every row, so
+    /// no row draws the column's gridlines and each row's name and output take
+    /// its room and the duration's. It is the list's call rather than the
+    /// row's, so the rows of one list keep one lattice. A row given a
+    /// [`StepRow::timeline`] in such a list draws neither its bar nor its
+    /// duration.
+    pub fn timeline_column(mut self, drawn: bool) -> Self {
+        self.timeline_column = drawn;
+        self
+    }
+
     /// The row is the node the canvas shows: the selection wash.
     pub fn focused(mut self, focused: bool) -> Self {
         self.focused = focused;
@@ -242,7 +262,8 @@ pub struct StepRowResponse {
     /// The row kept its output column: the output was given and drawn.
     pub output_kept: bool,
     /// The row kept its timeline column: the gridlines were drawn, and for a
-    /// step with a timeline, its bar and duration.
+    /// step with a timeline, its bar and duration. Always `false` in a list
+    /// that draws no timeline column ([`StepRow::timeline_column`]).
     pub timeline_kept: bool,
 }
 
@@ -467,13 +488,14 @@ impl Columns {
         // The space the name and the output need before a column gives way.
         let needs = |output: Option<f32>| name_left + floor + output.map_or(0.0, |w| gap + w);
 
-        // The timeline column goes first: it stays only while the name's floor
-        // and the whole output fit before it. The test reads each row's own
+        // The timeline column goes first: it stays only while the list draws
+        // one and the name's floor and the whole output fit before it. The test reads each row's own
         // parts, so in a band of widths a row with a wider fold control,
         // output or name can give up the column a little sooner than its
         // neighbours, and the list's lattice breaks there.
         let timeline_left = duration_right - t.duration_width - gap - t.timeline_width;
-        let timeline_left = (needs(output_width) + gap <= timeline_left).then_some(timeline_left);
+        let timeline_left = (row.timeline_column && needs(output_width) + gap <= timeline_left)
+            .then_some(timeline_left);
         let mut name_right = timeline_left.map_or(duration_right, |l| l - gap);
 
         // Then the output, once the name's floor no longer fits beside it.
