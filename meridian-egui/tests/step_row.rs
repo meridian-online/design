@@ -54,6 +54,7 @@ struct Spec {
     cursor: bool,
     inert: bool,
     struck: bool,
+    timeline_column: bool,
 }
 
 impl Spec {
@@ -75,6 +76,7 @@ impl Spec {
             cursor: false,
             inert: false,
             struck: false,
+            timeline_column: true,
         }
     }
 }
@@ -113,7 +115,8 @@ fn drawn_at(mode: Mode, spec: Spec, width: f32) -> Harness<'static, Out> {
                         .focused(spec.focused)
                         .cursor(spec.cursor)
                         .inert(spec.inert)
-                        .struck(spec.struck);
+                        .struck(spec.struck)
+                        .timeline_column(spec.timeline_column);
                     if let Some(o) = spec.output {
                         row = row.output(o);
                     }
@@ -760,6 +763,62 @@ fn a_table_row_draws_no_timeline_or_duration_but_keeps_the_columns() {
         );
         let (_, _, name_ink) = text(&h, "installs");
         assert_eq!(name_ink, ink(sem.text.secondary), "{mode:?}");
+    }
+}
+
+/// The timeline column's gridlines: the 1 wide fills in the gridline ink.
+fn gridlines(rects: &[Painted], mode: Mode) -> Vec<Painted> {
+    let gridline = ink(if mode.is_dark() { INK_DARK } else { INK_LIGHT }.gridline);
+    rects
+        .iter()
+        .filter(|r| r.fill == gridline && near(r.rect.width(), 1.0))
+        .copied()
+        .collect()
+}
+
+#[test]
+fn a_list_with_no_timeline_column_gives_its_room_to_the_name_and_the_output() {
+    for mode in MODES {
+        let kept = drawn(mode, Spec::new());
+        assert_eq!(gridlines(&painted(&kept, mode), mode).len(), 2, "{mode:?}");
+
+        // A table in a list that draws no timeline column: no gridlines, and
+        // its output ends at the row's trailing padding.
+        let mut spec = Spec::new();
+        spec.entry = StepEntry::Table;
+        spec.timeline = None;
+        spec.timeline_column = false;
+        let h = drawn(mode, spec);
+        let row = row_rect(&h);
+        assert!(gridlines(&painted(&h, mode), mode).is_empty(), "{mode:?}");
+        assert!(!h.state().timeline_kept, "{mode:?}");
+        assert!(h.state().output_kept, "{mode:?}");
+        let (_, out, _) = text(&h, OUTPUT);
+        assert!(near(out.right(), duration_right(row)), "{mode:?}: {out:?}");
+
+        // A step given a timeline in such a list draws neither bar nor duration.
+        let mut spec = Spec::new();
+        spec.timeline_column = false;
+        let h = drawn(mode, spec);
+        let row = row_rect(&h);
+        assert!(bars_in_timeline(&painted(&h, mode), row).is_empty());
+        assert!(texts(&h).iter().all(|(s, _, _)| s != DURATION));
+
+        // A name too long for the room the columns would leave reads in full
+        // once they are gone.
+        let name = "a_name_the_columns_cut";
+        let mut spec = Spec::new();
+        spec.label = name;
+        spec.output = None;
+        spec.timeline = None;
+        let cut = drawn_at(mode, spec.clone(), 260.0);
+        assert!(cut.state().timeline_kept, "{mode:?}");
+        assert!(text(&cut, "a_name").0.ends_with('…'), "{mode:?}");
+        spec.timeline_column = false;
+        let h = drawn_at(mode, spec, 260.0);
+        let (drawn_name, rect, _) = text(&h, "a_name");
+        assert_eq!(drawn_name, name, "{mode:?}");
+        assert!(rect.right() <= duration_right(row_rect(&h)) + 0.01);
     }
 }
 

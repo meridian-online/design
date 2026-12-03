@@ -1077,6 +1077,7 @@ fn menus(ui: &mut egui::Ui, state: &mut GalleryState) {
 }
 
 /// One row of the sheet's spine: its entry, label, mark and gutter.
+#[derive(Clone, Copy)]
 struct Spine {
     entry: StepEntry,
     label: &'static str,
@@ -1281,6 +1282,25 @@ fn steps(ui: &mut egui::Ui, state: &mut GalleryState) {
                 step_row(ui, spine_row(&SPINE[3], true).inert(true));
                 step_row(ui, spine_row(&SPINE[1], true).struck(true));
                 step_row(ui, spine_row(&SPINE[0], true).members(3).inert(true));
+            },
+        );
+    });
+    figures(ui, |ui| {
+        figure(
+            ui,
+            240.0,
+            "before a run: no row has a timeline, so the list draws no timeline column",
+            |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                for s in &SPINE[1..3] {
+                    let unrun = Spine {
+                        mark: StepMark::NotRun,
+                        output: "",
+                        timeline: None,
+                        ..*s
+                    };
+                    step_row(ui, spine_row(&unrun, true).timeline_column(false));
+                }
             },
         );
     });
