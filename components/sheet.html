@@ -65,6 +65,7 @@ figure.wide { width: 100%; align-items: stretch; }
 .kc { display: inline-block; flex: none; font: var(--m-font-size-chart)/calc(var(--m-keycap-height) - var(--m-space-1) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)) var(--m-font-mono), monospace; font-feature-settings: "calt" 0; color: var(--m-text-secondary); background: var(--m-surface-sunken); padding: var(--m-space-1) var(--m-space-3) var(--m-hairline); border: var(--m-hairline) solid var(--m-border-subtle); border-bottom: var(--m-keycap-foot-width) solid var(--m-border-default); white-space: nowrap; }
 .kc.dim { color: var(--m-text-disabled); }
 .kc.solid { background: transparent; color: var(--m-text-on-solid); border-color: var(--m-keycap-on-solid-rule); border-bottom-color: var(--m-keycap-on-solid-foot); }
+.kc kbd { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
 
 /* A keycap inside a control. The full keycap is 21 tall, and a 24 control draws
    its focus ring 2px inside its edge, which leaves 20: the ring would run through
@@ -389,6 +390,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <div class="spec">
   <div class="row">
     <figure><span class="kc">⌘↩</span><figcaption>keycap</figcaption></figure>
+    <figure><kbd class="kc"><kbd>⌘</kbd><kbd>K</kbd></kbd><figcaption>chord, one kbd per key</figcaption></figure>
     <figure><span class="kc">Esc</span><figcaption>keycap</figcaption></figure>
     <figure class="w240"><div class="mi"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
     <figure class="w240"><div class="mi is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>

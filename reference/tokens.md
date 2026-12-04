@@ -127,7 +127,7 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 |---|---|---|
 | `--m-surface-app` | `#fbfaf9` | `#0e0c0b` |
 | `--m-surface-raised` | `#fcfcfb` | `#161413` |
-| `--m-surface-sunken` | `#f4f3f2` | `#191817` |
+| `--m-surface-sunken` | `#f4f3f2` | `#0d0c0c` |
 | `--m-surface-overlay` | `#fcfcfb` | `#232221` |
 | `--m-surface-sidebar` | `#f8f7f7` | `#0d0c0c` |
 | `--m-surface-header` | `#f4f3f2` | `#191817` |
@@ -387,14 +387,14 @@ Every ratio below is computed by `validate::contrast` — WCAG 2.x relative lumi
 
 | Slot | Floor | app | raised | sunken | overlay | sidebar | header |
 |---|---|---|---|---|---|---|---|
-| primary | 4.5 | 16.83 | 15.84 | 15.29 | 13.70 | 16.85 | 15.29 |
-| secondary | 4.5 | 9.29 | 8.74 | 8.44 | 7.56 | 9.30 | 8.44 |
-| link | 4.5 | 10.14 | 9.55 | 9.22 | 8.26 | 10.15 | 9.22 |
-| link-hover | 4.5 | 15.37 | 14.47 | 13.97 | 12.51 | 15.39 | 13.97 |
-| link-active | 4.5 | 15.37 | 14.47 | 13.97 | 12.51 | 15.39 | 13.97 |
-| muted | 3 | 4.58 | 4.31 | 4.16 | 3.73 | 4.58 | 4.16 |
-| placeholder | 3 | 3.76 | 3.54 | 3.41 | 3.06 | 3.76 | 3.41 |
-| disabled | exempt | 3.13 | 2.95 | 2.85 | 2.55 | 3.13 | 2.85 |
+| primary | 4.5 | 16.83 | 15.84 | 16.85 | 13.70 | 16.85 | 15.29 |
+| secondary | 4.5 | 9.29 | 8.74 | 9.30 | 7.56 | 9.30 | 8.44 |
+| link | 4.5 | 10.14 | 9.55 | 10.15 | 8.26 | 10.15 | 9.22 |
+| link-hover | 4.5 | 15.37 | 14.47 | 15.39 | 12.51 | 15.39 | 13.97 |
+| link-active | 4.5 | 15.37 | 14.47 | 15.39 | 12.51 | 15.39 | 13.97 |
+| muted | 3 | 4.58 | 4.31 | 4.58 | 3.73 | 4.58 | 4.16 |
+| placeholder | 3 | 3.76 | 3.54 | 3.76 | 3.06 | 3.76 | 3.41 |
+| disabled | exempt | 3.13 | 2.95 | 3.13 | 2.55 | 3.13 | 2.85 |
 
 `disabled` carries no floor because WCAG exempts disabled controls; the gate holds it to rank order instead — quieter than `placeholder`, and never louder than the slot above it.
 
@@ -426,8 +426,8 @@ The line that identifies a control, and the ring that says where focus is. Floor
 
 | Token | app | raised | sunken | overlay | sidebar | header |
 |---|---|---|---|---|---|---|
-| `--m-border-control` | 4.58 | 4.31 | 4.16 | 3.73 | 4.58 | 4.16 |
-| `--m-border-focus` | 10.14 | 9.55 | 9.22 | 8.26 | 10.15 | 9.22 |
+| `--m-border-control` | 4.58 | 4.31 | 4.58 | 3.73 | 4.58 | 4.16 |
+| `--m-border-focus` | 10.14 | 9.55 | 10.15 | 8.26 | 10.15 | 9.22 |
 
 ### Chart series on the chart surface
 

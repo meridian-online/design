@@ -512,6 +512,31 @@ fn the_light_overlay_is_separated_by_edge_and_the_dark_one_by_surface() {
     );
 }
 
+/// A field on a card must show its well: the sunken plane sits below the
+/// raised one in both modes, by at least `SUNKEN_SEPARATION`. Dark's step 2
+/// sat a shade *above* its panel at 1.03:1, so a field on a card barely
+/// showed its fill; dark's step 1 holds 1.06:1 and light's step 2 1.08:1.
+/// The floor sits between the old value and the darkest step dark has, since
+/// there is no step under 1 to reach light's figure. See `Surfaces::sunken`.
+const SUNKEN_SEPARATION: f64 = 1.05;
+
+#[test]
+fn the_sunken_plane_recedes_from_the_raised_one_in_both_modes() {
+    for (mode, s) in modes() {
+        let (sunken, raised) = (s.surfaces.sunken, s.surfaces.raised);
+        assert!(
+            sunken.r + sunken.g + sunken.b < raised.r + raised.g + raised.b,
+            "{mode}: the sunken plane must sit below the raised one"
+        );
+        let separation = contrast(raised, sunken);
+        assert!(
+            separation >= SUNKEN_SEPARATION,
+            "{mode}: sunken separates from raised at {separation:.3}:1, \
+             under {SUNKEN_SEPARATION}:1"
+        );
+    }
+}
+
 #[test]
 fn the_scrim_is_translucent_and_the_planes_are_not() {
     for (mode, s) in modes() {
