@@ -78,4 +78,4 @@ Dark's sunken fill was grey step 2, which sits a shade *above* dark's raised pla
 
 - **Narrows:** the measure in the consequences above. The keycap's foot on the sunken fill now measures 2.12:1 in dark (1.53:1 in light is unchanged). Every ink on the sunken fill gains contrast.
 - **Stands:** everything else. A field is still a sunken fill over a 1px rule, and a keycap still sits on the sunken fill.
-- **Costs:** dark's app plane is the same value as step 1, so a field placed straight on the app plane in dark shows its rule and not its fill. The rule clears 3:1 there, so the field is still found.
+- **Costs:** dark's sidebar is also grey step 1, and dark's app plane measures 1.00:1 against it, so a field placed straight on either in dark shows its rule and not its fill. The rule clears 3:1 there, so the field is still found. Light keeps its fill on both.

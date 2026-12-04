@@ -56,8 +56,9 @@ pub struct Surfaces {
     /// takes step 1, one step under its panel, because dark's step 2 sits a
     /// shade *above* the panel (1.03:1) and a field on a card barely showed
     /// its fill. Step 1 holds 1.06:1 under the panel, near light's 1.08:1,
-    /// and is the darkest step dark has. Its cost: on dark's app plane, which is step 1's own
-    /// value, a field shows its rule and not its fill. Asserted in
+    /// and is the darkest step dark has. Its cost: dark's sidebar is step 1
+    /// too, and dark's app plane measures 1.00:1 against it, so a field
+    /// straight on either shows its rule and not its fill. Asserted in
     /// `tests/chrome_gate.rs`.
     pub sunken: Rgba,
     /// Menus, popovers, tooltips, dialogs — the floating plane.
