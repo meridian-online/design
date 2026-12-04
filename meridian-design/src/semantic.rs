@@ -51,6 +51,14 @@ pub struct Surfaces {
     /// Panels, cards, tables, editors — the reading surface.
     pub raised: Rgba,
     /// Recessed regions: inputs on a panel, wells, code blocks.
+    ///
+    /// **Below the raised plane in both modes.** Light takes step 2; dark
+    /// takes step 1, one step under its panel, because dark's step 2 sits a
+    /// shade *above* the panel (1.03:1) and a field on a card barely showed
+    /// its fill. Step 1 holds 1.06:1 under the panel, near light's 1.08:1,
+    /// and is the darkest step dark has. Its cost: on dark's app plane, which is step 1's own
+    /// value, a field shows its rule and not its fill. Asserted in
+    /// `tests/chrome_gate.rs`.
     pub sunken: Rgba,
     /// Menus, popovers, tooltips, dialogs — the floating plane.
     ///
@@ -713,7 +721,8 @@ pub const DARK: Semantic = {
     let surfaces = Surfaces {
         app: INK_DARK.page,
         raised: INK_DARK.surface,
-        sunken: g[1],
+        // Step 1, not 2 — see `Surfaces::sunken`.
+        sunken: g[0],
         overlay: g[2],
         sidebar: g[0],
         header: g[1],

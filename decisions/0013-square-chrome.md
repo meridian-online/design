@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-09-29
-date-modified: 2026-11-23
+date-modified: 2026-12-04
 ---
 # 0013. Square chrome: a rule and a bar do what a corner and a wash did
 
@@ -71,3 +71,11 @@ The keycap is now one rounded box with its hairline on three sides and a 2px foo
 Consumers read the radius tokens in their own painters, some of them for row fills and selection washes that were square only because the rungs were 0. Each consumer therefore moves its row fills, bars and edge-to-edge bands to `radius::NONE` (`--m-radius-none` on the web) in the same change as its bump.
 
 A second path reads no token, so a search for the rungs will not find it. `theme::apply` gives egui's own widgets the control corner, and egui's `selectable_label`, `selectable_value` and stock menu buttons draw their fills with it. A row built from those widgets would round its hover and selection fills by 3 after the bump. The consumer redraws such a row with `list_row` or `menu_item`, or sets `corner_radius(radius::NONE)` on it; at the bump, a selectable row's selected fill should paint with a zero corner.
+
+### Update (2026-12-04 — dark's sunken fill moves one step down)
+
+Dark's sunken fill was grey step 2, which sits a shade *above* dark's raised plane (1.03:1). A text field on a card barely showed its fill; the website had to drop a panel wash to keep its fields visible. Dark's sunken fill is now grey step 1 (`#0d0c0c`), 1.06:1 under the raised plane, near light's 1.08:1. `tests/chrome_gate.rs` holds both modes to sit below the raised plane by at least 1.05:1.
+
+- **Narrows:** the measure in the consequences above. The keycap's foot on the sunken fill now measures 2.12:1 in dark (1.53:1 in light is unchanged). Every ink on the sunken fill gains contrast.
+- **Stands:** everything else. A field is still a sunken fill over a 1px rule, and a keycap still sits on the sunken fill.
+- **Costs:** dark's app plane is the same value as step 1, so a field placed straight on the app plane in dark shows its rule and not its fill. The rule clears 3:1 there, so the field is still found.
