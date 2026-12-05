@@ -146,6 +146,7 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 | `--m-text-disabled` | `#b7b3ae` | `#64605c` |
 | `--m-text-on-solid` | `#fcfcfb` | `#fcfcfb` |
 | `--m-text-on-solid-bright` | `#231f1c` | `#231f1c` |
+| `--m-text-on-deemphasised` | `#605c58` | `#b7b2ae` |
 | `--m-text-link` | `#3b698a` | `#8fc1e4` |
 | `--m-text-link-hover` | `#283e4d` | `#cde8fc` |
 | `--m-text-link-active` | `#283e4d` | `#cde8fc` |
@@ -443,6 +444,21 @@ Floor `3`, with three deliberate exceptions. Gold, teal and orange sit in a docu
 | `--m-cat-6` | 2.95 (relief) | 3.91 |
 | `--m-cat-7` | 3.68 | 4.49 |
 | `--m-cat-8` | 3.65 | 4.90 |
+
+### Ink on a deemphasised mark
+
+`--m-text-on-deemphasised` over each categorical slot blended at 20% opacity onto `--m-surface`, floor `4.5` (all sequential, diverging and null marks also clear `3` in `tests/chrome_gate.rs`).
+
+| Slot | Light | Dark |
+|---|---|---|
+| `--m-cat-1` | 5.01 | 6.99 |
+| `--m-cat-2` | 5.51 | 6.48 |
+| `--m-cat-3` | 5.33 | 6.50 |
+| `--m-cat-4` | 4.82 | 7.20 |
+| `--m-cat-5` | 4.89 | 7.05 |
+| `--m-cat-6` | 5.28 | 7.17 |
+| `--m-cat-7` | 5.13 | 6.94 |
+| `--m-cat-8` | 5.16 | 6.79 |
 
 ## Density bindings
 

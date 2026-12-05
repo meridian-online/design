@@ -156,3 +156,10 @@ fn chrome_tint_keeps_the_hue_and_takes_the_modes_alpha() {
         }
     }
 }
+
+/// Mosaic's default highlight deemphasis opacity, pinned to a literal so a
+/// change to the reference opacity shows up in a diff.
+#[test]
+fn deemphasis_alpha_is_the_mosaic_default() {
+    assert_eq!(DEEMPHASIS_ALPHA, 0.2);
+}

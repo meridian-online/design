@@ -164,6 +164,7 @@ fn tokens_css_carries_the_semantic_layer_in_both_modes() {
             "--m-border-divider-overlay",
             "--m-text-primary",
             "--m-text-on-solid",
+            "--m-text-on-deemphasised",
             "--m-accent-bg",
             "--m-accent-bg-hover",
             "--m-accent-fg-disabled",
@@ -375,6 +376,40 @@ fn the_sheet_measures_contrast_rather_than_restating_it() {
         }
     }
     assert_eq!(rows, 6, "both modes and three slots each");
+}
+
+/// The deemphasised-mark contrast table is recomputed from `semantic.rs`,
+/// `viz.rs`, and `chrome.rs`, not typed as literals.
+#[test]
+fn the_sheet_measures_deemphasised_mark_contrast_rather_than_restating_it() {
+    use meridian_design::chrome::{INK_DARK, INK_LIGHT};
+    use meridian_design::semantic::semantic;
+    use meridian_design::validate::contrast;
+    use meridian_design::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, DEEMPHASIS_ALPHA};
+
+    let md = meridian_design::emit::tokens_md();
+    let after_heading = md
+        .split_once("### Ink on a deemphasised mark")
+        .expect("the sheet has a deemphasised-mark contrast section")
+        .1;
+    let section = after_heading
+        .split_once("\n## ")
+        .map_or(after_heading, |(s, _)| s);
+
+    for slot in 1..=CATEGORICAL_LIGHT.len() {
+        let light_ghost =
+            CATEGORICAL_LIGHT[slot - 1].flattened_over(DEEMPHASIS_ALPHA, INK_LIGHT.surface);
+        let dark_ghost =
+            CATEGORICAL_DARK[slot - 1].flattened_over(DEEMPHASIS_ALPHA, INK_DARK.surface);
+        let light_ratio = contrast(semantic(false).text.on_deemphasised, light_ghost);
+        let dark_ratio = contrast(semantic(true).text.on_deemphasised, dark_ghost);
+        let row = format!("| `--m-cat-{slot}` | {light_ratio:.2} | {dark_ratio:.2} |");
+        assert!(
+            section.contains(&row),
+            "deemphasised-mark contrast row for slot {slot} is not what contrast() \
+             computes today ({row})"
+        );
+    }
 }
 
 /// Every colour the sheet prints is a token value.

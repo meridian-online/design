@@ -423,6 +423,42 @@ fn measured(sheet: &mut Sheet) {
         sheet.line(&format!("| `--m-cat-{slot}` | {} |", cells.join(" | ")));
     }
     sheet.line("");
+
+    // Knockout ink on a deemphasised (ghosted) categorical mark.
+    sheet.line("### Ink on a deemphasised mark");
+    sheet.line("");
+    sheet.line(&format!(
+        "`--m-text-on-deemphasised` over each categorical slot blended at {}% opacity onto \
+         `--m-surface`, floor `{TEXT_MIN}` (all sequential, diverging and null marks also \
+         clear `{NON_TEXT_MIN}` in `tests/chrome_gate.rs`).",
+        (crate::viz::DEEMPHASIS_ALPHA * 100.0).round() as u32
+    ));
+    sheet.line("");
+    sheet.line("| Slot | Light | Dark |");
+    sheet.line("|---|---|---|");
+    for slot in 1..=crate::viz::CATEGORICAL_LIGHT.len() {
+        let cells: Vec<String> = [false, true]
+            .iter()
+            .map(|&dark| {
+                let s = semantic(dark);
+                let (set, surface) = if dark {
+                    (
+                        crate::viz::CATEGORICAL_DARK,
+                        crate::chrome::INK_DARK.surface,
+                    )
+                } else {
+                    (
+                        crate::viz::CATEGORICAL_LIGHT,
+                        crate::chrome::INK_LIGHT.surface,
+                    )
+                };
+                let ghost = set[slot - 1].flattened_over(crate::viz::DEEMPHASIS_ALPHA, surface);
+                ratio(s.text.on_deemphasised, ghost)
+            })
+            .collect();
+        sheet.line(&format!("| `--m-cat-{slot}` | {} |", cells.join(" | ")));
+    }
+    sheet.line("");
 }
 
 /// The tables the CSS artefact has no room for, read from their own modules.

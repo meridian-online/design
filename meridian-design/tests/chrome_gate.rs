@@ -411,6 +411,10 @@ fn the_semantic_layer_reads_the_chrome_anchors_rather_than_restating_them() {
         assert_eq!(s.text.primary, ink.ink_primary, "{mode}: primary ink");
         assert_eq!(s.text.secondary, ink.ink_secondary, "{mode}: secondary ink");
         assert_eq!(
+            s.text.on_deemphasised, ink.ink_secondary,
+            "{mode}: deemphasised-mark ink must read chrome's secondary ink"
+        );
+        assert_eq!(
             s.text.placeholder, ink.ink_muted,
             "{mode}: chrome's quietest ink and the placeholder slot are the \
              same step and must be the same value"
@@ -601,6 +605,117 @@ fn a_chrome_tint_leaves_the_ink_over_it_legible() {
                 }
             }
         }
+    }
+}
+
+/// A knockout label inside a deemphasised (ghosted) chart mark must stay
+/// legible against the blended fill in both modes.
+///
+/// Every Harbour categorical slot blended at `viz::DEEMPHASIS_ALPHA` (0.2)
+/// over the chart surface must hold `TEXT` (4.5:1) under `text.on_deemphasised`,
+/// checked on both the straight-alpha float blend and the 8-bit flattened
+/// grid. Every sequential, diverging, and null mark under the same blend must
+/// hold at least `NON_TEXT` (3.0:1).
+#[test]
+fn ink_on_a_deemphasised_mark_clears_contrast_in_both_modes() {
+    use meridian_design::viz::{
+        CATEGORICAL_DARK, CATEGORICAL_LIGHT, DEEMPHASIS_ALPHA, DIVERGING_BLUE_ARM,
+        DIVERGING_RED_ARM, NULL_INK_DARK, NULL_INK_LIGHT, SEQUENTIAL_MERIDIAN,
+    };
+
+    for (dark, mode, s, ink_tokens) in [
+        (false, "light", semantic(false), &INK_LIGHT),
+        (true, "dark", semantic(true), &INK_DARK),
+    ] {
+        let surface = ink_tokens.surface;
+        let palette = if dark {
+            CATEGORICAL_DARK
+        } else {
+            CATEGORICAL_LIGHT
+        };
+        for (slot, hue) in palette.iter().enumerate() {
+            let float_blend = over(Rgba::new(hue.r, hue.g, hue.b, DEEMPHASIS_ALPHA), surface);
+            let grid_blend = hue.flattened_over(DEEMPHASIS_ALPHA, surface);
+            for (kind, ghost) in [("float", float_blend), ("grid", grid_blend)] {
+                let c = contrast(s.text.on_deemphasised, ghost);
+                assert!(
+                    c >= TEXT,
+                    "{mode}: text.on_deemphasised on deemphasised cat slot {slot} ({kind}) \
+                     is {c:.2}:1, below {TEXT}"
+                );
+            }
+        }
+
+        let null_ink = if dark { NULL_INK_DARK } else { NULL_INK_LIGHT };
+        for (family, marks) in [
+            ("sequential", SEQUENTIAL_MERIDIAN.as_slice()),
+            ("diverging-blue", DIVERGING_BLUE_ARM.as_slice()),
+            ("diverging-red", DIVERGING_RED_ARM.as_slice()),
+            ("null", &[null_ink][..]),
+        ] {
+            for (i, mark) in marks.iter().enumerate() {
+                let ghost = mark.flattened_over(DEEMPHASIS_ALPHA, surface);
+                let c = contrast(s.text.on_deemphasised, ghost);
+                assert!(
+                    c >= NON_TEXT,
+                    "{mode}: text.on_deemphasised on deemphasised {family}[{i}] \
+                     is {c:.2}:1, below {NON_TEXT}"
+                );
+            }
+        }
+    }
+}
+
+/// The gate above earns its keep because the inks it replaces fail it:
+/// - in light mode, `text.on_solid` falls under 3:1 on every deemphasised
+///   categorical mark (the bug `text.on_deemphasised` exists to fix);
+/// - in dark mode, `text.on_solid` sits louder than `text.on_deemphasised`
+///   on every deemphasised categorical mark, inverting selection hierarchy;
+/// - in both modes, `chrome::INK_*.ink_muted` (step 9) falls under 3:1 on
+///   deemphasised categorical marks, proving chart muted ink cannot be reused.
+#[test]
+fn on_solid_and_chrome_muted_cannot_stand_in_for_deemphasised_mark_ink() {
+    use meridian_design::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, DEEMPHASIS_ALPHA};
+
+    let light = semantic(false);
+    for (slot, hue) in CATEGORICAL_LIGHT.iter().enumerate() {
+        let ghost = hue.flattened_over(DEEMPHASIS_ALPHA, INK_LIGHT.surface);
+        let on_solid = contrast(light.text.on_solid, ghost);
+        assert!(
+            on_solid < NON_TEXT,
+            "light: text.on_solid on deemphasised slot {slot} is {on_solid:.2}:1 \
+             and would now pass {NON_TEXT}"
+        );
+    }
+
+    let dark = semantic(true);
+    for (slot, hue) in CATEGORICAL_DARK.iter().enumerate() {
+        let ghost = hue.flattened_over(DEEMPHASIS_ALPHA, INK_DARK.surface);
+        let on_solid = contrast(dark.text.on_solid, ghost);
+        let on_deemph = contrast(dark.text.on_deemphasised, ghost);
+        assert!(
+            on_deemph < on_solid,
+            "dark: text.on_deemphasised ({on_deemph:.2}:1) should be quieter than \
+             text.on_solid ({on_solid:.2}:1) on deemphasised slot {slot}"
+        );
+    }
+
+    for (mode, palette, ink_tokens) in [
+        ("light", CATEGORICAL_LIGHT, &INK_LIGHT),
+        ("dark", CATEGORICAL_DARK, &INK_DARK),
+    ] {
+        let worst_muted = palette
+            .iter()
+            .map(|hue| {
+                let ghost = hue.flattened_over(DEEMPHASIS_ALPHA, ink_tokens.surface);
+                contrast(ink_tokens.ink_muted, ghost)
+            })
+            .fold(f64::INFINITY, f64::min);
+        assert!(
+            worst_muted < NON_TEXT,
+            "{mode}: chrome ink_muted worst deemphasised contrast is {worst_muted:.2}:1 \
+             and would now clear {NON_TEXT}"
+        );
     }
 }
 
