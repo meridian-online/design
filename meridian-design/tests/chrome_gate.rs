@@ -620,7 +620,8 @@ fn a_chrome_tint_leaves_the_ink_over_it_legible() {
 fn ink_on_a_deemphasised_mark_clears_contrast_in_both_modes() {
     use meridian_design::viz::{
         CATEGORICAL_DARK, CATEGORICAL_LIGHT, DEEMPHASIS_ALPHA, DIVERGING_BLUE_ARM,
-        DIVERGING_RED_ARM, NULL_INK_DARK, NULL_INK_LIGHT, SEQUENTIAL_MERIDIAN,
+        DIVERGING_MID_DARK, DIVERGING_MID_LIGHT, DIVERGING_RED_ARM, NULL_INK_DARK, NULL_INK_LIGHT,
+        SEQUENTIAL_MERIDIAN,
     };
 
     for (dark, mode, s, ink_tokens) in [
@@ -646,10 +647,16 @@ fn ink_on_a_deemphasised_mark_clears_contrast_in_both_modes() {
             }
         }
 
+        let diverging_mid = if dark {
+            DIVERGING_MID_DARK
+        } else {
+            DIVERGING_MID_LIGHT
+        };
         let null_ink = if dark { NULL_INK_DARK } else { NULL_INK_LIGHT };
         for (family, marks) in [
             ("sequential", SEQUENTIAL_MERIDIAN.as_slice()),
             ("diverging-blue", DIVERGING_BLUE_ARM.as_slice()),
+            ("diverging-mid", &[diverging_mid][..]),
             ("diverging-red", DIVERGING_RED_ARM.as_slice()),
             ("null", &[null_ink][..]),
         ] {
