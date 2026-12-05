@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-09-29
+date-modified: 2026-12-06
 ---
 # 0006. Meridian-native viz palette; Mosaic portability via renderer default + explicit ranges
 
@@ -49,3 +49,11 @@ The Harbour set was decided for charts, and nothing said whether a hue may mark 
 The tint's strength is a token of `meridian-design`: `viz::CHROME_TINT_ALPHA_LIGHT` (`0x12`) and `viz::CHROME_TINT_ALPHA_DARK` (`0x1a`), with `viz::chrome_tint` applying the one for the mode. They are the values the desktop drew before the system named them, so its header repaints no differently. They are Rust constants beside the palette and are not emitted to `tokens.css`, because emitting them would change a stylesheet the web pins byte-for-byte.
 
 The palette itself is unchanged: same slots, same order, same gate. `tests/palette_gate.rs` pins the alpha pair and the mode-to-alpha choice; `tests/chrome_gate.rs` holds text ink over each tint, for the eight hues in both modes, to the floors it holds it to over a bare surface.
+
+### Update (2026-12-06 - ink for a knockout label on a deemphasised mark)
+
+A bar chart with a selection held draws unselected bars deemphasised at Mosaic's default 0.2 opacity (`viz::DEEMPHASIS_ALPHA`). Drawing an in-bar label on a ghosted bar in `text.on_solid` (`#fcfcfb`) leaves it unreadable in light mode (1.17 to 1.34:1 across the Harbour set; 1.29:1 on slot-1 blue `#cae4f0`) and brighter than primary text in dark mode (13.29 to 14.71:1).
+
+`semantic::Text::on_deemphasised` (`--m-text-on-deemphasised`) names the ink for a knockout label inside a deemphasised mark. Unlike `on_solid`, it is mode-dependent and anchored to `chrome::INK_*.ink_secondary` (warm grey step 11: `#605c58` in light, `#b7b2ae` in dark). Chart muted ink (`ink_muted`, step 9) falls under 3:1 in both modes (2.68:1 light, 2.63:1 dark); UI muted ink (`text.muted`, step 10) sits outside the Radix 11 to 12 text band and drops under 3:1 on sequential and diverging stops (2.85:1 light, 2.55:1 dark). Step 11 clears 4.5:1 across all eight Harbour categorical slots in both modes (4.82 to 5.51:1 light, 6.48 to 7.20:1 dark) and clears 3:1 across the sequential, diverging, and null inks, while staying quieter than `ink_primary` and dark `on_solid`.
+
+`tests/chrome_gate.rs` gates `text.on_deemphasised` against both floors and asserts that `on_solid` (light) and `ink_muted` (both modes) fail the 3:1 floor; `emit::tokens_md` publishes the measured ratios beside the categorical table, and `tests/conformance.rs` pins `tokens.css` and `reference/tokens.md`.

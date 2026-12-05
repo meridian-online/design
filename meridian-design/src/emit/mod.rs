@@ -250,6 +250,7 @@ fn semantic_block(css: &mut String, dark: bool) {
     decl(css, "text-disabled", &s.text.disabled.hex());
     decl(css, "text-on-solid", &s.text.on_solid.hex());
     decl(css, "text-on-solid-bright", &s.text.on_solid_bright.hex());
+    decl(css, "text-on-deemphasised", &s.text.on_deemphasised.hex());
     decl(css, "text-link", &s.text.link.hex());
     decl(css, "text-link-hover", &s.text.link_hover.hex());
     decl(css, "text-link-active", &s.text.link_active.hex());

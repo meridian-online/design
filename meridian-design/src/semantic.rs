@@ -208,6 +208,22 @@ pub struct Text {
     /// Ink on a *bright* solid — the warning role. ADR 0007 carries the Radix
     /// caveat: bright scales design their solid for black foreground text.
     pub on_solid_bright: Rgba,
+    /// Ink for a knockout label inside a deemphasised (ghosted) chart mark,
+    /// such as an unselected bar under a cross-filter highlight.
+    ///
+    /// Mode-dependent, unlike [`Self::on_solid`]: a mark blended at
+    /// [`crate::viz::DEEMPHASIS_ALPHA`] (20%) over the chart surface takes on
+    /// 80% of the surface's luminance, so in light mode `on_solid` collapses to
+    /// 1.17 to 1.34:1 (unreadable) while in dark mode it sits at 13.29 to
+    /// 14.71:1 (louder than primary text).
+    ///
+    /// Assigned from [`crate::chrome`]'s `ink_secondary` (warm grey step 11) in
+    /// both modes rather than `ink_muted` (step 9, below 3:1 in both modes) or
+    /// `text.muted` (step 10, below 3:1 on sequential and diverging stops and
+    /// outside the Radix 11 to 12 text band). Gated in `tests/chrome_gate.rs`
+    /// at 4.5:1 across all eight Harbour categorical slots and at 3:1 across
+    /// the sequential, diverging, and null inks in both modes.
+    pub on_deemphasised: Rgba,
     /// Link at rest.
     pub link: Rgba,
     /// Link hovered.
@@ -532,6 +548,7 @@ pub const LIGHT: Semantic = {
         disabled: g[7],
         on_solid,
         on_solid_bright: on_bright,
+        on_deemphasised: INK_LIGHT.ink_secondary,
         link: m[10],
         link_hover: m[11],
         link_active: m[11],
@@ -756,6 +773,7 @@ pub const DARK: Semantic = {
         disabled: g[7],
         on_solid,
         on_solid_bright: on_bright,
+        on_deemphasised: INK_DARK.ink_secondary,
         link: m[10],
         link_hover: m[11],
         link_active: m[11],
@@ -1027,6 +1045,7 @@ mod tests {
         // being left equal across modes, which means one was forgotten).
         assert_ne!(LIGHT.surfaces.app, DARK.surfaces.app);
         assert_ne!(LIGHT.text.primary, DARK.text.primary);
+        assert_ne!(LIGHT.text.on_deemphasised, DARK.text.on_deemphasised);
         assert_ne!(LIGHT.borders.subtle, DARK.borders.subtle);
         assert_ne!(LIGHT.rows.hover_background, DARK.rows.hover_background);
     }

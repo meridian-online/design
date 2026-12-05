@@ -16,6 +16,7 @@ Colour is assigned by the job it does, and the colour part is computable — so 
 - **`null_ink`** (`#dcdad8` / `#32302f`): NULL renders as a warm grey below the series chroma floor — it can never impersonate data. Any new mark family with NULL semantics must use it.
 - **Colour follows the entity, never its rank.** Filtering that changes the series count must not repaint survivors.
 - **Text wears ink tokens, never series colour.**
+- **Knockout labels follow the mark's state.** A label knocked out of a solid chart mark takes `text.on_solid` (`--m-text-on-solid`). A label knocked out of a deemphasised (ghosted) mark takes `text.on_deemphasised` (`--m-text-on-deemphasised`, warm grey step 11 in each mode), because a mark blended at 20% opacity takes on the chart surface's luminance, making `on_solid` unreadable in light mode and overly loud in dark mode.
 
 ## A hue in chrome
 

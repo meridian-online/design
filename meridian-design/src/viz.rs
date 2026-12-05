@@ -60,6 +60,15 @@ pub const fn chrome_tint(hue: Rgba, dark: bool) -> Rgba {
     })
 }
 
+/// Default highlight deemphasis opacity (Mosaic's `otherwise` default: 20% of
+/// the mark over the chart surface).
+///
+/// Named once beside the chart palettes so `tests/chrome_gate.rs` and
+/// `emit::tokens_md` measure [`crate::semantic::Text::on_deemphasised`] against
+/// the same blended fill. Deliberately not emitted to `tokens.css`: it is a
+/// renderer opacity factor, not a CSS colour token.
+pub const DEEMPHASIS_ALPHA: f32 = 0.2;
+
 /// Meridian blue-240 sequential ramp, steps 100..=700 — an OPT-IN named
 /// scheme ("meridian"); the DEFAULT sequential scheme remains viridis
 /// (Hugh's call, 2026-07-16). Ordinal use: light no lighter than index 3

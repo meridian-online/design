@@ -112,6 +112,7 @@
   --m-text-disabled: #b7b3ae;
   --m-text-on-solid: #fcfcfb;
   --m-text-on-solid-bright: #231f1c;
+  --m-text-on-deemphasised: #605c58;
   --m-text-link: #3b698a;
   --m-text-link-hover: #283e4d;
   --m-text-link-active: #283e4d;
@@ -488,6 +489,7 @@
   --m-text-disabled: #64605c;
   --m-text-on-solid: #fcfcfb;
   --m-text-on-solid-bright: #231f1c;
+  --m-text-on-deemphasised: #b7b2ae;
   --m-text-link: #8fc1e4;
   --m-text-link-hover: #cde8fc;
   --m-text-link-active: #cde8fc;
