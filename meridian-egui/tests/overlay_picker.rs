@@ -10,9 +10,10 @@
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 use meridian_egui::{
-    key_chip, list_row, theme, ListRow, MeridianUi, ModalChrome, ModalLayer, Mode, Notification,
-    NotificationId, NotificationLayer, Picker, PickerDelegate, PickerEvent, PickerHint,
-    PickerOutcome, PickerRow, RowHeight, Severity, Toast, ToastLayer,
+    card_frame, key_chip, list_row, theme, ListRow, MeridianUi, ModalChrome, ModalLayer,
+    ModalWidth, Mode, Notification, NotificationAction, NotificationActionClick, NotificationId,
+    NotificationLayer, NotificationLayerResponse, Picker, PickerDelegate, PickerEvent, PickerHint,
+    PickerOutcome, PickerRow, RowHeight, Severity, Toast, ToastLayer, Weight,
 };
 
 /// A flat list delegate with case-insensitive substring filtering — the
@@ -1006,4 +1007,382 @@ fn the_pointer_draws_no_fill_on_an_unavailable_row_and_does_on_an_available_one(
         harness.run();
         assert_eq!(fills(&harness, label), want, "{label}: pressed");
     }
+}
+
+// ─── sheet modal rung & card_frame ───────────────────────────────────────────
+
+#[test]
+fn sheet_modal_tracks_viewport_and_clamps_to_sheet_bounds() {
+    let margins = 2.0 * meridian_egui::TOKENS.space[9];
+    let cases = [
+        (
+            "mid-range",
+            (1000.0, 700.0),
+            (1000.0 - margins, 700.0 - margins),
+        ),
+        (
+            "wide and tall (capped)",
+            (1600.0, 1000.0),
+            (
+                meridian_egui::TOKENS.modal_width_sheet_max,
+                meridian_egui::TOKENS.modal_height_sheet_max,
+            ),
+        ),
+        (
+            "tight (floored)",
+            (600.0, 400.0),
+            (
+                meridian_egui::TOKENS.modal_width_default,
+                meridian_egui::TOKENS.modal_height_sheet_min,
+            ),
+        ),
+    ];
+
+    for (name, viewport, (want_w, want_h)) in cases {
+        for mode in [Mode::Light, Mode::Dark] {
+            let drawn = draw_modal(
+                viewport,
+                mode,
+                ModalChrome::new().sheet().without_esc_hint(),
+                plain_body,
+            );
+            let card = drawn.card.expect("sheet card is painted");
+            assert!(
+                (card.width() - want_w).abs() < 1.5,
+                "{name} ({mode:?}): sheet width {:.1} != expected {:.1}",
+                card.width(),
+                want_w
+            );
+            assert!(
+                (card.height() - want_h).abs() < 1.5,
+                "{name} ({mode:?}): sheet height {:.1} != expected {:.1}",
+                card.height(),
+                want_h
+            );
+        }
+    }
+}
+
+#[test]
+fn sheet_modal_reserves_footer_room_and_keeps_keycaps_sized_when_body_fills_available_height() {
+    for mode in [Mode::Light, Mode::Dark] {
+        let viewport = (1200.0, 800.0);
+        let want_h = ModalWidth::sheet_height_for(&meridian_egui::TOKENS, viewport.1);
+        let drawn = draw_modal(
+            viewport,
+            mode,
+            ModalChrome::new()
+                .title("Add sources")
+                .sheet()
+                .enter_hint("add"),
+            |ui| {
+                // Simulate a three-column body that claims all available space.
+                let avail = ui.available_size();
+                ui.allocate_exact_size(avail, egui::Sense::hover());
+            },
+        );
+        let card = drawn.card.expect("sheet card is painted");
+        assert!(
+            (card.height() - want_h).abs() < 2.0,
+            "{mode:?}: sheet height {:.1} drifted past {:.1} when body filled available_size",
+            card.height(),
+            want_h
+        );
+        assert_eq!(drawn.chips.len(), 2, "{mode:?}: both footer chips painted");
+        for chip in &drawn.chips {
+            assert!(
+                (chip.height() - drawn.content_height).abs() < 0.5,
+                "{mode:?}: chip height {:.1} != content height {:.1}",
+                chip.height(),
+                drawn.content_height
+            );
+            assert!(
+                chip.bottom() <= card.bottom(),
+                "{mode:?}: chip {:?} spilled outside card {:?}",
+                chip,
+                card
+            );
+        }
+    }
+}
+
+#[test]
+fn card_frame_matches_modal_layer_surface_border_radius_and_padding() {
+    for mode in [Mode::Light, Mode::Dark] {
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(700.0, 500.0))
+            .build_ui(move |ui| {
+                theme::apply(ui.ctx(), mode);
+                card_frame(ui.style(), ui.tokens()).show(ui, |ui| {
+                    ui.set_width(200.0);
+                    ui.label("Standalone sheet");
+                });
+            });
+        harness.run();
+        let sem = meridian_design::semantic(mode.is_dark());
+        let cards = boxes_of(
+            &harness,
+            theme::to_color32(sem.surfaces.overlay),
+            meridian_egui::TOKENS.radius_panel,
+        );
+        assert_eq!(
+            cards.len(),
+            1,
+            "{mode:?}: card_frame paints one overlay card at panel radius"
+        );
+        let expected_w = 200.0 + 2.0 * (meridian_egui::TOKENS.modal_padding + HAIRLINE);
+        assert!(
+            (cards[0].width() - expected_w).abs() < 1.0,
+            "{mode:?}: card_frame width {:.1} != {:.1}",
+            cards[0].width(),
+            expected_w
+        );
+    }
+}
+
+// ─── notification banners with actions ───────────────────────────────────────
+
+#[test]
+fn notification_action_click_reports_id_and_rect_without_auto_dismissing() {
+    let banner_id = NotificationId::new("restricted");
+    let mut layer = NotificationLayer::new();
+    layer.raise(
+        Notification::new(banner_id, Severity::Warning, "Restricted Protocol")
+            .body("This Protocol was downloaded from the internet.")
+            .action(
+                NotificationAction::primary("trust-protocol", "Trust this Protocol")
+                    .hover_text("Let its steps run"),
+            )
+            .action(NotificationAction::new(
+                "trust-folder",
+                "Trust a folder above it",
+            )),
+    );
+
+    struct State {
+        layer: NotificationLayer,
+        last: NotificationLayerResponse,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(900.0, 500.0))
+        .build_ui_state(
+            |ui, s: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let resp = s.layer.show(ui.ctx());
+                if resp.activated.is_some() || !resp.dismissed.is_empty() {
+                    s.last = resp;
+                }
+            },
+            State {
+                layer,
+                last: NotificationLayerResponse::default(),
+            },
+        );
+    harness.run();
+
+    let trust_rect = harness.get_by_label("Trust this Protocol").rect();
+    let folder_rect = harness.get_by_label("Trust a folder above it").rect();
+    // Both actions sit on the same row side-by-side inside the card.
+    assert!(
+        (trust_rect.top() - folder_rect.top()).abs() < 1.0,
+        "actions should sit on one row: {trust_rect:?} vs {folder_rect:?}"
+    );
+    assert!(
+        folder_rect.left() > trust_rect.right(),
+        "second action sits to the right of the first"
+    );
+
+    harness.get_by_label("Trust a folder above it").click();
+    harness.run();
+
+    let click: &NotificationActionClick = harness
+        .state()
+        .last
+        .activated
+        .as_ref()
+        .expect("action click reported");
+    assert_eq!(click.notification, banner_id);
+    assert_eq!(click.action, "trust-folder");
+    assert!(
+        (click.rect.center() - folder_rect.center()).length() < 2.0,
+        "reported button rect {:?} matches drawn button {:?}",
+        click.rect,
+        folder_rect
+    );
+    // Banner stays open until the caller dismisses it.
+    assert_eq!(harness.state().layer.len(), 1);
+    harness.get_by_label("Restricted Protocol");
+}
+
+#[test]
+fn non_dismissible_banner_omits_close_button_and_keeps_actions_live() {
+    let banner_id = NotificationId::new("persistent-trust");
+    let mut layer = NotificationLayer::new();
+    layer.raise(
+        Notification::new(banner_id, Severity::Warning, "Restricted Protocol")
+            .dismissible(false)
+            .action(NotificationAction::primary("trust", "Trust")),
+    );
+
+    struct State {
+        layer: NotificationLayer,
+        clicked: Option<String>,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(900.0, 500.0))
+        .build_ui_state(
+            |ui, s: &mut State| {
+                theme::apply(ui.ctx(), Mode::Dark);
+                let resp = s.layer.show(ui.ctx());
+                if let Some(click) = resp.activated {
+                    s.clicked = Some(click.action);
+                    s.layer.dismiss(click.notification);
+                }
+            },
+            State {
+                layer,
+                clicked: None,
+            },
+        );
+    harness.run();
+
+    assert!(
+        harness.query_by_label("×").is_none(),
+        "non-dismissible banner omits the close button"
+    );
+    harness.get_by_label("Trust").click();
+    harness.run();
+
+    assert_eq!(harness.state().clicked.as_deref(), Some("trust"));
+    assert!(harness.state().layer.is_empty());
+}
+
+#[test]
+fn notification_dismiss_is_reported_in_response_and_two_banners_keep_distinct_action_ids() {
+    let first = NotificationId::new("first");
+    let second = NotificationId::new("second");
+    let mut layer = NotificationLayer::new();
+    layer.raise(
+        Notification::new(first, Severity::Error, "First failure")
+            .action(NotificationAction::new("retry", "Retry")),
+    );
+    layer.raise(
+        Notification::new(second, Severity::Warning, "Second failure")
+            .action(NotificationAction::new("retry", "Retry")),
+    );
+
+    struct State {
+        layer: NotificationLayer,
+        last_click: Option<NotificationActionClick>,
+        last_dismissed: Vec<NotificationId>,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(900.0, 500.0))
+        .build_ui_state(
+            |ui, s: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let resp = s.layer.show(ui.ctx());
+                if resp.activated.is_some() {
+                    s.last_click = resp.activated;
+                }
+                if !resp.dismissed.is_empty() {
+                    s.last_dismissed = resp.dismissed;
+                }
+            },
+            State {
+                layer,
+                last_click: None,
+                last_dismissed: Vec::new(),
+            },
+        );
+    harness.run();
+
+    // Click the second banner's Retry button (lower on screen).
+    let mut retries: Vec<_> = harness.query_all_by_label("Retry").collect();
+    assert_eq!(retries.len(), 2);
+    retries.sort_by(|a, b| a.rect().top().total_cmp(&b.rect().top()));
+    retries[1].click();
+    harness.run();
+    assert_eq!(
+        harness
+            .state()
+            .last_click
+            .as_ref()
+            .map(|c| (c.notification, c.action.as_str())),
+        Some((second, "retry"))
+    );
+
+    // Dismiss the first banner via its close button (upper on screen).
+    let mut closes: Vec<_> = harness.query_all_by_label("×").collect();
+    assert_eq!(closes.len(), 2);
+    closes.sort_by(|a, b| a.rect().top().total_cmp(&b.rect().top()));
+    closes[0].click();
+    harness.run();
+    assert_eq!(harness.state().last_dismissed, vec![first]);
+    assert_eq!(harness.state().layer.len(), 1);
+    harness.get_by_label("Second failure");
+}
+
+#[test]
+fn notification_actions_wrap_and_long_body_clears_close_button() {
+    let mut layer = NotificationLayer::new();
+    layer.raise(
+        Notification::new(
+            NotificationId::new("wrap"),
+            Severity::Info,
+            "Long notification headline that stays clear of the close control",
+        )
+        .body(
+            "A supporting sentence long enough to wrap across multiple lines inside the \
+             narrow banner card without pushing the close control out of bounds.",
+        )
+        .actions([
+            NotificationAction::new("a1", "Trust this Protocol").weight(Weight::Primary),
+            NotificationAction::new("a2", "Trust a folder above it"),
+            NotificationAction::new("a3", "Inspect sources before running"),
+        ]),
+    );
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(900.0, 500.0))
+        .build_ui_state(
+            |ui, layer: &mut NotificationLayer| {
+                theme::apply(ui.ctx(), Mode::Light);
+                layer.show(ui.ctx());
+            },
+            layer,
+        );
+    harness.run();
+
+    let sem = meridian_design::semantic(false);
+    let card = boxes_of(
+        &harness,
+        theme::to_color32(sem.surfaces.overlay),
+        meridian_egui::TOKENS.radius_panel,
+    )
+    .into_iter()
+    .max_by(|a, b| a.height().total_cmp(&b.height()))
+    .expect("banner card is painted");
+
+    let close = harness.get_by_label("×").rect();
+    assert!(
+        close.right() <= card.right() + 0.5,
+        "close button {close:?} spilled past card right {:.1}",
+        card.right()
+    );
+    let third = harness
+        .get_by_label("Inspect sources before running")
+        .rect();
+    let first = harness.get_by_label("Trust this Protocol").rect();
+    assert!(
+        third.top() > first.bottom(),
+        "third action {third:?} should wrap onto a second line below {first:?}"
+    );
+    assert!(
+        third.right() <= card.right() + 0.5 && third.bottom() <= card.bottom() + 0.5,
+        "wrapped action {third:?} stayed inside card {card:?}"
+    );
 }

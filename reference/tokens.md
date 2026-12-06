@@ -310,6 +310,9 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 | `--m-modal-padding` | `16px` |
 | `--m-modal-width-narrow` | `480px` |
 | `--m-modal-width-default` | `560px` |
+| `--m-modal-width-sheet-max` | `1280px` |
+| `--m-modal-height-sheet-min` | `360px` |
+| `--m-modal-height-sheet-max` | `820px` |
 | `--m-popover-width` | `240px` |
 | `--m-band-height` | `32px` |
 | `--m-row-dense` | `20px` |

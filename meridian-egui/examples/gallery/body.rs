@@ -20,10 +20,10 @@ use meridian_egui::{
     segmented, step_mark, step_row, teaching_message, text_field, theme, tooltip_for_action,
     vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone, DistributionBar, Fold,
     Gutter, LineTabs, ListRow, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, Notification,
-    NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome, PickerRow, Popover,
-    RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented, SegmentedOption,
-    Severity, StepEntry, StepMark, StepRow, TabPick, TextField, Timeline, Toast, ToastLayer,
-    VerticalTab, Weight,
+    NotificationAction, NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome,
+    PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented,
+    SegmentedOption, Severity, StepEntry, StepMark, StepRow, TabPick, TextField, Timeline, Toast,
+    ToastLayer, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -55,6 +55,7 @@ pub struct GalleryState {
     notifications: NotificationLayer,
     toasts: ToastLayer,
     modal: bool,
+    sheet_modal: bool,
 }
 
 impl Default for GalleryState {
@@ -89,6 +90,7 @@ impl Default for GalleryState {
             notifications: NotificationLayer::new(),
             toasts: ToastLayer::new(),
             modal: false,
+            sheet_modal: false,
         }
     }
 }
@@ -286,7 +288,14 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     callouts(ui);
     together(ui, state);
 
-    state.notifications.show(ui.ctx());
+    let notified = state.notifications.show(ui.ctx());
+    if let Some(click) = notified.activated {
+        state.notifications.dismiss(click.notification);
+        state.toasts.push(Toast::new(
+            Severity::Info,
+            format!("Action: {}", click.action),
+        ));
+    }
     state.toasts.tick(ui.input(|i| i.time));
     state.toasts.show(ui.ctx());
     if state.modal {
@@ -296,6 +305,15 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
         });
         if r.dismissed {
             state.modal = false;
+        }
+    }
+    if state.sheet_modal {
+        let chrome = ModalChrome::new().title("A sheet modal").sheet();
+        let r = ModalLayer::show(ui.ctx(), "gallery-sheet-modal", &chrome, |ui| {
+            ui.label("Viewport-sized sheet rung for multi-column browsers.");
+        });
+        if r.dismissed {
+            state.sheet_modal = false;
         }
     }
 }
@@ -370,7 +388,9 @@ fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
                             Severity::Warning,
                             "A source has changed",
                         )
-                        .body("Run the Protocol again to bring its tables up to date."),
+                        .body("Run the Protocol again to bring its tables up to date.")
+                        .action(NotificationAction::primary("run", "Run now"))
+                        .action(NotificationAction::new("details", "View diff")),
                     );
                 }
                 if button(ui, Button::new("Show a toast")).clicked {
@@ -380,6 +400,9 @@ fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
                 }
                 if button(ui, Button::new("Open a modal")).clicked {
                     state.modal = true;
+                }
+                if button(ui, Button::new("Open a sheet")).clicked {
+                    state.sheet_modal = true;
                 }
                 let r = button(ui, Button::new("Point at me")).response;
                 tooltip_for_action(r, "Run the Protocol", Some("⌘↩"));

@@ -125,12 +125,19 @@ pub const CHIP_PADDING_X: f32 = SPACE_3;
 
 /// Modal card width — the narrow rung (confirmations, single-field prompts).
 ///
-/// Two rungs exist because a desktop audit found one conceptual card
-/// re-declared at four different widths that agreed with nothing. A modal is
-/// either narrow or default; there is no third width.
+/// A desktop audit found one conceptual modal card re-declared at four
+/// unrelated widths. Modals pick from three rungs: narrow (480), default
+/// (560), or a viewport-sized sheet capped at [`MODAL_WIDTH_SHEET_MAX`] by
+/// [`MODAL_HEIGHT_SHEET_MAX`] for multi-column browsers and sheets.
 pub const MODAL_WIDTH_NARROW: f32 = 480.0;
 /// Modal card width — the default rung (forms, pickers, detail cards).
 pub const MODAL_WIDTH_DEFAULT: f32 = 560.0;
+/// Maximum width of a viewport-sized modal sheet.
+pub const MODAL_WIDTH_SHEET_MAX: f32 = 1280.0;
+/// Minimum height of a viewport-sized modal sheet.
+pub const MODAL_HEIGHT_SHEET_MIN: f32 = 360.0;
+/// Maximum height of a viewport-sized modal sheet.
+pub const MODAL_HEIGHT_SHEET_MAX: f32 = 820.0;
 
 /// `32` — the height of a band: one grid row with [`SPACE_2`] above and below
 /// it, as a section header or a column-header strip.

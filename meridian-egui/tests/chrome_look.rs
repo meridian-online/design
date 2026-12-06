@@ -31,9 +31,9 @@ use meridian_design::semantic::{semantic, Role};
 use meridian_design::spacing::{CHIP_PADDING_X, SPACE_1};
 use meridian_design::{focus, radius, Elevation};
 use meridian_egui::{
-    icons, key_chip, line_tabs, list_row, overlay_frame, query_line, theme, widgets, LineTabs,
-    ListRow, ModalChrome, ModalLayer, Mode, Notification, NotificationId, NotificationLayer,
-    RowHeight, RowState, Severity, Toast, ToastLayer, TOKENS,
+    card_frame, icons, key_chip, line_tabs, list_row, overlay_frame, query_line, theme, widgets,
+    LineTabs, ListRow, ModalChrome, ModalLayer, Mode, Notification, NotificationId,
+    NotificationLayer, RowHeight, RowState, Severity, Toast, ToastLayer, TOKENS,
 };
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -1007,6 +1007,23 @@ fn the_modal_card_draws_a_one_pixel_rule_and_a_hard_shadow_six_by_six() {
             &painted(&layer, mode),
             mode,
             "ModalLayer",
+            Elevation::Modal,
+            6.0,
+        );
+
+        let mut standalone = Harness::builder()
+            .with_size(egui::vec2(700.0, 500.0))
+            .build_ui(move |ui| {
+                theme::apply(ui.ctx(), mode);
+                card_frame(ui.style(), &TOKENS).show(ui, |ui| {
+                    ui.label("card");
+                });
+            });
+        standalone.run();
+        assert_ruled_with_a_hard_shadow(
+            &painted(&standalone, mode),
+            mode,
+            "card_frame",
             Elevation::Modal,
             6.0,
         );

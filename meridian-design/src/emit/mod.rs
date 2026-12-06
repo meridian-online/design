@@ -153,6 +153,9 @@ fn geometry(css: &mut String) {
     decl(css, "modal-padding", &px(MODAL_PADDING));
     decl(css, "modal-width-narrow", &px(MODAL_WIDTH_NARROW));
     decl(css, "modal-width-default", &px(MODAL_WIDTH_DEFAULT));
+    decl(css, "modal-width-sheet-max", &px(MODAL_WIDTH_SHEET_MAX));
+    decl(css, "modal-height-sheet-min", &px(MODAL_HEIGHT_SHEET_MIN));
+    decl(css, "modal-height-sheet-max", &px(MODAL_HEIGHT_SHEET_MAX));
     decl(css, "popover-width", &px(POPOVER_WIDTH));
     decl(css, "band-height", &px(BAND_HEIGHT));
 

@@ -72,8 +72,13 @@ pub use distribution::{distribution_bar, Bars, DistributionBar, DistributionResp
 pub use key_chip::{key_chip, key_chip_with, tooltip_for_action, KeyInk, KeySize};
 pub use list_row::{list_row, ListRow, ListRowResponse, RowHeight, RowState};
 pub use menu::{menu_item, menu_separator, MenuItem, MenuItemResponse};
-pub use notify::{Notification, NotificationId, NotificationLayer, Severity, Toast, ToastLayer};
-pub use overlay::{overlay_frame, ModalChrome, ModalLayer, ModalLayerResponse, ModalWidth};
+pub use notify::{
+    Notification, NotificationAction, NotificationActionClick, NotificationId, NotificationLayer,
+    NotificationLayerResponse, Severity, Toast, ToastLayer,
+};
+pub use overlay::{
+    card_frame, overlay_frame, ModalChrome, ModalLayer, ModalLayerResponse, ModalWidth,
+};
 pub use picker::{
     Picker, PickerDelegate, PickerEvent, PickerHint, PickerOutcome, PickerResponse, PickerRow,
 };

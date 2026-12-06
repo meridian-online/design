@@ -10,7 +10,7 @@ The callers were searched in Brightfield at revision 7b6ddba1 (`crates/`, tests 
 
 | Item | Kind | Door | Call sites or requirement |
 |---|---|---|---|
-| ModalChrome, ModalLayer, ModalLayerResponse, ModalWidth | component | call sites | Every Brightfield modal shares one frame. Callers: the overlays in `brightfield-shell/src/window.rs` (commands, keyboard help, jump to asset, close question, new protocol, which protocol, organise joins, preferences, default app) and the SQL card in `typed_card.rs` |
+| ModalChrome, ModalLayer, ModalLayerResponse, ModalWidth | component | call sites | Every Brightfield modal shares one frame across three rungs: narrow (480), default (560), and a viewport-sized sheet (up to 1280 × 820) for multi-column browsers. Callers: the overlays in `brightfield-shell/src/window.rs` (commands, keyboard help, jump to asset, close question, new protocol, which protocol, sources browser, organise joins, preferences, default app) and the SQL card in `typed_card.rs` |
 | query_line, QueryLineResponse | component | requirement | Brightfield needs one query line with the prompt glyph above every filtered list. No production caller at 7b6ddba1 outside this crate's `Picker`, which draws it for the commands palette, keyboard help and jump to asset; the gallery also shows it; admitted under ADR 0011 before the inventory |
 | list_row, ListRow, ListRowResponse, RowHeight, RowState | component | requirement | Brightfield needs one row treatment, with a selection bar, for every list. Callers: the sources browser (`brightfield-shell/src/sources_browser_view.rs`) directly, and the commands palette, keyboard help and jump to asset through `Picker`, which is not an independent call site |
 | button, Button, ButtonResponse, Weight | component | call sites | Brightfield's toolbars, dialogs and forms hand-build their buttons: 32 of them, none through this crate yet. Three weights (default, primary, quiet), an optional icon and keycap, and an unavailable state that carries its reason |
@@ -33,7 +33,7 @@ The callers were searched in Brightfield at revision 7b6ddba1 (`crates/`, tests 
 | teaching_message | composition | n/a | One line naming a command and the key that runs it: the command, " · next time, press" (a phrase the component owns) and a 21 key, composed from the key chip's painter |
 | menu_separator | composition | n/a | The hairline between a menu's groups: a 1px `borders.divider_overlay` rule with `SPACE_2` above and below (the overlay's own divider ink, which stays visible in dark mode where the plain divider vanishes), composed from the design crate's overlay divider token and the popover's menu spacing |
 | line_tabs, LineTabs, LineTabsResponse | component | requirement | Brightfield needs a strip of words over one rule, with a bar under the open one, for its workbench tabs. One caller: `brightfield-workbench/src/chrome.rs` |
-| NotificationLayer, Notification, NotificationId, Severity | component | requirement | Brightfield needs notifications that stay until dismissed, one per source. One caller: `brightfield-shell/src/window.rs` (the gallery also shows it) |
+| NotificationLayer, Notification, NotificationAction, NotificationActionClick, NotificationId, NotificationLayerResponse, Severity | component | requirement | Brightfield needs notifications that stay until dismissed (or resolved by an action), one per source, with optional action buttons and close-control toggle. One caller: `brightfield-shell/src/window.rs` (the gallery also shows it) |
 | ToastLayer, Toast | component | requirement | Brightfield needs short messages that expire on their own. One caller: `brightfield-shell/src/window.rs` (the gallery also shows it) |
 | field_row | component | requirement | Brightfield needs a label and value row for property panes. No production caller at 7b6ddba1; shown in the gallery only; admitted under ADR 0011 before the inventory |
 | pane_header, pane_header_with | component | requirement | Brightfield needs one header band for a pane, with a leading icon and a trailing slot. No production caller at 7b6ddba1; shown in the gallery only; admitted under ADR 0011 before the inventory |
@@ -44,7 +44,7 @@ The callers were searched in Brightfield at revision 7b6ddba1 (`crates/`, tests 
 | tooltip_for_action | helper | n/a | A tooltip that shows an action's keystroke through the key chip |
 | cap_centred_galley_top | helper | n/a | Puts every label of one face and size on one baseline, cap height centred on its row |
 | optically_centred_galley_top | helper | n/a | Centres a keystroke's glyphs in its keycap |
-| overlay_frame | helper | n/a | The frame a modal or an overlay draws inside |
+| card_frame, overlay_frame | helper | n/a | The modal card frame (surface, border, panel radius, modal padding, window shadow) and the inline overlay frame around a body |
 | mode_of, Mode | helper | n/a | Light or dark chrome, the argument every token accessor takes |
 | Tokens, TOKENS, MeridianUi | helper | n/a | The geometry tokens, reached as `ui.tokens()` |
 | Icon | helper | n/a | An icon glyph and the way it is drawn |

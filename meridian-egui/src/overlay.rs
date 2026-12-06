@@ -8,12 +8,16 @@
 //! token-scrim backdrop with escape / click-outside dismissal.
 //!
 //! Width is a rung of the modal-width scale ([`ModalWidth`]) resolved through
-//! `ui.tokens()` — there is no pixel parameter, so a third width cannot be
-//! introduced from a call site. Height is content-driven, capped so the card
-//! always keeps the largest ladder gap of breathing room against the screen
-//! edge: the title row, the body and the hint footer each measure themselves,
-//! and the footer is allocated as a row of its chips' own height rather than
-//! taking the column left below the body.
+//! `ui.tokens()` — there is no pixel parameter, so an arbitrary width cannot
+//! be introduced from a call site. Narrow and default modals are
+//! content-driven in height, capped so the card always keeps the largest
+//! ladder gap of breathing room against the screen edge: the title row, the
+//! body and the hint footer each measure themselves, and the footer is
+//! allocated as a row of its chips' own height rather than taking the column
+//! left below the body. A [`ModalWidth::Sheet`] modal is sized to the viewport
+//! within the sheet bounds (`modal_width_default`..`modal_width_sheet_max` by
+//! `modal_height_sheet_min`..`modal_height_sheet_max`), reserving room for any
+//! hint footer so a body filling `available_height()` stays inside the card.
 //!
 //! **That claim reaches exactly as far as the body's own measurement.** The
 //! body is drawn before the footer, so a body that takes the height it is
@@ -36,8 +40,8 @@ use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
 
-/// A rung of the modal-width scale. Two rungs exist and there is no third
-/// (see the token crate's spacing module): a modal is narrow or default.
+/// A rung of the modal-width scale: narrow, default, or a viewport-sized sheet
+/// (see the token crate's spacing module).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ModalWidth {
     /// Confirmations, single-field prompts.
@@ -45,17 +49,48 @@ pub enum ModalWidth {
     /// Forms, pickers, detail cards.
     #[default]
     Default,
+    /// Viewport-sized sheet for multi-column browsers and wide workspaces.
+    Sheet,
 }
 
 impl ModalWidth {
     /// The rung's card width in logical pixels, resolved from the shared
-    /// tokens.
+    /// tokens. For [`ModalWidth::Sheet`], returns its maximum width
+    /// (`tokens.modal_width_sheet_max`); use [`ModalWidth::width_for`] to
+    /// resolve a sheet against a specific viewport width.
     #[must_use]
     pub fn px(self, tokens: &Tokens) -> f32 {
         match self {
             ModalWidth::Narrow => tokens.modal_width_narrow,
             ModalWidth::Default => tokens.modal_width_default,
+            ModalWidth::Sheet => tokens.modal_width_sheet_max,
         }
+    }
+
+    /// The rung's outer card width in logical pixels for a viewport of width
+    /// `viewport_width`. Narrow and default are fixed; a sheet fills the
+    /// viewport minus `2 * space[9]` breathing room, clamped between
+    /// `modal_width_default` and `modal_width_sheet_max`.
+    #[must_use]
+    pub fn width_for(self, tokens: &Tokens, viewport_width: f32) -> f32 {
+        match self {
+            ModalWidth::Narrow => tokens.modal_width_narrow,
+            ModalWidth::Default => tokens.modal_width_default,
+            ModalWidth::Sheet => {
+                let room = viewport_width - 2.0 * tokens.space[9];
+                room.clamp(tokens.modal_width_default, tokens.modal_width_sheet_max)
+            }
+        }
+    }
+
+    /// The outer card height in logical pixels for a [`ModalWidth::Sheet`]
+    /// modal on a viewport of height `viewport_height`: the viewport minus
+    /// `2 * space[9]` breathing room, clamped between
+    /// `modal_height_sheet_min` and `modal_height_sheet_max`.
+    #[must_use]
+    pub fn sheet_height_for(tokens: &Tokens, viewport_height: f32) -> f32 {
+        let room = viewport_height - 2.0 * tokens.space[9];
+        room.clamp(tokens.modal_height_sheet_min, tokens.modal_height_sheet_max)
     }
 }
 
@@ -113,6 +148,13 @@ impl ModalChrome {
         self
     }
 
+    /// Shorthand for the viewport-sized sheet rung.
+    #[must_use]
+    pub fn sheet(mut self) -> Self {
+        self.width = ModalWidth::Sheet;
+        self
+    }
+
     /// Replace the escape hint's verb ("close", "cancel", …).
     #[must_use]
     pub fn esc_hint(mut self, verb: impl Into<String>) -> Self {
@@ -141,7 +183,11 @@ impl ModalChrome {
 /// derived from the tokens — a hard shadow, offset with no blur. In light mode
 /// the rule and shadow are the *only* separation an overlay has from the plane
 /// below (the surfaces are deliberately equal), so both are always painted.
-fn card_frame(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
+///
+/// Exposed so callers drawing a modal card outside [`ModalLayer`] (such as an
+/// inline or standalone sheet view) share the exact frame rather than
+/// re-spelling it.
+pub fn card_frame(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
     overlay_surface(style, tokens)
         .inner_margin(egui::Margin::same(tokens.modal_padding as i8))
         .shadow(style.visuals.window_shadow)
@@ -178,16 +224,27 @@ fn chrome_contents<R>(
     body: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
     let t = ui.tokens();
-    ui.set_width(chrome.width.px(t) - 2.0 * t.modal_padding);
-    let max_h = ui.ctx().content_rect().height() - 2.0 * t.space[9] - 2.0 * t.modal_padding;
-    ui.set_max_height(max_h.max(0.0));
+    let viewport = ui.ctx().content_rect().size();
+    let outer_w = chrome.width.width_for(t, viewport.x);
+
+    let is_sheet = chrome.width == ModalWidth::Sheet;
+    if is_sheet {
+        // Account for both the modal padding and the 1px frame stroke on each
+        // edge so the painted sheet card matches `outer_w` × `outer_h`.
+        let frame_inset = 2.0 * (t.modal_padding + meridian_design::control::HAIRLINE);
+        let outer_h = ModalWidth::sheet_height_for(t, viewport.y);
+        ui.set_width((outer_w - frame_inset).max(0.0));
+        ui.set_height((outer_h - frame_inset).max(0.0));
+    } else {
+        ui.set_width((outer_w - 2.0 * t.modal_padding).max(0.0));
+        let max_h = viewport.y - 2.0 * t.space[9] - 2.0 * t.modal_padding;
+        ui.set_max_height(max_h.max(0.0));
+    }
 
     if let Some(title) = &chrome.title {
         ui.label(RichText::new(title).strong());
         ui.add_space(t.section_gap);
     }
-
-    let inner = body(ui);
 
     // In the order the right-to-left row adds them: escape first, so it lands
     // rightmost.
@@ -195,8 +252,32 @@ fn chrome_contents<R>(
         chrome.esc_hint.as_deref().map(|verb| ("Esc", verb)),
         chrome.enter_hint.as_deref().map(|verb| ("Enter", verb)),
     ];
+    let has_hints = hints.iter().any(Option::is_some);
+    let row_height = if has_hints {
+        hints
+            .iter()
+            .flatten()
+            .map(|(key, _)| chip_height(ui, key))
+            .fold(0.0_f32, f32::max)
+    } else {
+        0.0
+    };
 
-    if hints.iter().any(Option::is_some) {
+    let inner = if is_sheet && has_hints {
+        // Reserve the footer's room before handing the sheet's height to the
+        // body so a body filling `available_height()` cannot push the hint row
+        // off the bottom of the card.
+        let body_h =
+            (ui.available_height() - t.section_gap - row_height - ui.spacing().item_spacing.y)
+                .max(0.0);
+        let size = egui::vec2(ui.available_size_before_wrap().x, body_h);
+        ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), body)
+            .inner
+    } else {
+        body(ui)
+    };
+
+    if has_hints {
         ui.add_space(t.section_gap);
         // A row of its chips' height, allocated before it is filled. Opening
         // the footer with `with_layout` instead hands the child ui the card's
@@ -206,11 +287,6 @@ fn chrome_contents<R>(
         // folds that frame into the ui's `min_rect`
         // (`Placer::advance_after_rects`). The hint row then reports the
         // leftover height as its own, which takes the card to its cap.
-        let row_height = hints
-            .iter()
-            .flatten()
-            .map(|(key, _)| chip_height(ui, key))
-            .fold(0.0_f32, f32::max);
         let row = egui::vec2(ui.available_size_before_wrap().x, row_height);
         ui.allocate_ui_with_layout(row, Layout::right_to_left(Align::Center), |ui| {
             for (i, (key, verb)) in hints.iter().flatten().enumerate() {
@@ -293,7 +369,49 @@ mod tests {
     fn width_rungs_resolve_to_the_token_scale() {
         assert_eq!(ModalWidth::Narrow.px(&TOKENS), TOKENS.modal_width_narrow);
         assert_eq!(ModalWidth::Default.px(&TOKENS), TOKENS.modal_width_default);
+        assert_eq!(ModalWidth::Sheet.px(&TOKENS), TOKENS.modal_width_sheet_max);
         assert_eq!(ModalWidth::default(), ModalWidth::Default);
+    }
+
+    #[test]
+    fn sheet_dimensions_clamp_to_viewport_with_breathing_room() {
+        let margins = 2.0 * TOKENS.space[9];
+        // Mid-range viewport: fills room minus breathing margins.
+        assert_eq!(
+            ModalWidth::Sheet.width_for(&TOKENS, 1000.0),
+            1000.0 - margins
+        );
+        assert_eq!(
+            ModalWidth::sheet_height_for(&TOKENS, 700.0),
+            700.0 - margins
+        );
+        // Wide/tall viewport: capped at the sheet ceilings.
+        assert_eq!(
+            ModalWidth::Sheet.width_for(&TOKENS, 2000.0),
+            TOKENS.modal_width_sheet_max
+        );
+        assert_eq!(
+            ModalWidth::sheet_height_for(&TOKENS, 1200.0),
+            TOKENS.modal_height_sheet_max
+        );
+        // Tight viewport: floored at default modal width and min sheet height.
+        assert_eq!(
+            ModalWidth::Sheet.width_for(&TOKENS, 500.0),
+            TOKENS.modal_width_default
+        );
+        assert_eq!(
+            ModalWidth::sheet_height_for(&TOKENS, 300.0),
+            TOKENS.modal_height_sheet_min
+        );
+        // Narrow and default ignore the viewport width.
+        assert_eq!(
+            ModalWidth::Narrow.width_for(&TOKENS, 2000.0),
+            TOKENS.modal_width_narrow
+        );
+        assert_eq!(
+            ModalWidth::Default.width_for(&TOKENS, 2000.0),
+            TOKENS.modal_width_default
+        );
     }
 
     #[test]
