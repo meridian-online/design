@@ -53,6 +53,12 @@ pub struct Tokens {
     pub modal_width_narrow: f32,
     /// Modal card width — the default rung (forms, pickers, detail cards).
     pub modal_width_default: f32,
+    /// Maximum width of a viewport-sized modal sheet.
+    pub modal_width_sheet_max: f32,
+    /// Minimum height of a viewport-sized modal sheet.
+    pub modal_height_sheet_min: f32,
+    /// Maximum height of a viewport-sized modal sheet.
+    pub modal_height_sheet_max: f32,
     /// Popover width.
     pub popover_width: f32,
     /// Height of a band: a section header or column-header strip.
@@ -126,6 +132,9 @@ pub static TOKENS: Tokens = Tokens {
 
     modal_width_narrow: spacing::MODAL_WIDTH_NARROW,
     modal_width_default: spacing::MODAL_WIDTH_DEFAULT,
+    modal_width_sheet_max: spacing::MODAL_WIDTH_SHEET_MAX,
+    modal_height_sheet_min: spacing::MODAL_HEIGHT_SHEET_MIN,
+    modal_height_sheet_max: spacing::MODAL_HEIGHT_SHEET_MAX,
     popover_width: spacing::POPOVER_WIDTH,
     band_height: spacing::BAND_HEIGHT,
 
@@ -183,6 +192,15 @@ mod tests {
         assert_eq!(TOKENS.radius_control, radius::CONTROL);
         assert_eq!(TOKENS.radius_panel, radius::PANEL);
         assert_eq!(TOKENS.modal_width_default, spacing::MODAL_WIDTH_DEFAULT);
+        assert_eq!(TOKENS.modal_width_sheet_max, spacing::MODAL_WIDTH_SHEET_MAX);
+        assert_eq!(
+            TOKENS.modal_height_sheet_min,
+            spacing::MODAL_HEIGHT_SHEET_MIN
+        );
+        assert_eq!(
+            TOKENS.modal_height_sheet_max,
+            spacing::MODAL_HEIGHT_SHEET_MAX
+        );
         assert_eq!(TOKENS.popover_width, spacing::POPOVER_WIDTH);
         assert_eq!(TOKENS.band_height, spacing::BAND_HEIGHT);
         assert_eq!(TOKENS.keycap_height, control::KEYCAP_HEIGHT);

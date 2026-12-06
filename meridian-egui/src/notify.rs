@@ -20,6 +20,7 @@
 use egui::{Align, Align2, Layout, Margin, RichText};
 use meridian_design::{semantic, Role, Semantic};
 
+use crate::button::{button, Button, Weight};
 use crate::theme::to_color32;
 use crate::MeridianUi;
 
@@ -72,6 +73,75 @@ impl Severity {
     }
 }
 
+/// An action button shown below a persistent banner's text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NotificationAction {
+    /// Caller-defined key returned when this action is clicked.
+    pub id: String,
+    /// Button label.
+    pub label: String,
+    /// Visual weight (`Weight::Default` by default).
+    pub weight: Weight,
+    /// Optional hover text shown as a tooltip.
+    pub hover_text: Option<String>,
+}
+
+impl NotificationAction {
+    /// A default-weight action button with caller key `id` and text `label`.
+    #[must_use]
+    pub fn new(id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            weight: Weight::Default,
+            hover_text: None,
+        }
+    }
+
+    /// A primary-weight action button with caller key `id` and text `label`.
+    #[must_use]
+    pub fn primary(id: impl Into<String>, label: impl Into<String>) -> Self {
+        Self::new(id, label).weight(Weight::Primary)
+    }
+
+    /// Set the button's visual weight.
+    #[must_use]
+    pub fn weight(mut self, weight: Weight) -> Self {
+        self.weight = weight;
+        self
+    }
+
+    /// Set hover text shown when the pointer rests on the button.
+    #[must_use]
+    pub fn hover_text(mut self, text: impl Into<String>) -> Self {
+        self.hover_text = Some(text.into());
+        self
+    }
+}
+
+/// An action button click reported by [`NotificationLayer::show`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct NotificationActionClick {
+    /// The banner whose button was clicked.
+    pub notification: NotificationId,
+    /// The clicked [`NotificationAction::id`].
+    pub action: String,
+    /// Where the clicked button drew on screen, so a caller can anchor a
+    /// [`crate::Popover`] menu or card to it.
+    pub rect: egui::Rect,
+}
+
+/// What [`NotificationLayer::show`] hands back for the frame.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NotificationLayerResponse {
+    /// The banner action button clicked this frame, if any. Clicking an action
+    /// does not dismiss the banner automatically; the caller calls
+    /// [`NotificationLayer::dismiss`] when the action resolves it.
+    pub activated: Option<NotificationActionClick>,
+    /// Banners dismissed via their close (`×`) control this frame.
+    pub dismissed: Vec<NotificationId>,
+}
+
 /// One persistent banner.
 #[derive(Clone, Debug)]
 pub struct Notification {
@@ -83,16 +153,22 @@ pub struct Notification {
     pub title: String,
     /// Optional supporting line, muted.
     pub body: Option<String>,
+    /// Optional action buttons drawn below the text.
+    pub actions: Vec<NotificationAction>,
+    /// Whether the banner shows a close (`×`) button. Defaults to `true`.
+    pub dismissible: bool,
 }
 
 impl Notification {
-    /// A banner with a headline and no body.
+    /// A banner with a headline and no body or actions.
     pub fn new(id: NotificationId, severity: Severity, title: impl Into<String>) -> Self {
         Self {
             id,
             severity,
             title: title.into(),
             body: None,
+            actions: Vec::new(),
+            dismissible: true,
         }
     }
 
@@ -100,6 +176,29 @@ impl Notification {
     #[must_use]
     pub fn body(mut self, body: impl Into<String>) -> Self {
         self.body = Some(body.into());
+        self
+    }
+
+    /// Append one action button to the banner.
+    #[must_use]
+    pub fn action(mut self, action: NotificationAction) -> Self {
+        self.actions.push(action);
+        self
+    }
+
+    /// Append action buttons to the banner.
+    #[must_use]
+    pub fn actions(mut self, actions: impl IntoIterator<Item = NotificationAction>) -> Self {
+        self.actions.extend(actions);
+        self
+    }
+
+    /// Control whether the banner carries a close (`×`) button. Defaults to
+    /// `true`; set to `false` for a persistent condition banner resolved only
+    /// by its actions or programmatically.
+    #[must_use]
+    pub fn dismissible(mut self, dismissible: bool) -> Self {
+        self.dismissible = dismissible;
         self
     }
 }
@@ -158,47 +257,102 @@ impl NotificationLayer {
         self.items.iter()
     }
 
-    /// Draw the banners. Each carries its own dismiss control; dismissals
-    /// are applied before returning.
-    pub fn show(&mut self, ctx: &egui::Context) {
+    /// Draw the banners. Each dismissible banner carries its own close
+    /// control; dismissals are applied before returning, and any action click
+    /// or dismissal is reported in [`NotificationLayerResponse`].
+    pub fn show(&mut self, ctx: &egui::Context) -> NotificationLayerResponse {
         if self.items.is_empty() {
-            return;
+            return NotificationLayerResponse::default();
         }
         let t = ctx.tokens();
         let style = ctx.style_of(ctx.theme());
         let dark = style.visuals.dark_mode;
         let sem = semantic(dark);
         let mut dismissed: Vec<NotificationId> = Vec::new();
+        let mut activated: Option<NotificationActionClick> = None;
 
         egui::Area::new(egui::Id::new("meridian_notification_layer"))
             .anchor(Align2::RIGHT_TOP, egui::vec2(-t.pane_gap, t.pane_gap))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 for n in &self.items {
-                    card_frame(&style, t).show(ui, |ui| {
-                        ui.set_width(t.modal_width_narrow - 2.0 * t.panel_padding);
-                        ui.horizontal(|ui| {
-                            severity_dot(ui, sem, n.severity);
-                            ui.add_space(t.icon_label_gap);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(&n.title).strong());
-                                if let Some(body) = &n.body {
-                                    ui.label(RichText::new(body).color(to_color32(sem.text.muted)));
+                    ui.push_id(n.id, |ui| {
+                        card_frame(&style, t).show(ui, |ui| {
+                            let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
+                            ui.set_width(inner_w);
+                            let card_left = ui.cursor().left();
+                            let card_right = card_left + inner_w;
+                            let mut text_left = card_left;
+                            ui.horizontal(|ui| {
+                                severity_dot(ui, sem, n.severity);
+                                ui.add_space(t.icon_label_gap);
+                                text_left = ui.cursor().left();
+                                let dismiss_reserve = if n.dismissible {
+                                    t.control_heights[1] + t.control_gap
+                                } else {
+                                    0.0
+                                };
+                                let text_w = (card_right - text_left - dismiss_reserve).max(0.0);
+                                ui.vertical(|ui| {
+                                    ui.set_max_width(text_w);
+                                    ui.label(RichText::new(&n.title).strong());
+                                    if let Some(body) = &n.body {
+                                        ui.label(
+                                            RichText::new(body).color(to_color32(sem.text.muted)),
+                                        );
+                                    }
+                                });
+                                if n.dismissible {
+                                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                                        if ui.small_button("×").clicked() {
+                                            dismissed.push(n.id);
+                                        }
+                                    });
                                 }
                             });
-                            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                                if ui.small_button("×").clicked() {
-                                    dismissed.push(n.id);
-                                }
-                            });
+                            if !n.actions.is_empty() {
+                                ui.add_space(t.control_gap);
+                                let lead = (text_left - card_left).max(0.0);
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 0.0;
+                                    ui.add_space(lead);
+                                    ui.horizontal_wrapped(|ui| {
+                                        ui.spacing_mut().item_spacing =
+                                            egui::vec2(t.control_gap, t.space[2]);
+                                        for action in &n.actions {
+                                            let btn = button(
+                                                ui,
+                                                Button::new(&action.label).weight(action.weight),
+                                            );
+                                            let rect = btn.response.rect;
+                                            let clicked = btn.clicked;
+                                            if let Some(tip) = &action.hover_text {
+                                                btn.response.on_hover_text(tip);
+                                            }
+                                            if clicked {
+                                                activated = Some(NotificationActionClick {
+                                                    notification: n.id,
+                                                    action: action.id.clone(),
+                                                    rect,
+                                                });
+                                            }
+                                        }
+                                    });
+                                });
+                            }
                         });
                     });
                     ui.add_space(t.control_gap);
                 }
             });
 
-        for id in dismissed {
-            self.dismiss(id);
+        for id in &dismissed {
+            self.dismiss(*id);
+        }
+
+        NotificationLayerResponse {
+            activated,
+            dismissed,
         }
     }
 }
