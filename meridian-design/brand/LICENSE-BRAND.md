@@ -2,7 +2,7 @@
 
 **The MIT licence covering this repository does not extend to this directory.**
 
-Everything in `meridian-design/brand/` — the Meridian prime mark, the wordmark, their Affinity sources, and every artefact generated from them — is the trademark and copyright of Meridian. All rights reserved.
+Everything in `meridian-design/brand/` — the Meridian prime mark, the wordmark, their Affinity sources, and every artefact generated from them — is the trademark and copyright of Meridian Computing Pty Ltd. All rights reserved.
 
 This mirrors how the vendored typefaces are handled one directory over: the code grant is MIT, and each non-code artefact carries the terms that actually govern it. `fonts/` is Open Font License; `brand/` is reserved.
 
