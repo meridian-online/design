@@ -17,6 +17,17 @@ pub const TEXT_MIN: f64 = 4.5;
 /// WCAG 1.4.11 for non-text boundaries, and the floor for quiet ink.
 pub const NON_TEXT_MIN: f64 = 3.0;
 
+/// Minimum worst-case red-green colour-vision-deficiency distance (Machado 2009
+/// protan/deutan-simulated OKLab ΔE ×100) between categorical palette colours.
+///
+/// Shared between `tests/palette_gate.rs` and downstream chart-palette checks so
+/// the house palette gate and analyst checks enforce one threshold.
+pub const CVD_TARGET: f64 = 8.0;
+
+/// Minimum normal-vision distance (OKLab ΔE ×100) between categorical palette
+/// colours. Shared with `tests/palette_gate.rs` alongside [`CVD_TARGET`].
+pub const NORMAL_FLOOR: f64 = 15.0;
+
 fn s2lin(c: f64) -> f64 {
     if c <= 0.04045 {
         c / 12.92
