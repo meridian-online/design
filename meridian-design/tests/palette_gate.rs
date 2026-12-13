@@ -10,8 +10,6 @@ use meridian_design::viz::*;
 const LIGHT_BAND: (f64, f64) = (0.43, 0.77);
 const DARK_BAND: (f64, f64) = (0.48, 0.67);
 const CHROMA_FLOOR: f64 = 0.10;
-const CVD_TARGET: f64 = 8.0;
-const NORMAL_FLOOR: f64 = 15.0;
 
 #[test]
 fn categorical_light_passes_all_gates() {
@@ -162,4 +160,13 @@ fn chrome_tint_keeps_the_hue_and_takes_the_modes_alpha() {
 #[test]
 fn deemphasis_alpha_is_the_mosaic_default() {
     assert_eq!(DEEMPHASIS_ALPHA, 0.2);
+}
+
+/// Categorical distance floors live in `validate` so downstream palette checks
+/// share them with the gate; pin them to literals so weakening them shows up in
+/// a diff.
+#[test]
+fn palette_distance_thresholds_are_pinned() {
+    assert_eq!(CVD_TARGET, 8.0);
+    assert_eq!(NORMAL_FLOOR, 15.0);
 }
