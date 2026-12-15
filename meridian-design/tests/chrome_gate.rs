@@ -752,14 +752,16 @@ fn step_mark_inks_clear_the_non_text_floor_on_chrome() {
     }
 }
 
-/// Grid column shading inks must clear AA text contrast across every column
-/// wash and grid row state, sentinel ink must clear AA on its pill fill,
-/// primary and secondary labels must clear AA over categorical frequency bars,
-/// active header bars and histogram strokes must clear the non-text floor, and
-/// every shading token is stored flattened (opaque) so contrast measures the
-/// exact painted colour.
+/// Grid column shading inks (storage types, sentinel, primary, and secondary)
+/// must clear AA text contrast across every column wash, sentinel pill,
+/// categorical frequency bar, and grid row state; active header bars and
+/// histogram outlines must clear the non-text floor; no slot may reuse a
+/// reserved `viz::STATUS` literal; and every shading token is stored flattened
+/// (opaque) so contrast measures the exact painted colour.
 #[test]
 fn column_shading_clears_contrast_gates_in_both_modes() {
+    use meridian_design::viz::STATUS;
+
     for (mode, s) in modes() {
         let cs = &s.column_shading;
 
@@ -786,20 +788,34 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             ("temporal_bar_fill", cs.temporal_bar_fill),
             ("other_hatch", cs.other_hatch),
         ];
+        let reserved_status = [
+            ("STATUS.good", STATUS.good),
+            ("STATUS.warning", STATUS.warning),
+            ("STATUS.serious", STATUS.serious),
+            ("STATUS.critical", STATUS.critical),
+        ];
         for (slot, colour) in all_slots {
             assert_eq!(
                 colour.a, 1.0,
                 "{mode}: column_shading.{slot} must be stored flattened (opaque)"
             );
+            for (status_name, status_colour) in reserved_status {
+                assert_ne!(
+                    colour, status_colour,
+                    "{mode}: column_shading.{slot} must not reuse reserved {status_name}"
+                );
+            }
         }
 
-        let washes = [
+        let grounds = [
             ("numeric_wash", cs.numeric_wash),
             ("text_wash", cs.text_wash),
             ("temporal_wash", cs.temporal_wash),
             ("source_wash", cs.source_wash),
             ("preview_wash", cs.preview_wash),
             ("invalid_wash", cs.invalid_wash),
+            ("sentinel_fill", cs.sentinel_fill),
+            ("categorical_bar_fill", cs.categorical_bar_fill),
             ("raised", s.surfaces.raised),
             ("row-stripe", s.rows.stripe_background),
             ("row-hover", s.rows.hover_background),
@@ -810,11 +826,12 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             ("numeric_ink", cs.numeric_ink),
             ("text_ink", cs.text_ink),
             ("temporal_ink", cs.temporal_ink),
+            ("sentinel_ink", cs.sentinel_ink),
             ("text.primary", s.text.primary),
             ("text.secondary", s.text.secondary),
         ];
         for (ink_name, ink) in inks {
-            for (bg_name, bg) in washes {
+            for (bg_name, bg) in grounds {
                 let c = contrast(ink, bg);
                 assert!(
                     c >= TEXT,
@@ -823,27 +840,7 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             }
         }
 
-        // Sentinel pill carries sentinel_ink (and may host primary/secondary
-        // metadata beside it).
-        let sentinel_c = contrast(cs.sentinel_ink, cs.sentinel_fill);
-        assert!(
-            sentinel_c >= TEXT,
-            "{mode}: sentinel_ink on sentinel_fill is {sentinel_c:.2}:1, below {TEXT}"
-        );
-
-        // Categorical frequency bars sit behind value labels and counts.
-        for (ink_name, ink) in [
-            ("text.primary", s.text.primary),
-            ("text.secondary", s.text.secondary),
-        ] {
-            let c = contrast(ink, cs.categorical_bar_fill);
-            assert!(
-                c >= TEXT,
-                "{mode}: {ink_name} on categorical_bar_fill is {c:.2}:1, below {TEXT}"
-            );
-        }
-
-        // Active header role bars and step-histogram stroke must clear the
+        // Active header role bars and histogram outlines must clear the
         // non-text floor on their grounds.
         for (bar_name, bar, ground_name, ground) in [
             (
@@ -861,6 +858,12 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             (
                 "numeric_bar_stroke",
                 cs.numeric_bar_stroke,
+                "surfaces.raised",
+                s.surfaces.raised,
+            ),
+            (
+                "temporal_accent",
+                cs.temporal_accent,
                 "surfaces.raised",
                 s.surfaces.raised,
             ),

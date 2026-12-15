@@ -275,14 +275,14 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-column-shading-temporal-wash` | `#f6f5f8` | `#1c191e` |
 | `--m-column-shading-numeric-accent` | `#58b36f` | `#136c33` |
 | `--m-column-shading-text-accent` | `#5da9dc` | `#146694` |
-| `--m-column-shading-temporal-accent` | `#9d8fcf` | `#625499` |
+| `--m-column-shading-temporal-accent` | `#6a55b8` | `#7b69c6` |
 | `--m-column-shading-source-wash` | `#ddeffc` | `#04293f` |
 | `--m-column-shading-source-bar` | `#1479b0` | `#78c3f7` |
 | `--m-column-shading-preview-wash` | `#fff3e3` | `#2b2011` |
-| `--m-column-shading-preview-bar` | `#9e6300` | `#da950b` |
+| `--m-column-shading-preview-bar` | `#9e6300` | `#ebb15b` |
 | `--m-column-shading-invalid-wash` | `#f8e6e3` | `#410a09` |
 | `--m-column-shading-numeric-bar-fill` | `#bfe3c5` | `#0f4b23` |
-| `--m-column-shading-numeric-bar-stroke` | `#218a45` | `#6fd087` |
+| `--m-column-shading-numeric-bar-stroke` | `#057c38` | `#6fd087` |
 | `--m-column-shading-categorical-bar-fill` | `#cde7fb` | `#003755` |
 | `--m-column-shading-temporal-bar-fill` | `#d3cde8` | `#3a3353` |
 | `--m-column-shading-other-hatch` | `#dcdad8` | `#32302f` |
@@ -486,7 +486,7 @@ Floor `3`, with three deliberate exceptions. Gold, teal and orange sit in a docu
 
 ### Column shading
 
-Storage-type cell inks and sentinel ink on their column washes and pill fills, floor `4.5` (`tests/chrome_gate.rs` also holds every type ink, primary text, and secondary text to `4.5` across all column washes, row states, and `--m-column-shading-categorical-bar-fill`).
+Storage-type cell inks and sentinel ink on their column washes and pill fills, floor `4.5` (`tests/chrome_gate.rs` holds every type ink, sentinel ink, primary text, and secondary text to `4.5` across all column washes, `--m-column-shading-sentinel-fill`, `--m-column-shading-categorical-bar-fill`, and grid row states).
 
 | Pair | Light | Dark |
 |---|---|---|

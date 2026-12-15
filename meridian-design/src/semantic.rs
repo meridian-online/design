@@ -465,7 +465,9 @@ pub struct ColumnShading {
     pub numeric_accent: Rgba,
     /// Resting 2px header top accent rule for text/categorical columns.
     pub text_accent: Rgba,
-    /// Resting 2px header top accent rule for temporal columns.
+    /// Resting 2px header top accent rule for temporal columns, and the
+    /// optional >= 3:1 outline for temporal mini-histograms drawn with
+    /// [`Self::temporal_bar_fill`].
     pub temporal_accent: Rgba,
     /// Active vertical column wash for a targeted source or filtered column,
     /// overriding the resting type wash.
@@ -486,7 +488,8 @@ pub struct ColumnShading {
     /// Fill for categorical frequency proportion bars (keeps primary and
     /// secondary text above 4.5:1 when drawn over the bar).
     pub categorical_bar_fill: Rgba,
-    /// Fill for temporal mini-histogram bars.
+    /// Fill for temporal mini-histogram bars (drawn borderless or outlined
+    /// with [`Self::temporal_accent`]).
     pub temporal_bar_fill: Rgba,
     /// Diagonal hatch ink for the folded "Other" remainder bar in categorical
     /// distribution cards.
@@ -785,7 +788,7 @@ pub const LIGHT: Semantic = {
             temporal_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
             numeric_accent: n[7],
             text_accent: b[7],
-            temporal_accent: CATEGORICAL_LIGHT[4].flattened_over(0.65, surfaces.raised),
+            temporal_accent: CATEGORICAL_LIGHT[4],
             source_wash: b[2],
             source_bar: b[8],
             preview_wash: a[1],
@@ -794,7 +797,9 @@ pub const LIGHT: Semantic = {
             preview_bar: a[10],
             invalid_wash: r[2],
             numeric_bar_fill: n[4],
-            numeric_bar_stroke: n[8],
+            // Step 10 rather than step 9 (`STATUS.good`) so no column-shading
+            // stroke shares an exact reserved status literal.
+            numeric_bar_stroke: n[9],
             categorical_bar_fill: b[3],
             temporal_bar_fill: CATEGORICAL_LIGHT[4].flattened_over(0.28, surfaces.raised),
             other_hatch: g[4],
@@ -1037,11 +1042,13 @@ pub const DARK: Semantic = {
             temporal_wash: CATEGORICAL_DARK[4].flattened_over(0.06, surfaces.raised),
             numeric_accent: n[6],
             text_accent: b[6],
-            temporal_accent: CATEGORICAL_DARK[4].flattened_over(0.75, surfaces.raised),
+            temporal_accent: CATEGORICAL_DARK[4],
             source_wash: b[2],
             source_bar: b[10],
             preview_wash: a[2],
-            preview_bar: a[8],
+            // Step 11 rather than step 9 (`STATUS.warning`), mirroring
+            // `source_bar` and avoiding reuse of the reserved status literal.
+            preview_bar: a[10],
             invalid_wash: r[2],
             numeric_bar_fill: n[4],
             numeric_bar_stroke: n[10],

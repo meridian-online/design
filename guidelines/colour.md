@@ -7,7 +7,7 @@ Colour is assigned by the job it does, and the colour part is computable — so 
 - **Categorical (identity)** — the Harbour 8: blue, gold, teal, red, violet, orange, plum, green. **The order is a colourblind-safety mechanism** (derived by exhaustive search over CVD-simulated ΔE) — assign slots in fixed order, never re-sort, never cycle a 9th hue. A 9th series folds into "Other", facets, or gets direct labels.
 - **Sequential (magnitude)** — default stays **viridis** (scientific-colormap familiarity; Hugh's call). The Maritime-anchored `meridian` ramp is an opt-in named scheme. One hue, light→dark; never rainbow.
 - **Diverging (polarity)** — Maritime blue ↔ brick red with a warm-neutral midpoint, so "nothing" reads as nothing. Equal steps per arm; never a hue at the midpoint.
-- **Status (state)** — good/warning/serious/critical, fixed across modes, **reserved**: never reused as series colours, never colour-alone (always icon + label). Warning takes dark text (bright-scale rule).
+- **Status (state)** — good/warning/serious/critical, fixed across modes, **reserved**: never reused as series colours, never colour-alone (always icon + label), and exact `viz::STATUS` literals are never reused in `semantic::ColumnShading`. Warning takes dark text (bright-scale rule).
 
 ## Hard rules
 
@@ -30,7 +30,7 @@ Three limits bind it:
 
 - **It is not text ink.** The name, the glyphs and the figures on a tinted header wear `text.*` tokens, as they do on a bare one; `tests/chrome_gate.rs` holds the ink over each of the eight hues, in both modes, to the floors it holds it to over a bare surface.
 - **It is not spent on chrome that stands for no data.** A frame, a toolbar, a divider, a menu and a button take no categorical hue. A control's own accent is Maritime (`guidelines/identity.md`), and that job is not this one.
-- **The hard rules above still bind it.** Slots go in their fixed order, the relief rule holds for a bar or a marker in gold, teal or orange (the name beside it is its direct label), and a status colour is not borrowed to mark a kind of data.
+- **The hard rules above still bind general chrome.** Outside data-grid `ColumnShading` tokens (below), slots go in their fixed order, the relief rule holds for a bar or a marker in gold, teal or orange (the name beside it is its direct label), and a status colour is not borrowed to mark a kind of data.
 
 **Outside data-grid `ColumnShading` tokens, which kind of data takes which hue is the consuming app's to name, not the design system's.** The system supplies the palette, the tint's strength and this rule. The app decides which of its kinds of data takes which slot and paints it where its own band is built; changing that assignment is the app's change and touches no token here.
 
@@ -38,9 +38,9 @@ Three limits bind it:
 
 Data grids carry a dedicated semantic token group, `semantic::ColumnShading` (`--m-column-shading-*`, ADR 0006, 2026-12-16 update), for layered column shading and inline distribution bars:
 
-- **One hue family per storage type:** green (`GREEN_*`) for numeric, blue (`BLUE_*`) for text/categorical, and Harbour violet (`CATEGORICAL_*[4]`) for temporal across cell ink, resting column wash, 2px header accent, and inline distribution bars. `tests/chrome_gate.rs` gates hue consistency within each family.
-- **Type-tinted cell values only:** `numeric_ink`, `text_ink`, `temporal_ink`, and `sentinel_ink` apply to grid cell values (never column headers, chrome labels, or controls, which keep `text.*`). All clear 4.5:1 across every column wash and row state in both modes.
-- **Quieter full-column washes:** resting column washes flatten at 4% light / 6% dark over `surfaces.raised` (opaque), quieter than `viz::CHROME_TINT_ALPHA_*` so vertical column tints stay calm under dense cell text. Active role washes (`source_wash`, `preview_wash`, `invalid_wash`) override resting washes cleanly.
+- **One hue family per storage type:** green (`GREEN_*`) for numeric, blue (`BLUE_*`) for text/categorical, and Harbour slot 5 violet (`CATEGORICAL_*[4]`, used as a single semantic anchor because `scales.rs` carries no violet ramp) for temporal across cell ink, resting column wash, 2px header accent, and inline distribution bars. Preview/sentinel roles use `AMBER_*` and invalid cells use `RED_*`. No `ColumnShading` slot reuses an exact reserved `viz::STATUS` literal, and `tests/chrome_gate.rs` gates both that constraint and OKLCH hue consistency within each family.
+- **Type-tinted cell values only:** `numeric_ink`, `text_ink`, `temporal_ink`, and `sentinel_ink` apply to grid cell values (never column headers, chrome labels, or controls, which keep `text.*`). All four inks plus `text.primary` and `text.secondary` clear 4.5:1 across every column wash, `sentinel_fill`, `categorical_bar_fill`, and grid row state in both modes.
+- **Quieter full-column washes and bar outlines:** resting column washes flatten at 4% light / 6% dark over `surfaces.raised` (opaque), quieter than `viz::CHROME_TINT_ALPHA_*` so vertical column tints stay calm under dense cell text. Active role washes (`source_wash`, `preview_wash`, `invalid_wash`) override resting washes cleanly. Numeric step-histograms outline with `numeric_bar_stroke`, and temporal mini-histograms render borderless or outline with `temporal_accent` (both cleared to 3:1 on `surfaces.raised`).
 
 ## The gate
 

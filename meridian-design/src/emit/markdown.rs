@@ -465,9 +465,10 @@ fn measured(sheet: &mut Sheet) {
     sheet.line("");
     sheet.line(&format!(
         "Storage-type cell inks and sentinel ink on their column washes and pill fills, \
-         floor `{TEXT_MIN}` (`tests/chrome_gate.rs` also holds every type ink, primary \
-         text, and secondary text to `{TEXT_MIN}` across all column washes, row states, \
-         and `--m-column-shading-categorical-bar-fill`)."
+         floor `{TEXT_MIN}` (`tests/chrome_gate.rs` holds every type ink, sentinel ink, \
+         primary text, and secondary text to `{TEXT_MIN}` across all column washes, \
+         `--m-column-shading-sentinel-fill`, `--m-column-shading-categorical-bar-fill`, \
+         and grid row states)."
     ));
     sheet.line("");
     sheet.line("| Pair | Light | Dark |");
