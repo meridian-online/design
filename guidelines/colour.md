@@ -15,7 +15,7 @@ Colour is assigned by the job it does, and the colour part is computable — so 
 - **Relief rule**: light-mode gold/teal/orange sit below 3:1 on the surface — legal only with visible direct labels or a table view.
 - **`null_ink`** (`#dcdad8` / `#32302f`): NULL renders as a warm grey below the series chroma floor — it can never impersonate data. Any new mark family with NULL semantics must use it.
 - **Colour follows the entity, never its rank.** Filtering that changes the series count must not repaint survivors.
-- **Text wears ink tokens, never series colour.**
+- **Text wears ink tokens, never series colour** (with one narrowed exception for data-grid cell values in `semantic::ColumnShading`, documented below).
 - **Knockout labels follow the mark's state.** A label knocked out of a solid chart mark takes `text.on_solid` (`--m-text-on-solid`). A label knocked out of a deemphasised (ghosted) mark takes `text.on_deemphasised` (`--m-text-on-deemphasised`, warm grey step 11 in each mode), because a mark blended at 20% opacity takes on the chart surface's luminance, making `on_solid` unreadable in light mode and overly loud in dark mode.
 
 ## A hue in chrome
@@ -32,7 +32,15 @@ Three limits bind it:
 - **It is not spent on chrome that stands for no data.** A frame, a toolbar, a divider, a menu and a button take no categorical hue. A control's own accent is Maritime (`guidelines/identity.md`), and that job is not this one.
 - **The hard rules above still bind it.** Slots go in their fixed order, the relief rule holds for a bar or a marker in gold, teal or orange (the name beside it is its direct label), and a status colour is not borrowed to mark a kind of data.
 
-**Which kind of data takes which hue is the consuming app's to name, not the design system's.** The system supplies the palette, the tint's strength and this rule. The app decides which of its kinds of data takes which slot and paints it where its own band is built; changing that assignment is the app's change and touches no token here.
+**Outside data-grid `ColumnShading` tokens, which kind of data takes which hue is the consuming app's to name, not the design system's.** The system supplies the palette, the tint's strength and this rule. The app decides which of its kinds of data takes which slot and paints it where its own band is built; changing that assignment is the app's change and touches no token here.
+
+## Column shading in data grids
+
+Data grids carry a dedicated semantic token group, `semantic::ColumnShading` (`--m-column-shading-*`, ADR 0006, 2026-12-16 update), for layered column shading and inline distribution bars:
+
+- **One hue family per storage type:** green (`GREEN_*`) for numeric, blue (`BLUE_*`) for text/categorical, and Harbour violet (`CATEGORICAL_*[4]`) for temporal across cell ink, resting column wash, 2px header accent, and inline distribution bars. `tests/chrome_gate.rs` gates hue consistency within each family.
+- **Type-tinted cell values only:** `numeric_ink`, `text_ink`, `temporal_ink`, and `sentinel_ink` apply to grid cell values (never column headers, chrome labels, or controls, which keep `text.*`). All clear 4.5:1 across every column wash and row state in both modes.
+- **Quieter full-column washes:** resting column washes flatten at 4% light / 6% dark over `surfaces.raised` (opaque), quieter than `viz::CHROME_TINT_ALPHA_*` so vertical column tints stay calm under dense cell text. Active role washes (`source_wash`, `preview_wash`, `invalid_wash`) override resting washes cleanly.
 
 ## The gate
 

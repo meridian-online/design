@@ -885,3 +885,84 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
         assert_ne!(cs.sentinel_fill, cs.preview_wash);
     }
 }
+
+/// Each storage type in `ColumnShading` must keep one consistent OKLCH hue
+/// family across its cell ink, resting wash, header accent, and distribution
+/// bar tokens, and the three type families must remain clearly separated from
+/// each other so an accidental hue swap fails CI.
+#[test]
+fn column_shading_type_families_keep_consistent_hues() {
+    use meridian_design::validate::okh;
+
+    fn hue_diff(a: f64, b: f64) -> f64 {
+        let d = (a - b).abs() % 360.0;
+        d.min(360.0 - d)
+    }
+
+    const SAME_FAMILY_MAX_DEG: f64 = 30.0;
+    const DISTINCT_FAMILY_MIN_DEG: f64 = 45.0;
+
+    type Slot<'a> = (&'a str, Rgba);
+
+    for (mode, s) in modes() {
+        let cs = &s.column_shading;
+        let families: [(&str, Rgba, &[Slot<'_>]); 3] = [
+            (
+                "numeric",
+                cs.numeric_ink,
+                &[
+                    ("numeric_wash", cs.numeric_wash),
+                    ("numeric_accent", cs.numeric_accent),
+                    ("numeric_bar_fill", cs.numeric_bar_fill),
+                    ("numeric_bar_stroke", cs.numeric_bar_stroke),
+                ],
+            ),
+            (
+                "text",
+                cs.text_ink,
+                &[
+                    ("text_wash", cs.text_wash),
+                    ("text_accent", cs.text_accent),
+                    ("categorical_bar_fill", cs.categorical_bar_fill),
+                ],
+            ),
+            (
+                "temporal",
+                cs.temporal_ink,
+                &[
+                    ("temporal_wash", cs.temporal_wash),
+                    ("temporal_accent", cs.temporal_accent),
+                    ("temporal_bar_fill", cs.temporal_bar_fill),
+                ],
+            ),
+        ];
+
+        for (family, ink, members) in families {
+            let ink_h = okh(ink);
+            for &(slot, colour) in members {
+                let d = hue_diff(ink_h, okh(colour));
+                assert!(
+                    d <= SAME_FAMILY_MAX_DEG,
+                    "{mode}: {family} {slot} hue ({:.1}°) drifts {d:.1}° from {family}_ink ({ink_h:.1}°), \
+                     exceeding {SAME_FAMILY_MAX_DEG}°",
+                    okh(colour)
+                );
+            }
+        }
+
+        for (a_name, a_ink, b_name, b_ink) in [
+            ("numeric", cs.numeric_ink, "text", cs.text_ink),
+            ("text", cs.text_ink, "temporal", cs.temporal_ink),
+            ("numeric", cs.numeric_ink, "temporal", cs.temporal_ink),
+        ] {
+            let d = hue_diff(okh(a_ink), okh(b_ink));
+            assert!(
+                d >= DISTINCT_FAMILY_MIN_DEG,
+                "{mode}: {a_name}_ink ({:.1}°) and {b_name}_ink ({:.1}°) are only {d:.1}° apart, \
+                 below {DISTINCT_FAMILY_MIN_DEG}°",
+                okh(a_ink),
+                okh(b_ink)
+            );
+        }
+    }
+}

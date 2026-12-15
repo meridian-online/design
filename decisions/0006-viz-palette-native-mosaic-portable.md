@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-12-06
+date-modified: 2026-12-16
 ---
 # 0006. Meridian-native viz palette; Mosaic portability via renderer default + explicit ranges
 
@@ -57,3 +57,15 @@ A bar chart with a selection held draws unselected bars deemphasised at Mosaic's
 `semantic::Text::on_deemphasised` (`--m-text-on-deemphasised`) names the ink for a knockout label inside a deemphasised mark. Unlike `on_solid`, it is mode-dependent and anchored to `chrome::INK_*.ink_secondary` (warm grey step 11: `#605c58` in light, `#b7b2ae` in dark). Chart muted ink (`ink_muted`, step 9) falls under 3:1 in both modes (2.68:1 light, 2.63:1 dark); UI muted ink (`text.muted`, step 10) sits outside the Radix 11 to 12 text band and drops under 3:1 on sequential and diverging stops (2.85:1 light, 2.55:1 dark). Step 11 clears 4.5:1 across all eight Harbour categorical slots in both modes (4.82 to 5.51:1 light, 6.48 to 7.20:1 dark) and clears 3:1 across the sequential, diverging, and null inks, while staying quieter than `ink_primary` and dark `on_solid`.
 
 `tests/chrome_gate.rs` gates `text.on_deemphasised` against both floors and asserts that `on_solid` (light) and `ink_muted` (both modes) fail the 3:1 floor; `emit::tokens_md` publishes the measured ratios beside the categorical table, and `tests/conformance.rs` pins `tokens.css` and `reference/tokens.md`.
+
+### Update (2026-12-16 - semantic column shading for data grids)
+
+The 2026-09-29 update left type-to-hue assignment to consuming apps, restricted chrome hues to non-text roles, and fixed one tint strength (`viz::CHROME_TINT_ALPHA_*`, ~7% light and ~10% dark) for column headers. Layered data-grid column shading needs coordinated cell inks, quieter full-column resting washes, active role overrides (source/filtered, preview/derived, invalid, sentinel), and inline distribution bar fills that clear AA contrast together in both modes without consumers hard-coding RGB values.
+
+`semantic::ColumnShading` (`--m-column-shading-*`) now defines that vocabulary in `meridian-design`:
+
+- **Storage-type hue assignment in data grids:** Numeric columns wear the `GREEN` scale, text and categorical columns wear the `BLUE` scale, and temporal columns wear Harbour violet (`CATEGORICAL_*[4]`), with each type keeping one consistent OKLCH hue family across its ink, resting wash, 2px header accent, and inline distribution bars. The 2026-09-29 rule still holds outside data grids: non-grid chrome and custom domain badges keep their own slot assignment from the Harbour palette.
+- **Type-tinted cell ink:** `numeric_ink`, `text_ink`, `temporal_ink`, and `sentinel_ink` are a narrowed exception to "text wears neutral ink tokens", confined to data-grid cell values (including literal sentinel pills) so numeric values stored as text stand out beside numeric columns. Chrome labels, column names, headers, and controls still wear `text.*` neutral inks.
+- **Full-column resting washes:** Full-column resting washes flatten at 4% in light mode and 6% in dark mode over `surfaces.raised` (stored opaque so `validate::contrast` measures the exact painted colour), quieter than `viz::CHROME_TINT_ALPHA_*` so tinting an entire vertical column of cells does not overpower the reading plane. `viz::chrome_tint` remains the tint strength for compact header bands.
+
+`tests/chrome_gate.rs` holds every cell ink, `text.primary`, and `text.secondary` to 4.5:1 across all column washes, row states, and categorical frequency bars, holds `sentinel_ink` to 4.5:1 on `sentinel_fill`, holds active header bars and histogram strokes to 3:1, and checks OKLCH hue consistency within each type family. `emit::tokens_css` and `emit::tokens_md` publish the tokens and measured contrast ratios, pinned by `tests/conformance.rs`.

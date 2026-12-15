@@ -432,7 +432,10 @@ pub struct KeycapInks {
 ///
 /// Combines storage-type cell foreground inks and faint resting vertical column
 /// washes with stronger active role washes (source/filtered, preview/derived,
-/// invalid) and matching inline column-distribution bar fills.
+/// invalid) and matching inline column-distribution bar fills. Each storage
+/// type keeps one hue family across its ink, wash, header accent, and
+/// distribution bars: green for numeric, blue for text/categorical, and
+/// Harbour violet for temporal (ADR 0006, 2026-12-16 update).
 ///
 /// Every token is stored flattened (`a == 1.0`) so consumers paint opaque fills
 /// directly and `validate::contrast` measures the exact colour drawn on screen.
@@ -766,21 +769,23 @@ pub const LIGHT: Semantic = {
             on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
         },
         column_shading: ColumnShading {
-            // Type inks sit at uniform lightness (~0.44 OKL) by flattening
-            // each scale's step 11 (and Harbour violet for temporal) at 72%
-            // over primary ink, clearing 4.5:1 on every column wash and row
-            // state including the cursor row.
+            // One hue family per storage type across ink, wash, accent, and
+            // distribution bars: green (numeric), blue (text/categorical),
+            // Harbour violet (temporal). Type and sentinel inks sit at uniform
+            // lightness (~0.44 OKL) by flattening step 11 (and Harbour violet)
+            // at 72% over primary ink, clearing 4.5:1 on every column wash and
+            // row state including the cursor row.
             numeric_ink: n[10].flattened_over(0.72, text.primary),
             text_ink: b[10].flattened_over(0.72, text.primary),
             temporal_ink: CATEGORICAL_LIGHT[4].flattened_over(0.72, text.primary),
             sentinel_ink: a[10].flattened_over(0.72, text.primary),
             sentinel_fill: a[2],
-            numeric_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
+            numeric_wash: n[8].flattened_over(0.04, surfaces.raised),
             text_wash: b[8].flattened_over(0.04, surfaces.raised),
-            temporal_wash: n[8].flattened_over(0.04, surfaces.raised),
-            numeric_accent: CATEGORICAL_LIGHT[4].flattened_over(0.65, surfaces.raised),
+            temporal_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
+            numeric_accent: n[7],
             text_accent: b[7],
-            temporal_accent: n[7],
+            temporal_accent: CATEGORICAL_LIGHT[4].flattened_over(0.65, surfaces.raised),
             source_wash: b[2],
             source_bar: b[8],
             preview_wash: a[1],
@@ -788,10 +793,10 @@ pub const LIGHT: Semantic = {
             // amber drops below 3:1 against light's header ground.
             preview_bar: a[10],
             invalid_wash: r[2],
-            numeric_bar_fill: CATEGORICAL_LIGHT[4].flattened_over(0.28, surfaces.raised),
-            numeric_bar_stroke: CATEGORICAL_LIGHT[4],
+            numeric_bar_fill: n[4],
+            numeric_bar_stroke: n[8],
             categorical_bar_fill: b[3],
-            temporal_bar_fill: n[4],
+            temporal_bar_fill: CATEGORICAL_LIGHT[4].flattened_over(0.28, surfaces.raised),
             other_hatch: g[4],
         },
         containers: Containers {
@@ -1018,29 +1023,30 @@ pub const DARK: Semantic = {
             on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
         },
         column_shading: ColumnShading {
-            // Step-11 inks sit at ~0.79 OKL across scales; Harbour violet is
-            // lifted 50% toward primary ink to match that lightness as soft
-            // lavender.
+            // One hue family per storage type mirroring light: green (numeric),
+            // blue (text/categorical), Harbour violet (temporal). Step-11 inks
+            // sit at ~0.79 OKL across scales; Harbour violet is lifted 50%
+            // toward primary ink to match that lightness as soft lavender.
             numeric_ink: n[10],
             text_ink: b[10],
             temporal_ink: CATEGORICAL_DARK[4].flattened_over(0.50, text.primary),
             sentinel_ink: a[10],
             sentinel_fill: a[3],
-            numeric_wash: CATEGORICAL_DARK[4].flattened_over(0.06, surfaces.raised),
+            numeric_wash: n[8].flattened_over(0.06, surfaces.raised),
             text_wash: b[8].flattened_over(0.06, surfaces.raised),
-            temporal_wash: n[8].flattened_over(0.06, surfaces.raised),
-            numeric_accent: CATEGORICAL_DARK[4].flattened_over(0.75, surfaces.raised),
+            temporal_wash: CATEGORICAL_DARK[4].flattened_over(0.06, surfaces.raised),
+            numeric_accent: n[6],
             text_accent: b[6],
-            temporal_accent: n[6],
+            temporal_accent: CATEGORICAL_DARK[4].flattened_over(0.75, surfaces.raised),
             source_wash: b[2],
             source_bar: b[10],
             preview_wash: a[2],
             preview_bar: a[8],
             invalid_wash: r[2],
-            numeric_bar_fill: CATEGORICAL_DARK[4].flattened_over(0.36, surfaces.raised),
-            numeric_bar_stroke: CATEGORICAL_DARK[4].flattened_over(0.72, text.primary),
+            numeric_bar_fill: n[4],
+            numeric_bar_stroke: n[10],
             categorical_bar_fill: b[3],
-            temporal_bar_fill: n[4],
+            temporal_bar_fill: CATEGORICAL_DARK[4].flattened_over(0.36, surfaces.raised),
             other_hatch: g[4],
         },
         containers: Containers {
@@ -1185,81 +1191,6 @@ mod tests {
     fn light_is_lighter_than_dark_on_every_plane() {
         for (l, d) in LIGHT.planes().iter().zip(DARK.planes().iter()) {
             assert!(crate::validate::okl(*l) > crate::validate::okl(*d));
-        }
-    }
-
-    #[test]
-    fn column_shading_inks_clear_aa_contrast_on_all_column_washes() {
-        use crate::validate::{contrast, TEXT_MIN};
-
-        for (mode, s) in [("light", &LIGHT), ("dark", &DARK)] {
-            let cs = &s.column_shading;
-            let pairs = [
-                (
-                    "numeric_ink on numeric_wash",
-                    cs.numeric_ink,
-                    cs.numeric_wash,
-                ),
-                ("text_ink on text_wash", cs.text_ink, cs.text_wash),
-                (
-                    "temporal_ink on temporal_wash",
-                    cs.temporal_ink,
-                    cs.temporal_wash,
-                ),
-                ("numeric_ink on source_wash", cs.numeric_ink, cs.source_wash),
-                ("text_ink on source_wash", cs.text_ink, cs.source_wash),
-                (
-                    "temporal_ink on source_wash",
-                    cs.temporal_ink,
-                    cs.source_wash,
-                ),
-                (
-                    "numeric_ink on preview_wash",
-                    cs.numeric_ink,
-                    cs.preview_wash,
-                ),
-                ("text_ink on preview_wash", cs.text_ink, cs.preview_wash),
-                (
-                    "temporal_ink on preview_wash",
-                    cs.temporal_ink,
-                    cs.preview_wash,
-                ),
-                (
-                    "numeric_ink on invalid_wash",
-                    cs.numeric_ink,
-                    cs.invalid_wash,
-                ),
-                ("text_ink on invalid_wash", cs.text_ink, cs.invalid_wash),
-                (
-                    "temporal_ink on invalid_wash",
-                    cs.temporal_ink,
-                    cs.invalid_wash,
-                ),
-                (
-                    "sentinel_ink on sentinel_fill",
-                    cs.sentinel_ink,
-                    cs.sentinel_fill,
-                ),
-            ];
-            for (label, fg, bg) in pairs {
-                let c = contrast(fg, bg);
-                assert!(
-                    c >= TEXT_MIN,
-                    "{mode}: {label} is {c:.2}:1, below {TEXT_MIN}"
-                );
-            }
-            assert_ne!(
-                cs.numeric_wash, cs.text_wash,
-                "{mode}: numeric and text resting washes must differ"
-            );
-            assert_ne!(
-                cs.text_wash, cs.temporal_wash,
-                "{mode}: text and temporal resting washes must differ"
-            );
-            assert_ne!(
-                cs.numeric_wash, cs.temporal_wash,
-                "{mode}: numeric and temporal resting washes must differ"
-            );
         }
     }
 }
