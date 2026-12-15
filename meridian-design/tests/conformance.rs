@@ -173,6 +173,10 @@ fn tokens_css_carries_the_semantic_layer_in_both_modes() {
             "--m-accent-fg-disabled",
             "--m-danger-border-focus",
             "--m-rows-selected-bg",
+            "--m-column-shading-numeric-ink",
+            "--m-column-shading-numeric-wash",
+            "--m-column-shading-source-wash",
+            "--m-column-shading-sentinel-fill",
             "--m-scrollbar-thumb",
             "--m-popover-bg",
         ] {
@@ -411,6 +415,73 @@ fn the_sheet_measures_deemphasised_mark_contrast_rather_than_restating_it() {
             section.contains(&row),
             "deemphasised-mark contrast row for slot {slot} is not what contrast() \
              computes today ({row})"
+        );
+    }
+}
+
+/// The column-shading contrast table is recomputed from `semantic.rs`, not
+/// typed as literals.
+#[test]
+fn the_sheet_measures_column_shading_contrast_rather_than_restating_it() {
+    use meridian_design::semantic::semantic;
+    use meridian_design::validate::contrast;
+
+    let md = meridian_design::emit::tokens_md();
+    let after_heading = md
+        .split_once("### Column shading")
+        .expect("the sheet has a column shading contrast section")
+        .1;
+    let section = after_heading
+        .split_once("\n## ")
+        .map_or(after_heading, |(s, _)| s);
+
+    let l = &semantic(false).column_shading;
+    let d = &semantic(true).column_shading;
+    for (label, (l_fg, l_bg), (d_fg, d_bg)) in [
+        (
+            "numeric ink on numeric wash",
+            (l.numeric_ink, l.numeric_wash),
+            (d.numeric_ink, d.numeric_wash),
+        ),
+        (
+            "text ink on text wash",
+            (l.text_ink, l.text_wash),
+            (d.text_ink, d.text_wash),
+        ),
+        (
+            "temporal ink on temporal wash",
+            (l.temporal_ink, l.temporal_wash),
+            (d.temporal_ink, d.temporal_wash),
+        ),
+        (
+            "text ink on source wash",
+            (l.text_ink, l.source_wash),
+            (d.text_ink, d.source_wash),
+        ),
+        (
+            "text ink on preview wash",
+            (l.text_ink, l.preview_wash),
+            (d.text_ink, d.preview_wash),
+        ),
+        (
+            "text ink on invalid wash",
+            (l.text_ink, l.invalid_wash),
+            (d.text_ink, d.invalid_wash),
+        ),
+        (
+            "sentinel ink on sentinel fill",
+            (l.sentinel_ink, l.sentinel_fill),
+            (d.sentinel_ink, d.sentinel_fill),
+        ),
+    ] {
+        let row = format!(
+            "| {label} | {:.2} | {:.2} |",
+            contrast(l_fg, l_bg),
+            contrast(d_fg, d_bg)
+        );
+        assert!(
+            section.contains(&row),
+            "column-shading contrast row for {label} is not what contrast() computes today ({row})"
         );
     }
 }

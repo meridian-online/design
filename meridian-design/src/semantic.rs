@@ -18,7 +18,8 @@
 //!   instantiated [`StateSet`]s (background, foreground, border) across
 //!   base/hover/active/selected/focus/disabled.
 //! - Component families ([`Rows`], [`Tabs`], [`Scrollbar`], [`Editor`],
-//!   [`DragDrop`], [`Feedback`], [`Containers`]) — the rest of the emitter's
+//!   [`DragDrop`], [`Feedback`], [`MarkInks`], [`KeycapInks`],
+//!   [`ColumnShading`], [`Containers`]) — the rest of the emitter's
 //!   vocabulary, grouped by what it describes rather than by framework key.
 //!
 //! Step semantics follow ADR 0007 (Radix anatomy on Meridian scales): 1–2 app
@@ -33,7 +34,7 @@
 use crate::chrome::{INK_DARK, INK_LIGHT};
 use crate::colour::{Rgba, StateSet};
 use crate::scales::*;
-use crate::viz::STATUS;
+use crate::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, STATUS};
 
 /// True black. Not a token and not on any scale — the one paint that dims a
 /// dark plane (every Meridian grey is warm, and a warm grey over a dark plane
@@ -427,6 +428,68 @@ pub struct KeycapInks {
     pub on_solid_foot: Rgba,
 }
 
+/// Grid column shading and inline distribution bar tokens.
+///
+/// Combines storage-type cell foreground inks and faint resting vertical column
+/// washes with stronger active role washes (source/filtered, preview/derived,
+/// invalid) and matching inline column-distribution bar fills.
+///
+/// Every token is stored flattened (`a == 1.0`) so consumers paint opaque fills
+/// directly and `validate::contrast` measures the exact colour drawn on screen.
+/// All type inks clear 4.5:1 AA contrast across every resting wash, active role
+/// wash, and row ground in both modes (`tests/chrome_gate.rs`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColumnShading {
+    /// Foreground ink for numeric cells (`INT*`, `DOUBLE`, `DECIMAL`).
+    pub numeric_ink: Rgba,
+    /// Foreground ink for text and categorical cells (`VARCHAR`).
+    pub text_ink: Rgba,
+    /// Foreground ink for temporal cells (`DATE`, `TIME`, `TIMESTAMP`).
+    pub temporal_ink: Rgba,
+    /// Foreground ink for known literal sentinel tokens (`\N`, `NA`, `N/A`,
+    /// `NULL`, `NaN`).
+    pub sentinel_ink: Rgba,
+    /// Subtle amber pill fill behind known literal sentinel tokens.
+    pub sentinel_fill: Rgba,
+    /// Resting vertical column background wash for numeric columns (4% light,
+    /// 6% dark over [`Surfaces::raised`]).
+    pub numeric_wash: Rgba,
+    /// Resting vertical column background wash for text/categorical columns.
+    pub text_wash: Rgba,
+    /// Resting vertical column background wash for temporal columns.
+    pub temporal_wash: Rgba,
+    /// Resting 2px header top accent rule for numeric columns.
+    pub numeric_accent: Rgba,
+    /// Resting 2px header top accent rule for text/categorical columns.
+    pub text_accent: Rgba,
+    /// Resting 2px header top accent rule for temporal columns.
+    pub temporal_accent: Rgba,
+    /// Active vertical column wash for a targeted source or filtered column,
+    /// overriding the resting type wash.
+    pub source_wash: Rgba,
+    /// Active top header bar identifying a source or filtered column.
+    pub source_bar: Rgba,
+    /// Active vertical column wash for a previewed or derived column,
+    /// overriding the resting type wash.
+    pub preview_wash: Rgba,
+    /// Active top header bar identifying a previewed or derived column.
+    pub preview_bar: Rgba,
+    /// Cell background wash for values failing their semantic type constraint.
+    pub invalid_wash: Rgba,
+    /// Fill for numeric mini-histogram and step-histogram bars.
+    pub numeric_bar_fill: Rgba,
+    /// Stroke for numeric step-histogram outlines.
+    pub numeric_bar_stroke: Rgba,
+    /// Fill for categorical frequency proportion bars (keeps primary and
+    /// secondary text above 4.5:1 when drawn over the bar).
+    pub categorical_bar_fill: Rgba,
+    /// Fill for temporal mini-histogram bars.
+    pub temporal_bar_fill: Rgba,
+    /// Diagonal hatch ink for the folded "Other" remainder bar in categorical
+    /// distribution cards.
+    pub other_hatch: Rgba,
+}
+
 /// Named containers that are not roles and not rows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Containers {
@@ -462,6 +525,7 @@ pub struct Semantic {
     pub feedback: Feedback,
     pub marks: MarkInks,
     pub keycap: KeycapInks,
+    pub column_shading: ColumnShading,
     pub containers: Containers,
 }
 
@@ -701,6 +765,35 @@ pub const LIGHT: Semantic = {
             on_solid_rule: on_solid.flattened_over(0.70, accent.background.base),
             on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
         },
+        column_shading: ColumnShading {
+            // Type inks sit at uniform lightness (~0.44 OKL) by flattening
+            // each scale's step 11 (and Harbour violet for temporal) at 72%
+            // over primary ink, clearing 4.5:1 on every column wash and row
+            // state including the cursor row.
+            numeric_ink: n[10].flattened_over(0.72, text.primary),
+            text_ink: b[10].flattened_over(0.72, text.primary),
+            temporal_ink: CATEGORICAL_LIGHT[4].flattened_over(0.72, text.primary),
+            sentinel_ink: a[10].flattened_over(0.72, text.primary),
+            sentinel_fill: a[2],
+            numeric_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
+            text_wash: b[8].flattened_over(0.04, surfaces.raised),
+            temporal_wash: n[8].flattened_over(0.04, surfaces.raised),
+            numeric_accent: CATEGORICAL_LIGHT[4].flattened_over(0.65, surfaces.raised),
+            text_accent: b[7],
+            temporal_accent: n[7],
+            source_wash: b[2],
+            source_bar: b[8],
+            preview_wash: a[1],
+            // Step 11 (same non-text floor choice as `marks.stale`): step 9
+            // amber drops below 3:1 against light's header ground.
+            preview_bar: a[10],
+            invalid_wash: r[2],
+            numeric_bar_fill: CATEGORICAL_LIGHT[4].flattened_over(0.28, surfaces.raised),
+            numeric_bar_stroke: CATEGORICAL_LIGHT[4],
+            categorical_bar_fill: b[3],
+            temporal_bar_fill: n[4],
+            other_hatch: g[4],
+        },
         containers: Containers {
             sidebar_background: g[0],
             sidebar_border: borders.subtle,
@@ -924,6 +1017,32 @@ pub const DARK: Semantic = {
             on_solid_rule: on_solid.flattened_over(0.70, accent.background.base),
             on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
         },
+        column_shading: ColumnShading {
+            // Step-11 inks sit at ~0.79 OKL across scales; Harbour violet is
+            // lifted 50% toward primary ink to match that lightness as soft
+            // lavender.
+            numeric_ink: n[10],
+            text_ink: b[10],
+            temporal_ink: CATEGORICAL_DARK[4].flattened_over(0.50, text.primary),
+            sentinel_ink: a[10],
+            sentinel_fill: a[3],
+            numeric_wash: CATEGORICAL_DARK[4].flattened_over(0.06, surfaces.raised),
+            text_wash: b[8].flattened_over(0.06, surfaces.raised),
+            temporal_wash: n[8].flattened_over(0.06, surfaces.raised),
+            numeric_accent: CATEGORICAL_DARK[4].flattened_over(0.75, surfaces.raised),
+            text_accent: b[6],
+            temporal_accent: n[6],
+            source_wash: b[2],
+            source_bar: b[10],
+            preview_wash: a[2],
+            preview_bar: a[8],
+            invalid_wash: r[2],
+            numeric_bar_fill: CATEGORICAL_DARK[4].flattened_over(0.36, surfaces.raised),
+            numeric_bar_stroke: CATEGORICAL_DARK[4].flattened_over(0.72, text.primary),
+            categorical_bar_fill: b[3],
+            temporal_bar_fill: n[4],
+            other_hatch: g[4],
+        },
         containers: Containers {
             sidebar_background: g[0],
             sidebar_border: borders.subtle,
@@ -1048,12 +1167,99 @@ mod tests {
         assert_ne!(LIGHT.text.on_deemphasised, DARK.text.on_deemphasised);
         assert_ne!(LIGHT.borders.subtle, DARK.borders.subtle);
         assert_ne!(LIGHT.rows.hover_background, DARK.rows.hover_background);
+        assert_ne!(
+            LIGHT.column_shading.numeric_ink,
+            DARK.column_shading.numeric_ink
+        );
+        assert_ne!(
+            LIGHT.column_shading.numeric_wash,
+            DARK.column_shading.numeric_wash
+        );
+        assert_ne!(
+            LIGHT.column_shading.source_wash,
+            DARK.column_shading.source_wash
+        );
     }
 
     #[test]
     fn light_is_lighter_than_dark_on_every_plane() {
         for (l, d) in LIGHT.planes().iter().zip(DARK.planes().iter()) {
             assert!(crate::validate::okl(*l) > crate::validate::okl(*d));
+        }
+    }
+
+    #[test]
+    fn column_shading_inks_clear_aa_contrast_on_all_column_washes() {
+        use crate::validate::{contrast, TEXT_MIN};
+
+        for (mode, s) in [("light", &LIGHT), ("dark", &DARK)] {
+            let cs = &s.column_shading;
+            let pairs = [
+                (
+                    "numeric_ink on numeric_wash",
+                    cs.numeric_ink,
+                    cs.numeric_wash,
+                ),
+                ("text_ink on text_wash", cs.text_ink, cs.text_wash),
+                (
+                    "temporal_ink on temporal_wash",
+                    cs.temporal_ink,
+                    cs.temporal_wash,
+                ),
+                ("numeric_ink on source_wash", cs.numeric_ink, cs.source_wash),
+                ("text_ink on source_wash", cs.text_ink, cs.source_wash),
+                (
+                    "temporal_ink on source_wash",
+                    cs.temporal_ink,
+                    cs.source_wash,
+                ),
+                (
+                    "numeric_ink on preview_wash",
+                    cs.numeric_ink,
+                    cs.preview_wash,
+                ),
+                ("text_ink on preview_wash", cs.text_ink, cs.preview_wash),
+                (
+                    "temporal_ink on preview_wash",
+                    cs.temporal_ink,
+                    cs.preview_wash,
+                ),
+                (
+                    "numeric_ink on invalid_wash",
+                    cs.numeric_ink,
+                    cs.invalid_wash,
+                ),
+                ("text_ink on invalid_wash", cs.text_ink, cs.invalid_wash),
+                (
+                    "temporal_ink on invalid_wash",
+                    cs.temporal_ink,
+                    cs.invalid_wash,
+                ),
+                (
+                    "sentinel_ink on sentinel_fill",
+                    cs.sentinel_ink,
+                    cs.sentinel_fill,
+                ),
+            ];
+            for (label, fg, bg) in pairs {
+                let c = contrast(fg, bg);
+                assert!(
+                    c >= TEXT_MIN,
+                    "{mode}: {label} is {c:.2}:1, below {TEXT_MIN}"
+                );
+            }
+            assert_ne!(
+                cs.numeric_wash, cs.text_wash,
+                "{mode}: numeric and text resting washes must differ"
+            );
+            assert_ne!(
+                cs.text_wash, cs.temporal_wash,
+                "{mode}: text and temporal resting washes must differ"
+            );
+            assert_ne!(
+                cs.numeric_wash, cs.temporal_wash,
+                "{mode}: numeric and temporal resting washes must differ"
+            );
         }
     }
 }

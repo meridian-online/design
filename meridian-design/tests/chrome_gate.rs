@@ -751,3 +751,137 @@ fn step_mark_inks_clear_the_non_text_floor_on_chrome() {
         }
     }
 }
+
+/// Grid column shading inks must clear AA text contrast across every column
+/// wash and grid row state, sentinel ink must clear AA on its pill fill,
+/// primary and secondary labels must clear AA over categorical frequency bars,
+/// active header bars and histogram strokes must clear the non-text floor, and
+/// every shading token is stored flattened (opaque) so contrast measures the
+/// exact painted colour.
+#[test]
+fn column_shading_clears_contrast_gates_in_both_modes() {
+    for (mode, s) in modes() {
+        let cs = &s.column_shading;
+
+        let all_slots = [
+            ("numeric_ink", cs.numeric_ink),
+            ("text_ink", cs.text_ink),
+            ("temporal_ink", cs.temporal_ink),
+            ("sentinel_ink", cs.sentinel_ink),
+            ("sentinel_fill", cs.sentinel_fill),
+            ("numeric_wash", cs.numeric_wash),
+            ("text_wash", cs.text_wash),
+            ("temporal_wash", cs.temporal_wash),
+            ("numeric_accent", cs.numeric_accent),
+            ("text_accent", cs.text_accent),
+            ("temporal_accent", cs.temporal_accent),
+            ("source_wash", cs.source_wash),
+            ("source_bar", cs.source_bar),
+            ("preview_wash", cs.preview_wash),
+            ("preview_bar", cs.preview_bar),
+            ("invalid_wash", cs.invalid_wash),
+            ("numeric_bar_fill", cs.numeric_bar_fill),
+            ("numeric_bar_stroke", cs.numeric_bar_stroke),
+            ("categorical_bar_fill", cs.categorical_bar_fill),
+            ("temporal_bar_fill", cs.temporal_bar_fill),
+            ("other_hatch", cs.other_hatch),
+        ];
+        for (slot, colour) in all_slots {
+            assert_eq!(
+                colour.a, 1.0,
+                "{mode}: column_shading.{slot} must be stored flattened (opaque)"
+            );
+        }
+
+        let washes = [
+            ("numeric_wash", cs.numeric_wash),
+            ("text_wash", cs.text_wash),
+            ("temporal_wash", cs.temporal_wash),
+            ("source_wash", cs.source_wash),
+            ("preview_wash", cs.preview_wash),
+            ("invalid_wash", cs.invalid_wash),
+            ("raised", s.surfaces.raised),
+            ("row-stripe", s.rows.stripe_background),
+            ("row-hover", s.rows.hover_background),
+            ("row-selected", s.rows.selected_background),
+            ("row-cursor", s.rows.cursor_background),
+        ];
+        let inks = [
+            ("numeric_ink", cs.numeric_ink),
+            ("text_ink", cs.text_ink),
+            ("temporal_ink", cs.temporal_ink),
+            ("text.primary", s.text.primary),
+            ("text.secondary", s.text.secondary),
+        ];
+        for (ink_name, ink) in inks {
+            for (bg_name, bg) in washes {
+                let c = contrast(ink, bg);
+                assert!(
+                    c >= TEXT,
+                    "{mode}: {ink_name} on {bg_name} is {c:.2}:1, below {TEXT}"
+                );
+            }
+        }
+
+        // Sentinel pill carries sentinel_ink (and may host primary/secondary
+        // metadata beside it).
+        let sentinel_c = contrast(cs.sentinel_ink, cs.sentinel_fill);
+        assert!(
+            sentinel_c >= TEXT,
+            "{mode}: sentinel_ink on sentinel_fill is {sentinel_c:.2}:1, below {TEXT}"
+        );
+
+        // Categorical frequency bars sit behind value labels and counts.
+        for (ink_name, ink) in [
+            ("text.primary", s.text.primary),
+            ("text.secondary", s.text.secondary),
+        ] {
+            let c = contrast(ink, cs.categorical_bar_fill);
+            assert!(
+                c >= TEXT,
+                "{mode}: {ink_name} on categorical_bar_fill is {c:.2}:1, below {TEXT}"
+            );
+        }
+
+        // Active header role bars and step-histogram stroke must clear the
+        // non-text floor on their grounds.
+        for (bar_name, bar, ground_name, ground) in [
+            (
+                "source_bar",
+                cs.source_bar,
+                "rows.header_background",
+                s.rows.header_background,
+            ),
+            (
+                "preview_bar",
+                cs.preview_bar,
+                "rows.header_background",
+                s.rows.header_background,
+            ),
+            (
+                "numeric_bar_stroke",
+                cs.numeric_bar_stroke,
+                "surfaces.raised",
+                s.surfaces.raised,
+            ),
+        ] {
+            let c = contrast(bar, ground);
+            assert!(
+                c >= NON_TEXT,
+                "{mode}: column_shading.{bar_name} on {ground_name} is {c:.2}:1, below {NON_TEXT}"
+            );
+        }
+
+        // Resting type washes are distinct from each other and from the bare
+        // raised plane, and active role washes differ from the resting washes.
+        assert_ne!(cs.numeric_wash, cs.text_wash);
+        assert_ne!(cs.text_wash, cs.temporal_wash);
+        assert_ne!(cs.numeric_wash, cs.temporal_wash);
+        assert_ne!(cs.numeric_wash, s.surfaces.raised);
+        assert_ne!(cs.text_wash, s.surfaces.raised);
+        assert_ne!(cs.temporal_wash, s.surfaces.raised);
+        assert_ne!(cs.source_wash, cs.text_wash);
+        assert_ne!(cs.preview_wash, cs.numeric_wash);
+        assert_ne!(cs.sentinel_fill, cs.preview_wash);
+    }
+}

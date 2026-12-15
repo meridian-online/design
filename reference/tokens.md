@@ -265,6 +265,27 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-mark-stale` | `#9e6300` | `#da950b` |
 | `--m-keycap-on-solid-rule` | `#c3d1da` | `#c5d1d8` |
 | `--m-keycap-on-solid-foot` | `#fcfcfb` | `#fcfcfb` |
+| `--m-column-shading-numeric-ink` | `#0a612e` | `#6fd087` |
+| `--m-column-shading-text-ink` | `#0a567c` | `#78c3f7` |
+| `--m-column-shading-temporal-ink` | `#56468c` | `#b5acd9` |
+| `--m-column-shading-sentinel-ink` | `#7c5008` | `#ebb15b` |
+| `--m-column-shading-sentinel-fill` | `#ffe9ba` | `#3a2709` |
+| `--m-column-shading-numeric-wash` | `#f6f5f8` | `#1c191e` |
+| `--m-column-shading-text-wash` | `#f3f7f8` | `#161a1c` |
+| `--m-column-shading-temporal-wash` | `#f3f7f4` | `#171b16` |
+| `--m-column-shading-numeric-accent` | `#9d8fcf` | `#625499` |
+| `--m-column-shading-text-accent` | `#5da9dc` | `#146694` |
+| `--m-column-shading-temporal-accent` | `#58b36f` | `#136c33` |
+| `--m-column-shading-source-wash` | `#ddeffc` | `#04293f` |
+| `--m-column-shading-source-bar` | `#1479b0` | `#78c3f7` |
+| `--m-column-shading-preview-wash` | `#fff3e3` | `#2b2011` |
+| `--m-column-shading-preview-bar` | `#9e6300` | `#da950b` |
+| `--m-column-shading-invalid-wash` | `#f8e6e3` | `#410a09` |
+| `--m-column-shading-numeric-bar-fill` | `#d3cde8` | `#3a3353` |
+| `--m-column-shading-numeric-bar-stroke` | `#6a55b8` | `#9b8ed1` |
+| `--m-column-shading-categorical-bar-fill` | `#cde7fb` | `#003755` |
+| `--m-column-shading-temporal-bar-fill` | `#bfe3c5` | `#0f4b23` |
+| `--m-column-shading-other-hatch` | `#dcdad8` | `#32302f` |
 | `--m-sidebar-bg` | `#f8f7f7` | `#0d0c0c` |
 | `--m-sidebar-border` | `#d4d2cf` | `#3c3a38` |
 | `--m-title-bar-bg` | `#fbfaf9` | `#0e0c0b` |
@@ -462,6 +483,20 @@ Floor `3`, with three deliberate exceptions. Gold, teal and orange sit in a docu
 | `--m-cat-6` | 5.28 | 7.17 |
 | `--m-cat-7` | 5.13 | 6.94 |
 | `--m-cat-8` | 5.16 | 6.79 |
+
+### Column shading
+
+Storage-type cell inks and sentinel ink on their column washes and pill fills, floor `4.5` (`tests/chrome_gate.rs` also holds every type ink, primary text, and secondary text to `4.5` across all column washes, row states, and `--m-column-shading-categorical-bar-fill`).
+
+| Pair | Light | Dark |
+|---|---|---|
+| numeric ink on numeric wash | 7.00 | 9.15 |
+| text ink on text wash | 7.39 | 9.13 |
+| temporal ink on temporal wash | 7.33 | 8.19 |
+| text ink on source wash | 6.77 | 7.85 |
+| text ink on preview wash | 7.28 | 8.31 |
+| text ink on invalid wash | 6.61 | 8.61 |
+| sentinel ink on sentinel fill | 5.86 | 7.44 |
 
 ## Density bindings
 
