@@ -459,6 +459,67 @@ fn measured(sheet: &mut Sheet) {
         sheet.line(&format!("| `--m-cat-{slot}` | {} |", cells.join(" | ")));
     }
     sheet.line("");
+
+    // Column shading inks on resting washes, active role washes, and sentinel pills.
+    sheet.line("### Column shading");
+    sheet.line("");
+    sheet.line(&format!(
+        "Storage-type cell inks and sentinel ink on their column washes and pill fills, \
+         floor `{TEXT_MIN}` (`tests/chrome_gate.rs` holds every type ink, sentinel ink, \
+         primary text, and secondary text to `{TEXT_MIN}` across all column washes, \
+         `--m-column-shading-sentinel-fill`, `--m-column-shading-categorical-bar-fill`, \
+         and grid row states)."
+    ));
+    sheet.line("");
+    sheet.line("| Pair | Light | Dark |");
+    sheet.line("|---|---|---|");
+    let light_cs = &semantic(false).column_shading;
+    let dark_cs = &semantic(true).column_shading;
+    let pairs = [
+        (
+            "numeric ink on numeric wash",
+            (light_cs.numeric_ink, light_cs.numeric_wash),
+            (dark_cs.numeric_ink, dark_cs.numeric_wash),
+        ),
+        (
+            "text ink on text wash",
+            (light_cs.text_ink, light_cs.text_wash),
+            (dark_cs.text_ink, dark_cs.text_wash),
+        ),
+        (
+            "temporal ink on temporal wash",
+            (light_cs.temporal_ink, light_cs.temporal_wash),
+            (dark_cs.temporal_ink, dark_cs.temporal_wash),
+        ),
+        (
+            "text ink on source wash",
+            (light_cs.text_ink, light_cs.source_wash),
+            (dark_cs.text_ink, dark_cs.source_wash),
+        ),
+        (
+            "text ink on preview wash",
+            (light_cs.text_ink, light_cs.preview_wash),
+            (dark_cs.text_ink, dark_cs.preview_wash),
+        ),
+        (
+            "text ink on invalid wash",
+            (light_cs.text_ink, light_cs.invalid_wash),
+            (dark_cs.text_ink, dark_cs.invalid_wash),
+        ),
+        (
+            "sentinel ink on sentinel fill",
+            (light_cs.sentinel_ink, light_cs.sentinel_fill),
+            (dark_cs.sentinel_ink, dark_cs.sentinel_fill),
+        ),
+    ];
+    for (label, (l_fg, l_bg), (d_fg, d_bg)) in pairs {
+        sheet.line(&format!(
+            "| {label} | {} | {} |",
+            ratio(l_fg, l_bg),
+            ratio(d_fg, d_bg),
+        ));
+    }
+    sheet.line("");
 }
 
 /// The tables the CSS artefact has no room for, read from their own modules.
@@ -693,6 +754,7 @@ pub fn tokens_md() -> String {
         "--m-slider-",
         "--m-mark-",
         "--m-keycap-on-solid-",
+        "--m-column-shading-",
         "--m-sidebar-",
         "--m-title-bar-",
         "--m-status-bar-",

@@ -751,3 +751,221 @@ fn step_mark_inks_clear_the_non_text_floor_on_chrome() {
         }
     }
 }
+
+/// Grid column shading inks (storage types, sentinel, primary, and secondary)
+/// must clear AA text contrast across every column wash, sentinel pill,
+/// categorical frequency bar, and grid row state; active header bars and
+/// histogram outlines must clear the non-text floor; no slot may reuse a
+/// reserved `viz::STATUS` literal; and every shading token is stored flattened
+/// (opaque) so contrast measures the exact painted colour.
+#[test]
+fn column_shading_clears_contrast_gates_in_both_modes() {
+    use meridian_design::viz::STATUS;
+
+    for (mode, s) in modes() {
+        let cs = &s.column_shading;
+
+        let all_slots = [
+            ("numeric_ink", cs.numeric_ink),
+            ("text_ink", cs.text_ink),
+            ("temporal_ink", cs.temporal_ink),
+            ("sentinel_ink", cs.sentinel_ink),
+            ("sentinel_fill", cs.sentinel_fill),
+            ("numeric_wash", cs.numeric_wash),
+            ("text_wash", cs.text_wash),
+            ("temporal_wash", cs.temporal_wash),
+            ("numeric_accent", cs.numeric_accent),
+            ("text_accent", cs.text_accent),
+            ("temporal_accent", cs.temporal_accent),
+            ("source_wash", cs.source_wash),
+            ("source_bar", cs.source_bar),
+            ("preview_wash", cs.preview_wash),
+            ("preview_bar", cs.preview_bar),
+            ("invalid_wash", cs.invalid_wash),
+            ("numeric_bar_fill", cs.numeric_bar_fill),
+            ("numeric_bar_stroke", cs.numeric_bar_stroke),
+            ("categorical_bar_fill", cs.categorical_bar_fill),
+            ("temporal_bar_fill", cs.temporal_bar_fill),
+            ("other_hatch", cs.other_hatch),
+        ];
+        let reserved_status = [
+            ("STATUS.good", STATUS.good),
+            ("STATUS.warning", STATUS.warning),
+            ("STATUS.serious", STATUS.serious),
+            ("STATUS.critical", STATUS.critical),
+        ];
+        for (slot, colour) in all_slots {
+            assert_eq!(
+                colour.a, 1.0,
+                "{mode}: column_shading.{slot} must be stored flattened (opaque)"
+            );
+            for (status_name, status_colour) in reserved_status {
+                assert_ne!(
+                    colour, status_colour,
+                    "{mode}: column_shading.{slot} must not reuse reserved {status_name}"
+                );
+            }
+        }
+
+        let grounds = [
+            ("numeric_wash", cs.numeric_wash),
+            ("text_wash", cs.text_wash),
+            ("temporal_wash", cs.temporal_wash),
+            ("source_wash", cs.source_wash),
+            ("preview_wash", cs.preview_wash),
+            ("invalid_wash", cs.invalid_wash),
+            ("sentinel_fill", cs.sentinel_fill),
+            ("categorical_bar_fill", cs.categorical_bar_fill),
+            ("raised", s.surfaces.raised),
+            ("row-stripe", s.rows.stripe_background),
+            ("row-hover", s.rows.hover_background),
+            ("row-selected", s.rows.selected_background),
+            ("row-cursor", s.rows.cursor_background),
+        ];
+        let inks = [
+            ("numeric_ink", cs.numeric_ink),
+            ("text_ink", cs.text_ink),
+            ("temporal_ink", cs.temporal_ink),
+            ("sentinel_ink", cs.sentinel_ink),
+            ("text.primary", s.text.primary),
+            ("text.secondary", s.text.secondary),
+        ];
+        for (ink_name, ink) in inks {
+            for (bg_name, bg) in grounds {
+                let c = contrast(ink, bg);
+                assert!(
+                    c >= TEXT,
+                    "{mode}: {ink_name} on {bg_name} is {c:.2}:1, below {TEXT}"
+                );
+            }
+        }
+
+        // Active header role bars and histogram outlines must clear the
+        // non-text floor on their grounds.
+        for (bar_name, bar, ground_name, ground) in [
+            (
+                "source_bar",
+                cs.source_bar,
+                "rows.header_background",
+                s.rows.header_background,
+            ),
+            (
+                "preview_bar",
+                cs.preview_bar,
+                "rows.header_background",
+                s.rows.header_background,
+            ),
+            (
+                "numeric_bar_stroke",
+                cs.numeric_bar_stroke,
+                "surfaces.raised",
+                s.surfaces.raised,
+            ),
+            (
+                "temporal_accent",
+                cs.temporal_accent,
+                "surfaces.raised",
+                s.surfaces.raised,
+            ),
+        ] {
+            let c = contrast(bar, ground);
+            assert!(
+                c >= NON_TEXT,
+                "{mode}: column_shading.{bar_name} on {ground_name} is {c:.2}:1, below {NON_TEXT}"
+            );
+        }
+
+        // Resting type washes are distinct from each other and from the bare
+        // raised plane, and active role washes differ from the resting washes.
+        assert_ne!(cs.numeric_wash, cs.text_wash);
+        assert_ne!(cs.text_wash, cs.temporal_wash);
+        assert_ne!(cs.numeric_wash, cs.temporal_wash);
+        assert_ne!(cs.numeric_wash, s.surfaces.raised);
+        assert_ne!(cs.text_wash, s.surfaces.raised);
+        assert_ne!(cs.temporal_wash, s.surfaces.raised);
+        assert_ne!(cs.source_wash, cs.text_wash);
+        assert_ne!(cs.preview_wash, cs.numeric_wash);
+        assert_ne!(cs.sentinel_fill, cs.preview_wash);
+    }
+}
+
+/// Each storage type in `ColumnShading` must keep one consistent OKLCH hue
+/// family across its cell ink, resting wash, header accent, and distribution
+/// bar tokens, and the three type families must remain clearly separated from
+/// each other so an accidental hue swap fails CI.
+#[test]
+fn column_shading_type_families_keep_consistent_hues() {
+    use meridian_design::validate::okh;
+
+    fn hue_diff(a: f64, b: f64) -> f64 {
+        let d = (a - b).abs() % 360.0;
+        d.min(360.0 - d)
+    }
+
+    const SAME_FAMILY_MAX_DEG: f64 = 30.0;
+    const DISTINCT_FAMILY_MIN_DEG: f64 = 45.0;
+
+    type Slot<'a> = (&'a str, Rgba);
+
+    for (mode, s) in modes() {
+        let cs = &s.column_shading;
+        let families: [(&str, Rgba, &[Slot<'_>]); 3] = [
+            (
+                "numeric",
+                cs.numeric_ink,
+                &[
+                    ("numeric_wash", cs.numeric_wash),
+                    ("numeric_accent", cs.numeric_accent),
+                    ("numeric_bar_fill", cs.numeric_bar_fill),
+                    ("numeric_bar_stroke", cs.numeric_bar_stroke),
+                ],
+            ),
+            (
+                "text",
+                cs.text_ink,
+                &[
+                    ("text_wash", cs.text_wash),
+                    ("text_accent", cs.text_accent),
+                    ("categorical_bar_fill", cs.categorical_bar_fill),
+                ],
+            ),
+            (
+                "temporal",
+                cs.temporal_ink,
+                &[
+                    ("temporal_wash", cs.temporal_wash),
+                    ("temporal_accent", cs.temporal_accent),
+                    ("temporal_bar_fill", cs.temporal_bar_fill),
+                ],
+            ),
+        ];
+
+        for (family, ink, members) in families {
+            let ink_h = okh(ink);
+            for &(slot, colour) in members {
+                let d = hue_diff(ink_h, okh(colour));
+                assert!(
+                    d <= SAME_FAMILY_MAX_DEG,
+                    "{mode}: {family} {slot} hue ({:.1}°) drifts {d:.1}° from {family}_ink ({ink_h:.1}°), \
+                     exceeding {SAME_FAMILY_MAX_DEG}°",
+                    okh(colour)
+                );
+            }
+        }
+
+        for (a_name, a_ink, b_name, b_ink) in [
+            ("numeric", cs.numeric_ink, "text", cs.text_ink),
+            ("text", cs.text_ink, "temporal", cs.temporal_ink),
+            ("numeric", cs.numeric_ink, "temporal", cs.temporal_ink),
+        ] {
+            let d = hue_diff(okh(a_ink), okh(b_ink));
+            assert!(
+                d >= DISTINCT_FAMILY_MIN_DEG,
+                "{mode}: {a_name}_ink ({:.1}°) and {b_name}_ink ({:.1}°) are only {d:.1}° apart, \
+                 below {DISTINCT_FAMILY_MIN_DEG}°",
+                okh(a_ink),
+                okh(b_ink)
+            );
+        }
+    }
+}

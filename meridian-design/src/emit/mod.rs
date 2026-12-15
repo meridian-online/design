@@ -321,6 +321,53 @@ fn semantic_block(css: &mut String, dark: bool) {
     decl(css, "keycap-on-solid-rule", &s.keycap.on_solid_rule.hex());
     decl(css, "keycap-on-solid-foot", &s.keycap.on_solid_foot.hex());
 
+    let cs = &s.column_shading;
+    decl(css, "column-shading-numeric-ink", &cs.numeric_ink.hex());
+    decl(css, "column-shading-text-ink", &cs.text_ink.hex());
+    decl(css, "column-shading-temporal-ink", &cs.temporal_ink.hex());
+    decl(css, "column-shading-sentinel-ink", &cs.sentinel_ink.hex());
+    decl(css, "column-shading-sentinel-fill", &cs.sentinel_fill.hex());
+    decl(css, "column-shading-numeric-wash", &cs.numeric_wash.hex());
+    decl(css, "column-shading-text-wash", &cs.text_wash.hex());
+    decl(css, "column-shading-temporal-wash", &cs.temporal_wash.hex());
+    decl(
+        css,
+        "column-shading-numeric-accent",
+        &cs.numeric_accent.hex(),
+    );
+    decl(css, "column-shading-text-accent", &cs.text_accent.hex());
+    decl(
+        css,
+        "column-shading-temporal-accent",
+        &cs.temporal_accent.hex(),
+    );
+    decl(css, "column-shading-source-wash", &cs.source_wash.hex());
+    decl(css, "column-shading-source-bar", &cs.source_bar.hex());
+    decl(css, "column-shading-preview-wash", &cs.preview_wash.hex());
+    decl(css, "column-shading-preview-bar", &cs.preview_bar.hex());
+    decl(css, "column-shading-invalid-wash", &cs.invalid_wash.hex());
+    decl(
+        css,
+        "column-shading-numeric-bar-fill",
+        &cs.numeric_bar_fill.hex(),
+    );
+    decl(
+        css,
+        "column-shading-numeric-bar-stroke",
+        &cs.numeric_bar_stroke.hex(),
+    );
+    decl(
+        css,
+        "column-shading-categorical-bar-fill",
+        &cs.categorical_bar_fill.hex(),
+    );
+    decl(
+        css,
+        "column-shading-temporal-bar-fill",
+        &cs.temporal_bar_fill.hex(),
+    );
+    decl(css, "column-shading-other-hatch", &cs.other_hatch.hex());
+
     let c = &s.containers;
     decl(css, "sidebar-bg", &c.sidebar_background.hex());
     decl(css, "sidebar-border", &c.sidebar_border.hex());
