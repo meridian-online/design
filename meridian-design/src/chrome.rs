@@ -26,7 +26,9 @@ pub struct InkTokens {
     pub gridline: Rgba,
     /// Axis baseline / domain line.
     pub baseline: Rgba,
-    /// Interactive emphasis inside the chart (hover crosshair etc.).
+    /// Interactive emphasis inside the chart (hover crosshair, committed brush
+    /// selection band; the in-progress drag uses [`OverlayTokens::brush_fill`]
+    /// and [`OverlayTokens::brush_border`]).
     pub focus: Rgba,
 }
 
@@ -53,10 +55,17 @@ pub const INK_DARK: InkTokens = InkTokens {
 };
 
 /// App-side (egui) interaction quads (never in the Vello scene).
+///
+/// `brush_fill` and `brush_border` are neutral transient inks for the
+/// in-progress drag rectangle while the pointer is down. A committed selection
+/// band belongs in the rendered chart scene in [`InkTokens::focus`] so the two
+/// treatments stay distinct by hue.
 pub struct OverlayTokens {
-    /// Committed brush interior wash.
+    /// In-progress brush drag interior wash; committed selections use
+    /// [`InkTokens::focus`] in the chart scene.
     pub brush_fill: Rgba,
-    /// Committed brush border.
+    /// In-progress brush drag border; committed selections use
+    /// [`InkTokens::focus`] in the chart scene.
     pub brush_border: Rgba,
     /// Keyboard focus ring.
     pub focus_ring: Rgba,
