@@ -26,7 +26,9 @@ pub struct InkTokens {
     pub gridline: Rgba,
     /// Axis baseline / domain line.
     pub baseline: Rgba,
-    /// Interactive emphasis inside the chart (hover crosshair etc.).
+    /// Interactive emphasis inside the chart (hover crosshair, committed brush
+    /// selection band; the in-progress drag uses [`OverlayTokens::brush_fill`]
+    /// and [`OverlayTokens::brush_border`]).
     pub focus: Rgba,
 }
 
