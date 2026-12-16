@@ -2,7 +2,7 @@
 //!
 //! The crate declares `license = "MIT"`. `brand/` does not fall under it —
 //! `brand/LICENSE-BRAND.md` reserves the directory, echoed in the root
-//! `LICENSE` — so `exclude` in `Cargo.toml` keeps the Affinity masters and the
+//! `LICENSE` — and `exclude` in `Cargo.toml` keeps the Affinity masters and the
 //! raster wordmark out of the tarball a registry would receive. They stay in
 //! git, editable, on GitHub; the repository and the published package are two
 //! different artefacts and this is the line between them.
