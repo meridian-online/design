@@ -520,6 +520,31 @@ fn measured(sheet: &mut Sheet) {
         ));
     }
     sheet.line("");
+
+    // Stage pill words on their own fills.
+    sheet.line("### Stage pills");
+    sheet.line("");
+    sheet.line(&format!(
+        "Each Protocol stage's word on its pill fill, floor `{TEXT_MIN}` \
+         (`tests/chrome_gate.rs` holds every stage word to `{TEXT_MIN}` on its own fill \
+         in both modes). `custom` is the ink for a stage named outside the canonical five."
+    ));
+    sheet.line("");
+    sheet.line("| Stage | Light | Dark |");
+    sheet.line("|---|---|---|");
+    for ((name, l), (_, d)) in semantic(false)
+        .stages
+        .all()
+        .into_iter()
+        .zip(semantic(true).stages.all())
+    {
+        sheet.line(&format!(
+            "| `--m-stage-{name}-fg` on `--m-stage-{name}-bg` | {} | {} |",
+            ratio(l.foreground, l.background),
+            ratio(d.foreground, d.background),
+        ));
+    }
+    sheet.line("");
 }
 
 /// The tables the CSS artefact has no room for, read from their own modules.
@@ -755,6 +780,7 @@ pub fn tokens_md() -> String {
         "--m-mark-",
         "--m-keycap-on-solid-",
         "--m-column-shading-",
+        "--m-stage-",
         "--m-sidebar-",
         "--m-title-bar-",
         "--m-status-bar-",

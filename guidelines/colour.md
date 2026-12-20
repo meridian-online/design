@@ -42,6 +42,17 @@ Data grids carry a dedicated semantic token group, `semantic::ColumnShading` (`-
 - **Type-tinted cell values only:** `numeric_ink`, `text_ink`, `temporal_ink`, and `sentinel_ink` apply to grid cell values (never column headers, chrome labels, or controls, which keep `text.*`). All four inks plus `text.primary` and `text.secondary` clear 4.5:1 across every column wash, `sentinel_fill`, `categorical_bar_fill`, and grid row state in both modes.
 - **Quieter full-column washes and bar outlines:** resting column washes flatten at 4% light / 6% dark over `surfaces.raised` (opaque), quieter than `viz::CHROME_TINT_ALPHA_*` so vertical column tints stay calm under dense cell text. Active role washes (`source_wash`, `preview_wash`, `invalid_wash`) override resting washes cleanly. Numeric step-histograms outline with `numeric_bar_stroke`, and temporal mini-histograms render borderless or outline with `temporal_accent` (both cleared to 3:1 on `surfaces.raised`).
 
+## Stage pills
+
+A Protocol step may carry an authored stage, and the stage is drawn as a pill carrying its word. `semantic::StagePalette` (`--m-stage-<stage>-fg`, `-bg`, `-border`, ADR 0006, 2026-12-20 update) gives each pill a word, a fill and a 1px rule:
+
+- **One hue family per canonical stage:** acquire takes Maritime, shape takes Harbour violet (`CATEGORICAL_*[4]`, as temporal columns do), join takes amber, model takes green and publish takes blue. Fills are step 3 and rules step 7; words are step 11, except light join, which takes amber step 12 because step 11 sits at 4.16:1 on its fill.
+- **A stage outside the five takes `custom`,** warm grey. `StagePalette::for_stage` matches a stage word without regard to case and returns `custom` for any other name, so an authored stage is never unpainted and never borrows a canonical hue.
+- **The word is the identity, the colour is a help.** A pill always carries its stage word, and a stage pill is never a bare coloured dot beside a status mark. Amber and green here mark a stage, not a state; no slot reuses an exact `viz::STATUS` literal.
+- **Acquire and publish are close.** Maritime and blue share a hue angle (about 241° in OKLCH), so their pills differ in chroma and lightness only. The word separates them; nothing else should be asked to.
+
+`tests/chrome_gate.rs` holds every stage word to 4.5:1 on its own fill in both modes, keeps every slot opaque and off the status literals, keeps the six fills distinct, and checks that each canonical stage's word, fill and rule stay within one hue family.
+
 ## The gate
 
 Every palette change must re-clear `meridian-design/tests/palette_gate.rs` (the Rust port of the method's validator: lightness band, chroma floor, adjacent CVD ΔE ≥ 8, normal-vision floor ≥ 15, first-4 all-pairs, ordinal bounds, contrast). Regenerate values with the `validation/` pipeline; the canonical validator record and the approval gallery live there too.

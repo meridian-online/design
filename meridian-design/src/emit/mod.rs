@@ -368,6 +368,12 @@ fn semantic_block(css: &mut String, dark: bool) {
     );
     decl(css, "column-shading-other-hatch", &cs.other_hatch.hex());
 
+    for (name, ink) in s.stages.all() {
+        decl(css, &format!("stage-{name}-fg"), &ink.foreground.hex());
+        decl(css, &format!("stage-{name}-bg"), &ink.background.hex());
+        decl(css, &format!("stage-{name}-border"), &ink.border.hex());
+    }
+
     let c = &s.containers;
     decl(css, "sidebar-bg", &c.sidebar_background.hex());
     decl(css, "sidebar-border", &c.sidebar_border.hex());
