@@ -177,6 +177,10 @@ fn tokens_css_carries_the_semantic_layer_in_both_modes() {
             "--m-column-shading-numeric-wash",
             "--m-column-shading-source-wash",
             "--m-column-shading-sentinel-fill",
+            "--m-stage-acquire-fg",
+            "--m-stage-shape-bg",
+            "--m-stage-publish-border",
+            "--m-stage-custom-fg",
             "--m-scrollbar-thumb",
             "--m-popover-bg",
         ] {
@@ -483,6 +487,66 @@ fn the_sheet_measures_column_shading_contrast_rather_than_restating_it() {
             section.contains(&row),
             "column-shading contrast row for {label} is not what contrast() computes today ({row})"
         );
+    }
+}
+
+/// The stage pill contrast table is recomputed from `semantic.rs`, not typed
+/// as literals.
+#[test]
+fn the_sheet_measures_stage_pill_contrast_rather_than_restating_it() {
+    use meridian_design::semantic::semantic;
+    use meridian_design::validate::contrast;
+
+    let md = meridian_design::emit::tokens_md();
+    let after_heading = md
+        .split_once("### Stage pills")
+        .expect("the sheet has a stage pill contrast section")
+        .1;
+    let section = after_heading
+        .split_once("\n## ")
+        .map_or(after_heading, |(s, _)| s);
+
+    for ((name, l), (_, d)) in semantic(false)
+        .stages
+        .all()
+        .into_iter()
+        .zip(semantic(true).stages.all())
+    {
+        let row = format!(
+            "| `--m-stage-{name}-fg` on `--m-stage-{name}-bg` | {:.2} | {:.2} |",
+            contrast(l.foreground, l.background),
+            contrast(d.foreground, d.background)
+        );
+        assert!(
+            section.contains(&row),
+            "stage pill contrast row for {name} is not what contrast() computes today ({row})"
+        );
+    }
+}
+
+/// Every stage slot reaches `tokens.css` as the value `semantic.rs` holds, in
+/// both modes, so editing a stage token cannot be a silent no-op.
+#[test]
+fn tokens_css_reads_the_stage_palette() {
+    use meridian_design::semantic::semantic;
+
+    let css = meridian_design::emit::tokens_css();
+    let (light, dark_block) = css.split_once("\n.dark {").expect("two mode blocks");
+    for (dark, block) in [(false, light), (true, dark_block)] {
+        for (name, ink) in semantic(dark).stages.all() {
+            for (slot, colour) in [
+                ("fg", ink.foreground),
+                ("bg", ink.background),
+                ("border", ink.border),
+            ] {
+                let decl = format!("--m-stage-{name}-{slot}: {};", colour.hex());
+                assert!(
+                    block.contains(&decl),
+                    "tokens.css ({}) lacks {decl}",
+                    if dark { "dark" } else { "light" }
+                );
+            }
+        }
     }
 }
 

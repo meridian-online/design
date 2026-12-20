@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-12-16
+date-modified: 2026-12-20
 ---
 # 0006. Meridian-native viz palette; Mosaic portability via renderer default + explicit ranges
 
@@ -69,3 +69,15 @@ The 2026-09-29 update left type-to-hue assignment to consuming apps, restricted 
 - **Full-column resting washes:** Full-column resting washes flatten at 4% in light mode and 6% in dark mode over `surfaces.raised` (stored opaque so `validate::contrast` measures the exact painted colour), quieter than `viz::CHROME_TINT_ALPHA_*` so tinting an entire vertical column of cells does not overpower the reading plane. `viz::chrome_tint` remains the tint strength for compact header bands.
 
 `tests/chrome_gate.rs` holds every cell ink (`numeric_ink`, `text_ink`, `temporal_ink`, `sentinel_ink`), `text.primary`, and `text.secondary` to 4.5:1 across all column washes, `sentinel_fill`, `categorical_bar_fill`, and grid row states, holds active header bars and histogram outlines (`source_bar`, `preview_bar`, `numeric_bar_stroke`, `temporal_accent`) to 3:1, asserts that no slot reuses a reserved `viz::STATUS` literal, and checks OKLCH hue consistency within each type family. `emit::tokens_css` and `emit::tokens_md` publish the tokens and measured contrast ratios, pinned by `tests/conformance.rs`.
+
+### Update (2026-12-20 - stage pills for Protocol steps)
+
+A Protocol step may now carry an authored stage, from five canonical stages (acquire, shape, join, model, publish) or a name the author chooses, and Brightfield draws it as a pill carrying the stage word on its step list and graph. Every pill colour had to clear AA text contrast in both modes and come from this crate rather than be spelled in the consumer.
+
+`semantic::StagePalette` (`--m-stage-<stage>-fg`, `-bg`, `-border`) now names one `StageInk` (word, fill, rule) per canonical stage plus `custom` for any other name:
+
+- **Stage-to-hue assignment:** acquire on `MARITIME`, shape on Harbour violet (`CATEGORICAL_*[4]`, the anchor column shading already uses, since `scales.rs` has no violet ramp; a neutral grey would have collided with `custom`), join on `AMBER`, model on `GREEN`, publish on `BLUE`, custom on warm `GRAY`. Fill is step 3 and rule step 7 of each scale; the word is step 11, except light join at amber step 12 (step 11 is 4.16:1 on its fill). Violet's fill and rule are flattened over the raised plane at the strength that puts them at the lightness of the scales' step 3 and step 7.
+- **This narrows the 2026-09-29 limits for stage pills only,** as the 2026-12-16 update did for grid columns: the design system, not the app, names which stage takes which hue, and amber and green mark a stage rather than a state. The pill always carries its word, so colour never identifies a stage alone, and no slot reuses an exact `viz::STATUS` literal.
+- **Known weakness:** `MARITIME` and `BLUE` share a hue angle (about 241°), so acquire and publish pills differ in chroma and lightness only (word ΔE 4.5 light, 3.3 dark, against 6.6 or more for every other pair). The assignment is kept as specified; moving publish to another hue is a value change in `semantic.rs` that no consumer would need to follow.
+
+`tests/chrome_gate.rs` holds every stage word to 4.5:1 on its own fill in both modes, keeps every slot opaque, distinct from the status literals and with six distinct fills, and checks hue consistency within each canonical stage. `emit::tokens_css` and `emit::tokens_md` publish the tokens and the measured ratios, pinned by `tests/conformance.rs`.

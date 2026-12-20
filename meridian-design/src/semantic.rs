@@ -19,7 +19,7 @@
 //!   base/hover/active/selected/focus/disabled.
 //! - Component families ([`Rows`], [`Tabs`], [`Scrollbar`], [`Editor`],
 //!   [`DragDrop`], [`Feedback`], [`MarkInks`], [`KeycapInks`],
-//!   [`ColumnShading`], [`Containers`]) — the rest of the emitter's
+//!   [`ColumnShading`], [`StagePalette`], [`Containers`]) — the rest of the emitter's
 //!   vocabulary, grouped by what it describes rather than by framework key.
 //!
 //! Step semantics follow ADR 0007 (Radix anatomy on Meridian scales): 1–2 app
@@ -41,6 +41,15 @@ use crate::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, STATUS};
 /// lightens it). Named here so the dark scrim can say what it is instead of
 /// spelling `0x00, 0x00, 0x00` inline.
 const BLACK: Rgba = Rgba::from_u8(0x00, 0x00, 0x00, 0xff);
+
+/// How much Harbour violet the shape stage's fill and rule carry over the
+/// raised plane, chosen so they sit at the lightness the scales' step 3 and
+/// step 7 sit at in each mode (`scales.rs` has no violet ramp to take them
+/// from).
+const SHAPE_FILL_LIGHT: f32 = 0.12;
+const SHAPE_RULE_LIGHT: f32 = 0.45;
+const SHAPE_FILL_DARK: f32 = 0.16;
+const SHAPE_RULE_DARK: f32 = 0.75;
 
 /// The planes. "Raised" here is [`crate::elevation::Elevation::Raised`]: a
 /// distinct region on the working plane, separated by a hairline and casting
@@ -496,6 +505,78 @@ pub struct ColumnShading {
     pub other_hatch: Rgba,
 }
 
+/// The ink of one Protocol stage pill: its word, its fill and its rule.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StageInk {
+    /// The stage word drawn on [`Self::background`].
+    pub foreground: Rgba,
+    /// The pill fill.
+    pub background: Rgba,
+    /// The pill's 1px rule.
+    pub border: Rgba,
+}
+
+/// Stage pill tokens for the five canonical Protocol stages, plus a neutral
+/// ink for a stage an author names outside them.
+///
+/// A Protocol step may carry an authored stage. Five stages are canonical, in
+/// pipeline order: acquire, shape, join, model and publish. An author may name
+/// another; that stage takes [`Self::custom`], so a stage word never goes
+/// unpainted and never borrows a canonical stage's hue. The pill always carries
+/// its stage word: colour helps a reader find a stage again, never identifies
+/// it alone (`guidelines/colour.md`).
+///
+/// Each canonical stage keeps one hue family across its word, fill and rule:
+/// Maritime for acquire, Harbour violet for shape (`CATEGORICAL_*[4]`, the
+/// anchor [`ColumnShading`] uses for temporal, since `scales.rs` carries no
+/// violet ramp), amber for join, green for model and blue for publish. Custom
+/// is warm grey. Fills are step 3 and rules step 7 of each scale (component
+/// background and subtle border in ADR 0007's anatomy); words are step 11, the
+/// coloured-text step, except where the gate needs otherwise and the field
+/// says so.
+///
+/// Every token is stored opaque, no slot reuses a reserved `viz::STATUS`
+/// literal, and every word clears 4.5:1 on its own fill in both modes
+/// (`tests/chrome_gate.rs`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StagePalette {
+    pub acquire: StageInk,
+    pub shape: StageInk,
+    pub join: StageInk,
+    pub model: StageInk,
+    pub publish: StageInk,
+    /// Any stage an author names outside the canonical five.
+    pub custom: StageInk,
+}
+
+impl StagePalette {
+    /// The canonical stage names, lowercase, in pipeline order.
+    pub const CANONICAL: [&'static str; 5] = ["acquire", "shape", "join", "model", "publish"];
+
+    /// Every slot with its name, the canonical five in pipeline order and
+    /// `custom` last — what the gate and the emitters iterate.
+    pub const fn all(&self) -> [(&'static str, StageInk); 6] {
+        [
+            ("acquire", self.acquire),
+            ("shape", self.shape),
+            ("join", self.join),
+            ("model", self.model),
+            ("publish", self.publish),
+            ("custom", self.custom),
+        ]
+    }
+
+    /// The ink for a stage as an author wrote it. Matching ignores ASCII case
+    /// and surrounding whitespace; any other name takes [`Self::custom`].
+    pub fn for_stage(&self, stage: &str) -> StageInk {
+        let stage = stage.trim();
+        Self::CANONICAL
+            .iter()
+            .position(|c| stage.eq_ignore_ascii_case(c))
+            .map_or(self.custom, |i| self.all()[i].1)
+    }
+}
+
 /// Named containers that are not roles and not rows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Containers {
@@ -532,6 +613,7 @@ pub struct Semantic {
     pub marks: MarkInks,
     pub keycap: KeycapInks,
     pub column_shading: ColumnShading,
+    pub stages: StagePalette,
     pub containers: Containers,
 }
 
@@ -804,6 +886,44 @@ pub const LIGHT: Semantic = {
             temporal_bar_fill: CATEGORICAL_LIGHT[4].flattened_over(0.28, surfaces.raised),
             other_hatch: g[4],
         },
+        stages: StagePalette {
+            // Fill step 3, rule step 7, word step 11 (ADR 0007's anatomy).
+            acquire: StageInk {
+                foreground: m[10],
+                background: m[2],
+                border: m[6],
+            },
+            // Harbour violet, flattened to sit where the scales' step 3 and
+            // step 7 sit; the word is `ColumnShading::temporal_ink`'s mix.
+            shape: StageInk {
+                foreground: CATEGORICAL_LIGHT[4].flattened_over(0.72, text.primary),
+                background: CATEGORICAL_LIGHT[4].flattened_over(SHAPE_FILL_LIGHT, surfaces.raised),
+                border: CATEGORICAL_LIGHT[4].flattened_over(SHAPE_RULE_LIGHT, surfaces.raised),
+            },
+            // Step 12, not 11: light amber step 11 on step 3 is 4.16:1, under
+            // the text floor. The smallest step along its own scale, as the
+            // marks take.
+            join: StageInk {
+                foreground: a[11],
+                background: a[2],
+                border: a[6],
+            },
+            model: StageInk {
+                foreground: n[10],
+                background: n[2],
+                border: n[6],
+            },
+            publish: StageInk {
+                foreground: b[10],
+                background: b[2],
+                border: b[6],
+            },
+            custom: StageInk {
+                foreground: g[10],
+                background: g[2],
+                border: g[6],
+            },
+        },
         containers: Containers {
             sidebar_background: g[0],
             sidebar_border: borders.subtle,
@@ -1056,6 +1176,41 @@ pub const DARK: Semantic = {
             temporal_bar_fill: CATEGORICAL_DARK[4].flattened_over(0.36, surfaces.raised),
             other_hatch: g[4],
         },
+        stages: StagePalette {
+            // Fill step 3, rule step 7, word step 11 (ADR 0007's anatomy).
+            acquire: StageInk {
+                foreground: m[10],
+                background: m[2],
+                border: m[6],
+            },
+            // Harbour violet, flattened to sit where the scales' step 3 and
+            // step 7 sit; the word is `ColumnShading::temporal_ink`'s mix.
+            shape: StageInk {
+                foreground: CATEGORICAL_DARK[4].flattened_over(0.50, text.primary),
+                background: CATEGORICAL_DARK[4].flattened_over(SHAPE_FILL_DARK, surfaces.raised),
+                border: CATEGORICAL_DARK[4].flattened_over(SHAPE_RULE_DARK, surfaces.raised),
+            },
+            join: StageInk {
+                foreground: a[10],
+                background: a[2],
+                border: a[6],
+            },
+            model: StageInk {
+                foreground: n[10],
+                background: n[2],
+                border: n[6],
+            },
+            publish: StageInk {
+                foreground: b[10],
+                background: b[2],
+                border: b[6],
+            },
+            custom: StageInk {
+                foreground: g[10],
+                background: g[2],
+                border: g[6],
+            },
+        },
         containers: Containers {
             sidebar_background: g[0],
             sidebar_border: borders.subtle,
@@ -1192,6 +1347,27 @@ mod tests {
             LIGHT.column_shading.source_wash,
             DARK.column_shading.source_wash
         );
+        for ((name, l), (_, d)) in LIGHT.stages.all().into_iter().zip(DARK.stages.all()) {
+            assert_ne!(l.foreground, d.foreground, "stages.{name}.foreground");
+            assert_ne!(l.background, d.background, "stages.{name}.background");
+            assert_ne!(l.border, d.border, "stages.{name}.border");
+        }
+    }
+
+    #[test]
+    fn a_stage_is_found_by_its_word_and_anything_else_is_custom() {
+        let p = &LIGHT.stages;
+        assert_eq!(p.for_stage("acquire"), p.acquire);
+        assert_eq!(p.for_stage("Shape"), p.shape);
+        assert_eq!(p.for_stage(" JOIN "), p.join);
+        assert_eq!(p.for_stage("model"), p.model);
+        assert_eq!(p.for_stage("Publish"), p.publish);
+        assert_eq!(p.for_stage("validate"), p.custom);
+        assert_eq!(p.for_stage(""), p.custom);
+        for (i, name) in StagePalette::CANONICAL.iter().enumerate() {
+            assert_eq!(p.all()[i].0, *name);
+        }
+        assert_eq!(p.all()[5].0, "custom");
     }
 
     #[test]

@@ -286,6 +286,24 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-column-shading-categorical-bar-fill` | `#cde7fb` | `#003755` |
 | `--m-column-shading-temporal-bar-fill` | `#d3cde8` | `#3a3353` |
 | `--m-column-shading-other-hatch` | `#dcdad8` | `#32302f` |
+| `--m-stage-acquire-fg` | `#3b698a` | `#8fc1e4` |
+| `--m-stage-acquire-bg` | `#e3eef6` | `#172835` |
+| `--m-stage-acquire-border` | `#9dbdd5` | `#3c627d` |
+| `--m-stage-shape-fg` | `#56468c` | `#b5acd9` |
+| `--m-stage-shape-bg` | `#eae8f3` | `#262230` |
+| `--m-stage-shape-border` | `#bab1dd` | `#625499` |
+| `--m-stage-join-fg` | `#4b3718` | `#ebb15b` |
+| `--m-stage-join-bg` | `#ffe9ba` | `#2b2011` |
+| `--m-stage-join-border` | `#efb256` | `#6a4c1d` |
+| `--m-stage-model-fg` | `#007a35` | `#6fd087` |
+| `--m-stage-model-bg` | `#e1f1e3` | `#142b19` |
+| `--m-stage-model-border` | `#88c895` | `#136c33` |
+| `--m-stage-publish-fg` | `#006ca2` | `#78c3f7` |
+| `--m-stage-publish-bg` | `#ddeffc` | `#04293f` |
+| `--m-stage-publish-border` | `#8ac0e6` | `#146694` |
+| `--m-stage-custom-fg` | `#605c58` | `#b7b2ae` |
+| `--m-stage-custom-bg` | `#ebeae9` | `#232221` |
+| `--m-stage-custom-border` | `#cac6c3` | `#4a4744` |
 | `--m-sidebar-bg` | `#f8f7f7` | `#0d0c0c` |
 | `--m-sidebar-border` | `#d4d2cf` | `#3c3a38` |
 | `--m-title-bar-bg` | `#fbfaf9` | `#0e0c0b` |
@@ -497,6 +515,19 @@ Storage-type cell inks and sentinel ink on their column washes and pill fills, f
 | text ink on preview wash | 7.28 | 8.31 |
 | text ink on invalid wash | 6.61 | 8.61 |
 | sentinel ink on sentinel fill | 5.86 | 7.44 |
+
+### Stage pills
+
+Each Protocol stage's word on its pill fill, floor `4.5` (`tests/chrome_gate.rs` holds every stage word to `4.5` on its own fill in both modes). `custom` is the ink for a stage named outside the canonical five.
+
+| Stage | Light | Dark |
+|---|---|---|
+| `--m-stage-acquire-fg` on `--m-stage-acquire-bg` | 4.99 | 7.85 |
+| `--m-stage-shape-fg` on `--m-stage-shape-bg` | 6.54 | 7.29 |
+| `--m-stage-join-fg` on `--m-stage-join-bg` | 9.48 | 8.33 |
+| `--m-stage-model-fg` on `--m-stage-model-bg` | 4.67 | 7.95 |
+| `--m-stage-publish-fg` on `--m-stage-publish-bg` | 4.86 | 7.85 |
+| `--m-stage-custom-fg` on `--m-stage-custom-bg` | 5.52 | 7.56 |
 
 ## Density bindings
 

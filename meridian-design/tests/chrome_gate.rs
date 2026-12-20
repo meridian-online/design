@@ -969,3 +969,85 @@ fn column_shading_type_families_keep_consistent_hues() {
         }
     }
 }
+
+/// Every stage pill's word clears AA text contrast on its own fill in both
+/// modes, which is the promise `semantic::StagePalette` makes to the Protocol
+/// spine and graph; every slot is stored opaque and reuses no reserved
+/// `viz::STATUS` literal; no two stages store the same fill. That last check
+/// is identity, not perceptual distance: acquire and publish share a hue and
+/// their fills sit close (ADR 0006, 2026-12-20 update), which is why a stage is
+/// identified by its word.
+#[test]
+fn every_stage_word_clears_aa_on_its_own_pill() {
+    use meridian_design::viz::STATUS;
+
+    let reserved_status = [
+        ("STATUS.good", STATUS.good),
+        ("STATUS.warning", STATUS.warning),
+        ("STATUS.serious", STATUS.serious),
+        ("STATUS.critical", STATUS.critical),
+    ];
+    for (mode, s) in modes() {
+        let stages = s.stages.all();
+        for (name, ink) in stages {
+            let c = contrast(ink.foreground, ink.background);
+            assert!(
+                c >= TEXT,
+                "{mode}: stages.{name} word on its fill is {c:.2}:1, below {TEXT}"
+            );
+            for (slot, colour) in [
+                ("foreground", ink.foreground),
+                ("background", ink.background),
+                ("border", ink.border),
+            ] {
+                assert_eq!(
+                    colour.a, 1.0,
+                    "{mode}: stages.{name}.{slot} must be stored opaque"
+                );
+                for (status_name, status_colour) in reserved_status {
+                    assert_ne!(
+                        colour, status_colour,
+                        "{mode}: stages.{name}.{slot} must not reuse reserved {status_name}"
+                    );
+                }
+            }
+        }
+        for (i, (a_name, a)) in stages.iter().enumerate() {
+            for (b_name, b) in &stages[i + 1..] {
+                assert_ne!(
+                    a.background, b.background,
+                    "{mode}: stages.{a_name} and stages.{b_name} share a fill"
+                );
+            }
+        }
+    }
+}
+
+/// Each canonical stage keeps one OKLCH hue family across its word, fill and
+/// rule, so a slot taken from the wrong scale fails here rather than on
+/// screen. `custom` is warm grey, whose hue angle is not meaningful at its
+/// chroma, so it is left out.
+#[test]
+fn each_canonical_stage_keeps_one_hue_family() {
+    use meridian_design::validate::okh;
+
+    fn hue_diff(a: f64, b: f64) -> f64 {
+        let d = (a - b).abs() % 360.0;
+        d.min(360.0 - d)
+    }
+    const SAME_FAMILY_MAX_DEG: f64 = 30.0;
+
+    for (mode, s) in modes() {
+        for (name, ink) in s.stages.all().into_iter().take(5) {
+            let word = okh(ink.foreground);
+            for (slot, colour) in [("background", ink.background), ("border", ink.border)] {
+                let d = hue_diff(word, okh(colour));
+                assert!(
+                    d <= SAME_FAMILY_MAX_DEG,
+                    "{mode}: stages.{name}.{slot} hue drifts {d:.1}° from its word, \
+                     exceeding {SAME_FAMILY_MAX_DEG}°"
+                );
+            }
+        }
+    }
+}
