@@ -973,8 +973,10 @@ fn column_shading_type_families_keep_consistent_hues() {
 /// Every stage pill's word clears AA text contrast on its own fill in both
 /// modes, which is the promise `semantic::StagePalette` makes to the Protocol
 /// spine and graph; every slot is stored opaque and reuses no reserved
-/// `viz::STATUS` literal; the six fills are distinct, so two stages never
-/// share a pill.
+/// `viz::STATUS` literal; no two stages store the same fill. That last check
+/// is identity, not perceptual distance: acquire and publish share a hue and
+/// their fills sit close (ADR 0006, 2026-12-20 update), which is why a stage is
+/// identified by its word.
 #[test]
 fn every_stage_word_clears_aa_on_its_own_pill() {
     use meridian_design::viz::STATUS;
