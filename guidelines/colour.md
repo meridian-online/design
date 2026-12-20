@@ -7,7 +7,7 @@ Colour is assigned by the job it does, and the colour part is computable — so 
 - **Categorical (identity)** — the Harbour 8: blue, gold, teal, red, violet, orange, plum, green. **The order is a colourblind-safety mechanism** (derived by exhaustive search over CVD-simulated ΔE) — assign slots in fixed order, never re-sort, never cycle a 9th hue. A 9th series folds into "Other", facets, or gets direct labels.
 - **Sequential (magnitude)** — default stays **viridis** (scientific-colormap familiarity; Hugh's call). The Maritime-anchored `meridian` ramp is an opt-in named scheme. One hue, light→dark; never rainbow.
 - **Diverging (polarity)** — Maritime blue ↔ brick red with a warm-neutral midpoint, so "nothing" reads as nothing. Equal steps per arm; never a hue at the midpoint.
-- **Status (state)** — good/warning/serious/critical, fixed across modes, **reserved**: never reused as series colours, never colour-alone (always icon + label), and exact `viz::STATUS` literals are never reused in `semantic::ColumnShading`. Warning takes dark text (bright-scale rule).
+- **Status (state)** — good/warning/serious/critical, fixed across modes, **reserved**: never reused as series colours, never colour-alone (always icon + label), and exact `viz::STATUS` literals are never reused in `semantic::ColumnShading` or `semantic::StagePalette`. Warning takes dark text (bright-scale rule).
 
 ## Hard rules
 
@@ -15,7 +15,7 @@ Colour is assigned by the job it does, and the colour part is computable — so 
 - **Relief rule**: light-mode gold/teal/orange sit below 3:1 on the surface — legal only with visible direct labels or a table view.
 - **`null_ink`** (`#dcdad8` / `#32302f`): NULL renders as a warm grey below the series chroma floor — it can never impersonate data. Any new mark family with NULL semantics must use it.
 - **Colour follows the entity, never its rank.** Filtering that changes the series count must not repaint survivors.
-- **Text wears ink tokens, never series colour** (with one narrowed exception for data-grid cell values in `semantic::ColumnShading`, documented below).
+- **Text wears ink tokens, never series colour** (with two narrowed exceptions, documented below: data-grid cell values in `semantic::ColumnShading` and stage pill words in `semantic::StagePalette`).
 - **Knockout labels follow the mark's state.** A label knocked out of a solid chart mark takes `text.on_solid` (`--m-text-on-solid`). A label knocked out of a deemphasised (ghosted) mark takes `text.on_deemphasised` (`--m-text-on-deemphasised`, warm grey step 11 in each mode), because a mark blended at 20% opacity takes on the chart surface's luminance, making `on_solid` unreadable in light mode and overly loud in dark mode.
 
 ## A hue in chrome
@@ -30,9 +30,9 @@ Three limits bind it:
 
 - **It is not text ink.** The name, the glyphs and the figures on a tinted header wear `text.*` tokens, as they do on a bare one; `tests/chrome_gate.rs` holds the ink over each of the eight hues, in both modes, to the floors it holds it to over a bare surface.
 - **It is not spent on chrome that stands for no data.** A frame, a toolbar, a divider, a menu and a button take no categorical hue. A control's own accent is Maritime (`guidelines/identity.md`), and that job is not this one.
-- **The hard rules above still bind general chrome.** Outside data-grid `ColumnShading` tokens (below), slots go in their fixed order, the relief rule holds for a bar or a marker in gold, teal or orange (the name beside it is its direct label), and a status colour is not borrowed to mark a kind of data.
+- **The hard rules above still bind general chrome.** Outside data-grid `ColumnShading` and Protocol `StagePalette` tokens (below), slots go in their fixed order, the relief rule holds for a bar or a marker in gold, teal or orange (the name beside it is its direct label), and a status colour is not borrowed to mark a kind of data.
 
-**Outside data-grid `ColumnShading` tokens, which kind of data takes which hue is the consuming app's to name, not the design system's.** The system supplies the palette, the tint's strength and this rule. The app decides which of its kinds of data takes which slot and paints it where its own band is built; changing that assignment is the app's change and touches no token here.
+**Outside data-grid `ColumnShading` and Protocol `StagePalette` tokens, which kind of data takes which hue is the consuming app's to name, not the design system's.** The system supplies the palette, the tint's strength and this rule. The app decides which of its kinds of data takes which slot and paints it where its own band is built; changing that assignment is the app's change and touches no token here.
 
 ## Column shading in data grids
 
