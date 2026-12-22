@@ -37,6 +37,18 @@ const FIELD_RULE: f32 = 1.0;
 /// the text edit has the keys the rule is [`RING_WIDTH`] thick in the focus ink,
 /// drawn up into the fill so the row's height does not change with focus.
 pub fn query_line(ui: &mut egui::Ui, query: &mut String, placeholder: &str) -> QueryLineResponse {
+    query_line_taking_focus(ui, query, placeholder, false)
+}
+
+/// [`query_line`], and where `take_focus` is set the text edit takes the
+/// keyboard before it reads the frame's events, so text that arrives in this
+/// frame lands in it.
+pub(crate) fn query_line_taking_focus(
+    ui: &mut egui::Ui,
+    query: &mut String,
+    placeholder: &str,
+    take_focus: bool,
+) -> QueryLineResponse {
     let t = ui.tokens();
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
@@ -66,6 +78,11 @@ pub fn query_line(ui: &mut egui::Ui, query: &mut String, placeholder: &str) -> Q
     row_ui.add_space(t.space[4]);
     row_ui.label(RichText::new(PROMPT_GLYPH).color(to_color32(sem.text.muted)));
     row_ui.add_space(t.icon_label_gap);
+    if take_focus {
+        // The edit names no id of its own, so it takes this one.
+        let id = row_ui.next_auto_id();
+        ui.memory_mut(|m| m.request_focus(id));
+    }
     let response = row_ui.add(
         TextEdit::singleline(query)
             .hint_text(placeholder)
@@ -73,6 +90,12 @@ pub fn query_line(ui: &mut egui::Ui, query: &mut String, placeholder: &str) -> Q
             .vertical_align(Align::Center)
             .desired_width(f32::INFINITY),
     );
+    if take_focus {
+        // Asked for again, because drawing the edit can give the focus up: egui
+        // takes it from a disabled widget, which everything is in a modal's
+        // first, measuring pass, and from one the pointer was pressed outside.
+        response.request_focus();
+    }
 
     if ui.is_rect_visible(field) {
         let (width, ink) = if response.has_focus() {
