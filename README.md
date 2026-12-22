@@ -63,6 +63,10 @@ The **brand assets** live in `meridian-design/brand/` (ADR 0012), which is where
 
 The README is one of the brand surfaces ADR 0012 allows, and the hero above is that permission being used rather than a new one: it references the tracked file by path, the way every other consumer must. Its dark twin is served through `prefers-color-scheme`, it stops under `prefers-reduced-motion` and rests on the finished lockup, and `tests/motion.rs` fails if the path it points at stops resolving.
 
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says what you can send directly, what needs an issue first, and which checks to run.
+
 ## Licence
 
 MIT for the code — with two carve-outs, both stated in [LICENSE](LICENSE): `meridian-design/brand/` holds Meridian trademarks, all rights reserved, including the generated animations in `brand/motion/` that embed the mark; and `meridian-design/fonts/` holds Inter and JetBrains Mono under the SIL Open Font License 1.1. Neither is covered by the MIT grant. The motion generator in `motion/` is MIT; what it emits into `brand/` is not.

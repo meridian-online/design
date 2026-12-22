@@ -18,7 +18,7 @@ If you are about to hard-code a colour, a radius, a control height, a duration o
 | `motion/` | The offline, dependency-free Python generator for brand motion, plus preview and measurement pages. It emits **into `meridian-design/brand/motion/`** — ADR 0012's home — in both formats, reading the mark from `brand/` and every colour from `tokens.css` rather than copying either. `motion/output/` is untracked scratch for schemes that lost. |
 | `reference/` | Generated reference material, never hand-written. `tokens.md` today — every token, both themes, and every contrast ratio a gate defends. The published file *is* the pin; `reference/README.md` carries the regeneration ritual and what each gate holds. |
 | `scripts/` | Repo gates that are not Rust tests — the brand-motion pin, and `build-pages.py`, which assembles the published evidence site and refuses to publish a dangling reference. |
-| `README.md`, `ROADMAP.md`, `LICENSE` | The public face, the sequence of work, and the MIT grant. |
+| `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `LICENSE` | The public face, the guide for outside contributors, the sequence of work, and the MIT grant. |
 
 Toolchain is pinned by `rust-toolchain.toml` (1.95.0). CI: `.github/workflows/ci.yml`.
 
