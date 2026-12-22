@@ -102,6 +102,97 @@ fn typing_filters_the_list_through_the_delegate() {
     assert_eq!(harness.state().picker.query(), "ga");
 }
 
+/// Draws nothing until `picker` is filled, so a test chooses the frame of the
+/// first show: the harness draws a frame of its own before a test can send it
+/// an event.
+struct FirstShow {
+    picker: Option<Picker<JumpList>>,
+    in_modal: bool,
+    focused_after_first: Option<bool>,
+}
+
+fn first_show_harness(in_modal: bool) -> Harness<'static, FirstShow> {
+    let mut harness = Harness::new_ui_state(
+        |ui, s: &mut FirstShow| {
+            theme::apply(ui.ctx(), Mode::Light);
+            let Some(picker) = s.picker.as_mut() else {
+                return;
+            };
+            if s.in_modal {
+                ModalLayer::show(ui.ctx(), "first-show", &ModalChrome::new(), |ui| {
+                    picker.show(ui)
+                });
+            } else {
+                picker.show(ui);
+            }
+            s.focused_after_first
+                .get_or_insert(ui.memory(|m| m.focused().is_some()));
+        },
+        FirstShow {
+            picker: None,
+            in_modal,
+            focused_after_first: None,
+        },
+    );
+    harness.run();
+    harness.state_mut().picker = Some(Picker::new(JumpList::new(vec!["alpha", "beta", "gamma"])));
+    harness
+}
+
+#[test]
+fn text_in_the_frame_of_the_first_show_lands_in_the_query() {
+    // In a modal too: a modal's first pass only measures it, with its contents
+    // disabled, and that is the pass the frame's events arrive in.
+    for in_modal in [false, true] {
+        let mut harness = first_show_harness(in_modal);
+        harness.event(egui::Event::Text("g".to_owned()));
+        harness.step();
+        let query = |h: &Harness<'_, FirstShow>| {
+            let picker = h.state().picker.as_ref().expect("shown");
+            (picker.query().to_owned(), picker.delegate.matches.clone())
+        };
+        assert_eq!(
+            query(&harness),
+            ("g".to_owned(), vec![2]),
+            "in_modal: {in_modal}"
+        );
+        assert_eq!(harness.state().focused_after_first, Some(true));
+
+        // The line keeps the keys, and the next character goes after the first.
+        harness.event(egui::Event::Text("a".to_owned()));
+        harness.run();
+        assert_eq!(
+            query(&harness),
+            ("ga".to_owned(), vec![2]),
+            "in_modal: {in_modal}"
+        );
+    }
+}
+
+#[test]
+fn a_press_elsewhere_in_the_frame_of_the_first_show_leaves_the_query_focused() {
+    // A picker opened by a click is first drawn with that click still in the
+    // frame's input, and egui takes focus from a field the click is outside.
+    let mut harness = first_show_harness(false);
+    let pos = egui::pos2(5.0, 500.0);
+    // Straight into the input: `Harness::event` gives each event its own frame.
+    let events = &mut harness.input_mut().events;
+    events.push(egui::Event::PointerMoved(pos));
+    events.extend([true, false].map(|pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    }));
+    harness.step();
+    assert_eq!(harness.state().focused_after_first, Some(true));
+    harness.run();
+    harness.event(egui::Event::Text("ga".to_owned()));
+    harness.run();
+    let picker = harness.state().picker.as_ref().expect("shown");
+    assert_eq!(picker.query(), "ga");
+}
+
 #[test]
 fn arrows_move_the_selection_and_enter_confirms_it() {
     let mut harness = picker_harness();

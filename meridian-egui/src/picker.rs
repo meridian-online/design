@@ -37,7 +37,7 @@ use meridian_design::semantic;
 
 use crate::key_chip::{chip_width, key_chip_with, KeyInk, KeySize};
 use crate::list_row::{list_row, ListRow, RowHeight};
-use crate::query::query_line;
+use crate::query::query_line_taking_focus;
 use crate::theme::to_color32;
 use crate::MeridianUi;
 
@@ -330,6 +330,11 @@ impl<D: PickerDelegate> Picker<D> {
     /// never sees them; inside a [`crate::ModalLayer`] this means the picker
     /// reports the escape (as [`PickerEvent::Dismissed`]) rather than the
     /// modal — a host should treat either signal as "close".
+    ///
+    /// The query line has the keyboard from the first show, that frame's text
+    /// included. A host that opens a picker on a bare key and shows it in the
+    /// same frame therefore removes that keystroke's [`egui::Event::Text`] as
+    /// well as its key event, or the opener's own character starts the query.
     pub fn show(&mut self, ui: &mut egui::Ui) -> PickerResponse {
         let mut out = PickerResponse::default();
 
@@ -356,11 +361,8 @@ impl<D: PickerDelegate> Picker<D> {
         }
 
         let placeholder = self.delegate.placeholder();
-        let q = query_line(ui, &mut self.query, &placeholder);
-        if self.request_focus {
-            q.response.request_focus();
-            self.request_focus = false;
-        }
+        let take_focus = std::mem::take(&mut self.request_focus);
+        let q = query_line_taking_focus(ui, &mut self.query, &placeholder, take_focus);
         if q.changed {
             self.delegate.update_query(&self.query);
             self.selected = 0;
