@@ -33,7 +33,7 @@ We close fully automated submissions, and changes their author cannot explain.
 | `meridian-design/fonts/` | **SIL Open Font License 1.1.** Inter and JetBrains Mono, with their licences beside them. |
 | Everything else | **MIT**, including both crates' code and the animation generator in `motion/`. |
 
-Please do not send changes to the files in `brand/` or `fonts/`. If something in them is wrong, open an issue. A change to `motion/` that alters an animation also changes `brand/`, so open an issue for that first too.
+Please do not edit the files in `brand/` or `fonts/` by hand. If something in them is wrong, open an issue. The animations in `brand/motion/` are generated, so a change to `motion/` can alter them: open an issue for that first too. The one change to `brand/` we take in a pull request is animations regenerated as part of an agreed change.
 
 ## Set up
 
@@ -71,6 +71,14 @@ cargo run --example dump_css > tests/snapshots/tokens.css
 cargo run --example dump_md > ../reference/tokens.md
 cargo run --example dump_palette light > ../reference/palette.svg
 cargo run --example dump_palette dark > ../reference/palette_dark.svg
+```
+
+The brand animations take their ink and blues from the generated `tokens.css`. If `./scripts/check-motion.sh` fails after your change, regenerate them too, from the repository root, once `tokens.css` is up to date:
+
+```bash
+cd motion
+python3 build_form.py
+python3 build_lockup.py
 ```
 
 Colours are checked by calculation, in light and dark, each time the tests run:
