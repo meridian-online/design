@@ -382,6 +382,33 @@ fn a_pressed_tab_takes_the_frames_pressed_fill() {
 }
 
 #[test]
+fn a_tab_still_held_after_the_pointer_leaves_it_keeps_the_primary_ink() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let (_, mut h) = frame(
+            mode,
+            Spec::new(Some(TabPick::Stage(1))),
+            TabPick::Stage(2),
+            Interact::Pressed,
+        );
+        let below = rect_of(&h, TabPick::Stage(2)).center() + egui::vec2(0.0, 60.0);
+        h.event(egui::Event::PointerMoved(below));
+        h.run();
+        let rects = painted(&h, mode);
+        assert_eq!(
+            tab_fills(&rects, ink(sem.surfaces.frame_active)).len(),
+            1,
+            "{mode:?}: the tab let go of its pressed fill"
+        );
+        assert_eq!(
+            text_of(&h, "Model").colour,
+            ink(sem.text.primary),
+            "{mode:?}"
+        );
+    }
+}
+
+#[test]
 fn a_pressed_contextual_tab_shows_the_frames_pressed_fill_not_its_maritime_one() {
     for mode in MODES {
         let pressed = ink(semantic(mode.is_dark()).surfaces.frame_active);

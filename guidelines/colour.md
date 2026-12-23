@@ -24,7 +24,7 @@ In the apps a colour means one of three things: **a column's kind, a status, or 
 
 There are four kinds, and a column wears its kind's colours wherever it appears: the grid, a column list, a chart's shelf, a query, a filter, a website page about its type.
 
-| Kind | Mode | Text | Bars and header rule | Wash |
+| Kind | Mode | Name and values | Glyph, bars and header rule | Wash |
 |---|---|---|---|---|
 | Number | light | `#0a612e` | `#218a45` | `#f3f7f4` |
 | | dark | `#6fd087` | `#219047` | `#171b16` |
@@ -58,7 +58,7 @@ These say what is happening to a column or a value, so they count as status and 
 
 `semantic::ColumnShading` (`--m-column-shading-*`, ADR 0006) holds the kinds' colours and the grid's states. `ColumnShading::kind` hands back one kind's text, bar and wash. The token names `numeric`, `text` and `temporal` are older than the kinds and mean number, words, and date and time.
 
-- **A kind's bars and its header rule are one colour** (`*-accent`, and `*-bar-fill` which reads it). They clear 3:1 on a sheet and on the kind's wash.
+- **A kind's glyph, bars and header rule are one colour**, and the rule is 3px (`*-accent`, and `*-bar-fill` which reads it). They clear 3:1 on a sheet and on the kind's wash.
 - **A bar with a label drawn over it takes `--m-column-shading-categorical-bar-fill`,** which is paler, so primary and secondary text stay above 4.5:1. A bar with no text over it takes the kind's own.
 - **Washes are opaque and very quiet:** about 4% of the hue in light and 6% in dark, over the sheet. A wash tells a reader where a column runs. It is not enough to tell its kind, and the glyph, the name and the header rule do that.
 

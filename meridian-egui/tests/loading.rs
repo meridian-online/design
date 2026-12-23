@@ -123,38 +123,3 @@ fn a_screen_reader_hears_the_words_even_when_they_are_not_drawn() {
     let node = h.get_by_label(LABEL);
     assert_eq!(node.accesskit_node().role(), AccessRole::ProgressIndicator);
 }
-
-#[test]
-#[ignore = "renders through wgpu and writes PNGs to LOADING_PNG_DIR; run by hand"]
-fn render_the_cue_to_png() {
-    let dir = std::env::var_os("LOADING_PNG_DIR")
-        .map(std::path::PathBuf::from)
-        .expect("set LOADING_PNG_DIR to the directory the PNGs go in");
-    std::fs::create_dir_all(&dir).expect("create LOADING_PNG_DIR");
-    for mode in MODES {
-        // A tenth of the loop to a step, to lay beside `brand/motion/form.svg`
-        // paused at the same moments.
-        let mut h = Harness::builder()
-            .with_size(egui::vec2(240.0, 100.0))
-            .with_pixels_per_point(4.0)
-            .with_step_dt(0.72)
-            .with_max_steps(1)
-            .wgpu()
-            .build_ui_state(
-                move |ui, now: &mut f64| {
-                    theme::apply(ui.ctx(), mode);
-                    *now = ui.input(|i| i.time);
-                    loading(ui, Loading::new(LABEL).large());
-                    loading(ui, Loading::new(LABEL));
-                },
-                0.0,
-            );
-        for _ in 0..10 {
-            h.step();
-            let image = h.render().expect("render the cue through wgpu");
-            let at = h.state() % 7.2;
-            let path = dir.join(format!("loading-{mode:?}-{at:.2}.png"));
-            image.save(&path).expect("write the PNG");
-        }
-    }
-}

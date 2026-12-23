@@ -508,13 +508,13 @@ pub struct ColumnShading {
     pub temporal_wash: Rgba,
     /// Resting vertical column background wash for place columns.
     pub place_wash: Rgba,
-    /// Resting 2px header top accent rule for numeric columns.
+    /// Resting 3px header top accent rule for numeric columns.
     pub numeric_accent: Rgba,
-    /// Resting 2px header top accent rule for text/categorical columns.
+    /// Resting 3px header top accent rule for text/categorical columns.
     pub text_accent: Rgba,
-    /// Resting 2px header top accent rule for temporal columns.
+    /// Resting 3px header top accent rule for temporal columns.
     pub temporal_accent: Rgba,
-    /// Resting 2px header top accent rule for place columns.
+    /// Resting 3px header top accent rule for place columns.
     pub place_accent: Rgba,
     /// Active vertical column wash for a targeted source or filtered column,
     /// overriding the resting type wash.
@@ -573,7 +573,7 @@ impl ColumnKind {
 /// beside the column's name (`guidelines/colour.md`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct KindInks {
-    /// The column's glyph, name and cell values.
+    /// The column's name and cell values.
     pub text: Rgba,
     /// Its distribution bars and the rule over its header.
     pub bar: Rgba,

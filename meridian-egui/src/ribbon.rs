@@ -354,11 +354,11 @@ fn paint(
         }
 
         // The ink: a contextual tab keeps its Maritime one when pointed at,
-        // and takes the darker of the two on the pressed fill, where step 11
+        // and takes step 12 on the pressed fill, where step 11
         // falls under 4.5:1 in light.
         let ink = if cell.contextual {
             maritime(dark, if cell.selected || pressed { 12 } else { 11 })
-        } else if cell.selected || r.hovered() {
+        } else if cell.selected || r.hovered() || pressed {
             c(sem.text.primary)
         } else {
             c(sem.text.secondary)
