@@ -60,6 +60,60 @@ pub const fn chrome_tint(hue: Rgba, dark: bool) -> Rgba {
     })
 }
 
+/// The hue of each kind of column at bar strength: its distribution bars and the
+/// 3px rule over its header. Four kinds, one hue each (`guidelines/colour.md`,
+/// "Colour names a column's kind").
+///
+/// A set of its own rather than four Harbour slots: a column's kind is told
+/// apart from every other kind at once, side by side in one grid, so the four
+/// must validate all-pairs, and Harbour's first four slots mean series.
+/// `tests/palette_gate.rs` holds them to the categorical floors over every pair.
+/// Date and time is Harbour violet in light, read rather than restated.
+///
+/// Light number is the same green as [`STATUS`]'s good, approved as such: in a
+/// grid the bar is one of many under a glyph and a name, and a status always
+/// carries its own icon and word. Dark number is not.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KindHues {
+    /// Integers, floats, decimals.
+    pub number: Rgba,
+    /// Text, true or false, UUIDs, enums.
+    pub words: Rgba,
+    /// Dates, times, timestamps.
+    pub datetime: Rgba,
+    /// Latitudes, longitudes, addresses, country and airport codes.
+    pub place: Rgba,
+}
+
+impl KindHues {
+    /// The four with their names, in the order the guideline lists them.
+    pub const fn all(&self) -> [(&'static str, Rgba); 4] {
+        [
+            ("number", self.number),
+            ("words", self.words),
+            ("datetime", self.datetime),
+            ("place", self.place),
+        ]
+    }
+}
+
+pub const KIND_LIGHT: KindHues = KindHues {
+    number: Rgba::from_u8(0x21, 0x8a, 0x45, 0xff), // #218a45
+    words: Rgba::from_u8(0x3f, 0x93, 0xcb, 0xff),  // #3f93cb
+    datetime: CATEGORICAL_LIGHT[4],                // #6a55b8
+    place: Rgba::from_u8(0xee, 0x4e, 0x89, 0xff),  // #ee4e89
+};
+
+/// Designed in OKLCH at light's hue angles, inside the dark lightness band.
+/// Number and date sit lower than words and place so that a red-green
+/// colour-blind reader separates each pair by lightness as well as by hue.
+pub const KIND_DARK: KindHues = KindHues {
+    number: Rgba::from_u8(0x21, 0x90, 0x47, 0xff), // #219047  L.575 C.145 H150
+    words: Rgba::from_u8(0x4a, 0x9c, 0xd4, 0xff),  // #4a9cd4  L.665 C.115 H241
+    datetime: Rgba::from_u8(0x7c, 0x63, 0xd6, 0xff), // #7c63d6  L.580 C.170 H290
+    place: Rgba::from_u8(0xec, 0x56, 0x8b, 0xff),  // #ec568b  L.665 C.190 H2
+};
+
 /// Default highlight deemphasis opacity (Mosaic's `otherwise` default: 20% of
 /// the mark over the chart surface).
 ///

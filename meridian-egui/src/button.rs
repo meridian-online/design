@@ -39,7 +39,8 @@ pub enum Weight {
     /// The neutral role's fill, rule and ink.
     #[default]
     Default,
-    /// The accent's solid: the one action a surface wants taken.
+    /// The accent's solid: the next move. At most one on a screen, and none
+    /// where no next move is obvious (`guidelines/identity.md`).
     Primary,
     /// No fill and no rule at rest; the neutral hover and pressed fills under
     /// the pointer. For commands in a band or a ribbon.
@@ -59,6 +60,7 @@ pub struct Button<'a> {
     reason: Option<&'a str>,
     weight: Weight,
     dense: bool,
+    on_frame: bool,
     lead: Option<f32>,
 }
 
@@ -73,6 +75,7 @@ impl<'a> Button<'a> {
             reason: None,
             weight: Weight::Default,
             dense: false,
+            on_frame: false,
             lead: None,
         }
     }
@@ -111,6 +114,15 @@ impl<'a> Button<'a> {
     /// The dense rung: 20 tall, `SPACE_3` of padding, no keycap.
     pub fn dense(mut self) -> Self {
         self.dense = true;
+        self
+    }
+
+    /// The button stands straight on the window's frame, as in the title band. A
+    /// quiet button there takes the frame's hover and pressed fills, because the
+    /// ones made for a content sheet all but vanish on the frame. The other
+    /// weights carry their own fill and look the same on both.
+    pub fn on_frame(mut self) -> Self {
+        self.on_frame = true;
         self
     }
 
@@ -282,10 +294,15 @@ fn inks(ui: &egui::Ui, button: &Button<'_>, p: &ButtonPaint) -> Inks {
             key: KeyInk::Dimmed,
         },
         (Weight::Quiet, false) => {
+            let (hover, active) = if button.on_frame {
+                (sem.surfaces.frame_hover, sem.surfaces.frame_active)
+            } else {
+                (neutral.background.hover, neutral.background.active)
+            };
             let fill = if p.pressed {
-                c(neutral.background.active)
+                c(active)
             } else if p.hovered {
-                c(neutral.background.hover)
+                c(hover)
             } else {
                 Color32::TRANSPARENT
             };

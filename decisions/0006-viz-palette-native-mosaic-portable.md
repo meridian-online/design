@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-12-20
+date-modified: 2026-12-23
 ---
 # 0006. Meridian-native viz palette; Mosaic portability via renderer default + explicit ranges
 
@@ -81,3 +81,18 @@ A Protocol step may now carry an authored stage, from five canonical stages (acq
 - **Known weakness:** `MARITIME` and `BLUE` share a hue angle (about 241°), so acquire and publish pills differ in chroma and lightness only (word ΔE 4.5 light, 3.3 dark, against 6.6 or more for every other pair). The assignment is kept as specified; moving publish to another hue is a value change in `semantic.rs` that no consumer would need to follow.
 
 `tests/chrome_gate.rs` holds every stage word to 4.5:1 on its own fill in both modes, keeps every slot opaque, distinct from the status literals and with six distinct fills, and checks hue consistency within each canonical stage. `emit::tokens_css` and `emit::tokens_md` publish the tokens and the measured ratios, pinned by `tests/conformance.rs`.
+
+### Update (2026-12-23 - colour names a column's kind)
+
+The 2026-12-16 update gave each storage type a hue inside the data grid. The owner has since approved a wider rule for the apps: colour names a column's kind wherever the column appears, and there are four kinds, number, words, date and time, and place.
+
+- **The light values are approved as given;** `guidelines/colour.md` lists them. Words' bar darkens from `#5da9dc`, which had too little contrast on the sheet, to `#3f93cb`. Place is new.
+- **The dark values are chosen here.** Text keeps the dark scales' step 11 and place joins them at the same lightness. Bars keep light's hue angles inside the dark lightness band, with number and date lower than words and place so that red-green colour-blind readers separate them by lightness as well as hue.
+- **The bars are a palette of their own** (`viz::KIND_LIGHT`, `viz::KIND_DARK`), held over every pair to the categorical floors: worst pair 16.3 in light and 15.3 in dark for full colour vision, 11.6 and 10.7 under simulated colour blindness. Harbour's order means series, and its first four are not these four.
+- **Each kind's glyph, bars and header rule are now one colour at full strength,** and the rule is 3px, in place of the 2px the 2026-12-16 update gave it. The pale fills stay only as `categorical_bar_fill`, for a bar with a label drawn over it.
+- **Light's number bar is `STATUS.good`'s green.** The 2026-12-16 rule that no column slot reuses a status literal narrows by that one value, named in the gate.
+- **The kind's text colour reaches the column's name** as well as its cells. The 2026-12-16 limit to cell values no longer holds.
+- **The grid's states moved a step where they sat too close to a wash:** previewed to amber step 3, the missing-value pill to amber step 4 and a failing cell to red step 4. The gate measures each state against all four washes and against each other.
+- **Stage pills are on their way out.** Stages are to be shown by word and glyph with no hue. `StagePalette` stays until its consumer stops reading it.
+
+Which kind a column is remains the host's to decide. The chart palettes, their order and their gate are unchanged.

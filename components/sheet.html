@@ -143,12 +143,13 @@ figure.wide { width: 100%; align-items: stretch; }
 .rtabs { display: flex; align-items: stretch; height: var(--m-row-grid); padding: 0 var(--m-space-4); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
 .rtab { position: relative; display: flex; align-items: center; padding: 0 var(--m-space-5); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-bottom: none; }
 .rtab.is-hover, .rtab:hover { color: var(--m-text-primary); }
-.rtab.is-pressed { background: var(--m-neutral-bg-active); }
+.rtab.is-pressed { background: var(--m-surface-frame-active); color: var(--m-text-primary); }
 .rtab.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .rtab.sel { color: var(--m-text-primary); font-weight: 500; }
 .rsep { width: var(--m-hairline); background: var(--m-border-subtle); margin: var(--m-space-2) var(--m-space-4); }
 .rtab.ctx { background: var(--m-maritime-3); color: var(--m-maritime-11); }
 .rtab.ctx.sel { color: var(--m-maritime-12); }
+.rtab.ctx.is-pressed { background: var(--m-surface-frame-active); color: var(--m-maritime-12); }
 .rrow { display: flex; align-items: center; height: var(--m-band-height); padding: 0 var(--m-space-4); gap: var(--m-space-1); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); overflow: hidden; }
 .rgrp { display: flex; align-items: center; gap: var(--m-space-1); }
 .rgrp + .rgrp::before { content: ""; width: var(--m-hairline); height: var(--m-space-6); background: var(--m-border-subtle); margin: 0 var(--m-space-3); }
@@ -315,7 +316,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .rs { position: relative; display: inline-flex; align-items: center; gap: var(--m-space-3); height: var(--m-row-grid); padding: 0 var(--m-space-4); color: var(--m-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rs b { font-weight: 500; color: var(--m-text-primary); }
 .rs .q { color: var(--m-text-muted); }
-.rs.is-hover { background: var(--m-neutral-bg-hover); }
+.rs.is-hover { background: var(--m-surface-frame-hover); }
 .rs.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .rs .pb { width: 96px; /* candidate B's inline bar, not picked: no token */ height: var(--m-space-2); background: var(--m-progress-track); flex: none; }
 .rs .pb i { display: block; height: 100%; background: var(--m-progress-bar); }
@@ -338,6 +339,16 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .mcard { background: var(--m-surface-overlay); border: var(--m-hairline) solid var(--m-border-default); box-shadow: var(--m-shadow-modal); padding: var(--m-modal-padding); display: flex; flex-direction: column; gap: var(--m-section-gap); }
 .w360 { width: 360px; }
 .w520 { width: 520px; }
+
+/* ---------- 14. loading ---------- */
+.load { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-row-grid); color: var(--m-text-secondary); }
+.load.big { height: auto; }
+.load img { width: var(--m-icon-md); height: var(--m-icon-md); }
+.load.big img { width: calc(2 * var(--m-icon-xl)); height: calc(2 * var(--m-icon-xl)); }
+.load .d, .dark .load .l { display: none; }
+.dark .load .d { display: block; }
+.btn.quiet.on-frame.is-hover { background: var(--m-surface-frame-hover); }
+.btn.quiet.on-frame.is-active { background: var(--m-surface-frame-active); }
 
 /* ---------- corners ----------
    Every corner below reads a radius token from tokens.css: chips 2, controls 3,
@@ -544,6 +555,10 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
   <figure class="wide"><div class="rib a">
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab sel">Shape</span><span class="rtab">Model</span><span class="rtab is-focus">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
   </div><figcaption>collapsed: Shape is selected and not open; Publish has keyboard focus</figcaption></figure>
+  <div class="row"></div>
+  <figure class="wide"><div class="rib a">
+    <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab sel">Shape</span><span class="rtab is-pressed">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx is-pressed">Grid · ranking</span></div>
+  </div><figcaption>pressed: the frame's pressed fill on either kind; the contextual tab's label takes Maritime step 12, the stronger of its two inks, to be read on it</figcaption></figure>
 </div>
 <div class="spec"><div class="cap">B<span>the open tab carries a bar on its top edge</span></div>
   <figure class="wide"><div class="rib b">
@@ -822,6 +837,21 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 </div>
 <p class="pick"><b>Pick: A.</b> The step-2 wash separates a refusal or notice from the list rows around it inside a modal without lifting the border past 1px or adding a bar, while keeping primary and secondary text well over 4.5:1 on both planes in both modes. B stays quieter, though on a dark overlay the sunken ground reads closer to an inset field than a message.</p>
 <p class="ruling"><b>Ruling, 2 December 2026:</b> A stands.</p>
+
+<!-- ================================================================= -->
+<h2 id="loading">14 · Loading <small>the Meridian mark forming, in place of a spinner</small></h2>
+<p>Shown where work can pass 100 ms. The motion is the tracked brand animation (<code>brand/motion/form.svg</code> here, its Lottie twin in egui) and nothing redraws it. The words are required, because a mark that has settled for a reader who asked for less motion says the brand and not that anything is happening. In egui the pen never goes under a point, so the strokes hold at the small size.</p>
+<div class="spec"><div class="row">
+  <figure><span class="load"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg">Downloading the map</span><figcaption>beside its words</figcaption></figure>
+  <figure><span class="load big"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg">Reading earthquakes_2024.csv</span><figcaption>large, for a pane with nothing else in it</figcaption></figure>
+</div></div>
+
+<!-- ================================================================= -->
+<h2 id="on-frame">On the frame <small>what stands straight on the window's frame</small></h2>
+<p>The frame is darker than the content sheets, and the hover and pressed fills made for a sheet all but vanish on it (1.06:1 in light). A quiet button there takes <code>--m-surface-frame-hover</code> and <code>--m-surface-frame-active</code>; so do the ribbon's tabs when pressed and the run status when pointed at. The filled button is the same on both.</p>
+<div class="spec"><div class="band" style="gap: var(--m-space-5)">
+  <span class="btn quiet still on-frame">Share</span><span class="btn quiet still on-frame is-hover">Share, pointed at</span><span class="btn quiet still on-frame is-active">Share, pressed</span><span class="btn primary still">Run<span class="kc solid">⌘↩</span></span>
+</div></div>
 
 <!-- ================================================================= -->
 <h2>The three treatments together <small>with the line tabs that exist today</small></h2>

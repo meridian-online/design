@@ -125,6 +125,9 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 
 | Token | Light | Dark |
 |---|---|---|
+| `--m-surface-frame` | `#e6e4e1` | `#080706` |
+| `--m-surface-frame-hover` | `#dcdad8` | `#191817` |
+| `--m-surface-frame-active` | `#d4d2cf` | `#232221` |
 | `--m-surface-app` | `#fbfaf9` | `#0e0c0b` |
 | `--m-surface-raised` | `#fcfcfb` | `#161413` |
 | `--m-surface-sunken` | `#f4f3f2` | `#0d0c0c` |
@@ -254,7 +257,7 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-drop-target` | `#4b7a9b26` | `#4b7a9b26` |
 | `--m-drag-border` | `#7ca6c5` | `#4a799a` |
 | `--m-skeleton` | `#ebeae9` | `#232221` |
-| `--m-progress-track` | `#dcdad8` | `#32302f` |
+| `--m-progress-track` | `#cac6c3` | `#32302f` |
 | `--m-progress-bar` | `#3e6d8d` | `#466c87` |
 | `--m-slider-track` | `#dcdad8` | `#32302f` |
 | `--m-slider-thumb` | `#3e6d8d` | `#466c87` |
@@ -268,23 +271,28 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-column-shading-numeric-ink` | `#0a612e` | `#6fd087` |
 | `--m-column-shading-text-ink` | `#0a567c` | `#78c3f7` |
 | `--m-column-shading-temporal-ink` | `#56468c` | `#b5acd9` |
+| `--m-column-shading-place-ink` | `#a8234c` | `#fb99b0` |
 | `--m-column-shading-sentinel-ink` | `#7c5008` | `#ebb15b` |
-| `--m-column-shading-sentinel-fill` | `#ffe9ba` | `#3a2709` |
+| `--m-column-shading-sentinel-fill` | `#ffdd9a` | `#3a2709` |
 | `--m-column-shading-numeric-wash` | `#f3f7f4` | `#171b16` |
 | `--m-column-shading-text-wash` | `#f3f7f8` | `#161a1c` |
 | `--m-column-shading-temporal-wash` | `#f6f5f8` | `#1c191e` |
-| `--m-column-shading-numeric-accent` | `#58b36f` | `#136c33` |
-| `--m-column-shading-text-accent` | `#5da9dc` | `#146694` |
-| `--m-column-shading-temporal-accent` | `#6a55b8` | `#7b69c6` |
+| `--m-column-shading-numeric-accent` | `#218a45` | `#219047` |
+| `--m-column-shading-text-accent` | `#3f93cb` | `#4a9cd4` |
+| `--m-column-shading-temporal-accent` | `#6a55b8` | `#7c63d6` |
+| `--m-column-shading-place-wash` | `#fdf4f7` | `#23181a` |
+| `--m-column-shading-place-accent` | `#ee4e89` | `#ec568b` |
 | `--m-column-shading-source-wash` | `#ddeffc` | `#04293f` |
 | `--m-column-shading-source-bar` | `#1479b0` | `#78c3f7` |
-| `--m-column-shading-preview-wash` | `#fff3e3` | `#2b2011` |
+| `--m-column-shading-preview-wash` | `#ffe9ba` | `#2b2011` |
 | `--m-column-shading-preview-bar` | `#9e6300` | `#ebb15b` |
-| `--m-column-shading-invalid-wash` | `#f8e6e3` | `#410a09` |
-| `--m-column-shading-numeric-bar-fill` | `#bfe3c5` | `#0f4b23` |
+| `--m-column-shading-invalid-wash` | `#fed6d1` | `#590001` |
+| `--m-column-shading-numeric-bar-fill` | `#218a45` | `#219047` |
 | `--m-column-shading-numeric-bar-stroke` | `#057c38` | `#6fd087` |
 | `--m-column-shading-categorical-bar-fill` | `#cde7fb` | `#003755` |
-| `--m-column-shading-temporal-bar-fill` | `#d3cde8` | `#3a3353` |
+| `--m-column-shading-temporal-bar-fill` | `#6a55b8` | `#7c63d6` |
+| `--m-column-shading-text-bar-fill` | `#3f93cb` | `#4a9cd4` |
+| `--m-column-shading-place-bar-fill` | `#ee4e89` | `#ec568b` |
 | `--m-column-shading-other-hatch` | `#dcdad8` | `#32302f` |
 | `--m-stage-acquire-fg` | `#3b698a` | `#8fc1e4` |
 | `--m-stage-acquire-bg` | `#e3eef6` | `#172835` |
@@ -306,9 +314,9 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-stage-custom-border` | `#cac6c3` | `#4a4744` |
 | `--m-sidebar-bg` | `#f8f7f7` | `#0d0c0c` |
 | `--m-sidebar-border` | `#d4d2cf` | `#3c3a38` |
-| `--m-title-bar-bg` | `#fbfaf9` | `#0e0c0b` |
-| `--m-status-bar-bg` | `#fbfaf9` | `#0e0c0b` |
-| `--m-tiles-bg` | `#fbfaf9` | `#0e0c0b` |
+| `--m-title-bar-bg` | `#e6e4e1` | `#080706` |
+| `--m-status-bar-bg` | `#e6e4e1` | `#080706` |
+| `--m-tiles-bg` | `#e6e4e1` | `#080706` |
 | `--m-group-box-bg` | `#f4f3f2` | `#191817` |
 | `--m-group-box-title-fg` | `#605c58` | `#b7b2ae` |
 | `--m-description-label-bg` | `#f4f3f2` | `#191817` |
@@ -395,7 +403,7 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 
 ## Type and motion
 
-Two faces and three sizes (body, chart label, section label): this is a dense data system, not a marketing site, and the display face is deliberately absent from the app artefact. The motion budget is two numbers because `guidelines/speed.md` allows two — a spatial move and a state change — and nothing decorative.
+Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, and the display face is deliberately absent from the app artefact. The motion budget is two numbers because `guidelines/speed.md` allows two — a spatial move and a state change — and nothing decorative.
 
 | Token | Value |
 |---|---|
@@ -403,6 +411,10 @@ Two faces and three sizes (body, chart label, section label): this is a dense da
 | `--m-font-mono` | `"JetBrains Mono"` |
 | `--m-font-size-ui` | `12px` |
 | `--m-font-size-chart` | `11px` |
+| `--m-font-size-claim` | `24px` |
+| `--m-font-size-title` | `18px` |
+| `--m-font-size-card-title` | `13px` |
+| `--m-title-weight` | `600` |
 | `--m-label-size` | `11px` |
 | `--m-label-tracking` | `0.06em` |
 | `--m-label-transform` | `uppercase` |
@@ -504,17 +516,18 @@ Floor `3`, with three deliberate exceptions. Gold, teal and orange sit in a docu
 
 ### Column shading
 
-Storage-type cell inks and sentinel ink on their column washes and pill fills, floor `4.5` (`tests/chrome_gate.rs` holds every type ink, sentinel ink, primary text, and secondary text to `4.5` across all column washes, `--m-column-shading-sentinel-fill`, `--m-column-shading-categorical-bar-fill`, and grid row states).
+Each kind's cell ink and sentinel ink on their column washes and pill fills, floor `4.5` (`tests/chrome_gate.rs` holds every kind's ink, sentinel ink, primary text, and secondary text to `4.5` across all column washes, `--m-column-shading-sentinel-fill`, `--m-column-shading-categorical-bar-fill`, and grid row states).
 
 | Pair | Light | Dark |
 |---|---|---|
 | numeric ink on numeric wash | 7.03 | 9.17 |
 | text ink on text wash | 7.39 | 9.13 |
 | temporal ink on temporal wash | 7.30 | 8.17 |
+| place ink on place wash | 6.47 | 8.45 |
 | text ink on source wash | 6.77 | 7.85 |
-| text ink on preview wash | 7.28 | 8.31 |
-| text ink on invalid wash | 6.61 | 8.61 |
-| sentinel ink on sentinel fill | 5.86 | 7.44 |
+| text ink on preview wash | 6.69 | 8.31 |
+| text ink on invalid wash | 5.98 | 7.68 |
+| sentinel ink on sentinel fill | 5.34 | 7.44 |
 
 ### Stage pills
 

@@ -87,6 +87,112 @@ fn text_backgrounds(s: &Semantic) -> Vec<(&'static str, Rgba)> {
     v
 }
 
+/// The frame is the ground of the title band and the foot, so what is drawn
+/// there is held to the floors it is held to on a sheet: text, the focus ink,
+/// every step mark, and the filled button's own edge. `borders.control` is not
+/// here: it measures 2.91:1 on the light frame, and the frame holds buttons and
+/// words, not fields. A field in the title band brings its own sunken fill.
+#[test]
+fn what_is_drawn_on_the_frame_is_legible_there() {
+    for (mode, s) in modes() {
+        let frame = s.surfaces.frame;
+        let hover = s.surfaces.frame_hover;
+        for (name, ink, ground, floor) in [
+            ("text.primary", s.text.primary, frame, TEXT),
+            ("text.secondary", s.text.secondary, frame, TEXT),
+            ("text.link", s.text.link, frame, TEXT),
+            ("text.muted", s.text.muted, frame, NON_TEXT),
+            ("borders.focus", s.borders.focus, frame, NON_TEXT),
+            (
+                "the filled button",
+                s.role(Role::Accent).background.base,
+                frame,
+                NON_TEXT,
+            ),
+            ("text.primary, hovered", s.text.primary, hover, TEXT),
+            ("text.secondary, hovered", s.text.secondary, hover, TEXT),
+            ("text.muted, hovered", s.text.muted, hover, NON_TEXT),
+            ("borders.focus, hovered", s.borders.focus, hover, NON_TEXT),
+            (
+                "text.primary, pressed",
+                s.text.primary,
+                s.surfaces.frame_active,
+                TEXT,
+            ),
+            ("marks.not_run", s.marks.not_run, frame, NON_TEXT),
+            ("marks.running", s.marks.running, frame, NON_TEXT),
+            ("marks.ok", s.marks.ok, frame, NON_TEXT),
+            ("marks.failed", s.marks.failed, frame, NON_TEXT),
+            ("marks.stale", s.marks.stale, frame, NON_TEXT),
+        ] {
+            let c = contrast(ink, ground);
+            assert!(
+                c >= floor,
+                "{mode}: {name} on the frame is {c:.2}:1, below {floor}"
+            );
+        }
+    }
+}
+
+/// The run's progress bar sits on the frame, so what is still to do has to be
+/// seen there, under the pointer too, and the done part told from it.
+#[test]
+fn the_progress_track_is_seen_on_the_frame_and_the_bar_on_the_track() {
+    use meridian_design::validate::delta_e;
+    for (mode, s) in modes() {
+        let (track, bar) = (s.feedback.progress_track, s.feedback.progress_bar);
+        for (name, ground) in [
+            ("frame", s.surfaces.frame),
+            ("hovered frame", s.surfaces.frame_hover),
+        ] {
+            let d = delta_e(track, ground);
+            assert!(
+                d >= FRAME_SEPARATION,
+                "{mode}: the track is {d:.1} from the {name}"
+            );
+        }
+        let d = delta_e(bar, track);
+        assert!(d >= 15.0, "{mode}: the bar is {d:.1} from its track");
+    }
+}
+
+/// The step between frame and content replaces the rule between regions, so it
+/// has to be seen without one. It is held as OKLab distance and not as a
+/// contrast ratio: WCAG's ratio adds a constant for screen flare that flattens
+/// every difference near black, where dark's two tones sit.
+const FRAME_SEPARATION: f64 = 6.0;
+
+#[test]
+fn the_frame_is_darker_than_the_content_and_a_step_apart() {
+    use meridian_design::validate::{delta_e, okl};
+    for (mode, s) in modes() {
+        let (frame, content) = (s.surfaces.frame, s.surfaces.raised);
+        assert!(
+            okl(frame) < okl(content),
+            "{mode}: the frame outshines data"
+        );
+        let d = delta_e(frame, content);
+        assert!(
+            d >= FRAME_SEPARATION,
+            "{mode}: frame and content are {d:.1} apart, under {FRAME_SEPARATION}"
+        );
+        // The fills on it are findable, and in order.
+        let (hover, active) = (s.surfaces.frame_hover, s.surfaces.frame_active);
+        assert!(delta_e(hover, frame) > 2.5, "{mode}: hover is lost");
+        assert!(
+            delta_e(active, frame) > delta_e(hover, frame),
+            "{mode}: pressed must read further from the frame than hover"
+        );
+        for band in [
+            s.containers.title_bar_background,
+            s.containers.status_bar_background,
+            s.containers.tiles_background,
+        ] {
+            assert_eq!(band, frame, "{mode}: a band of the frame left its tone");
+        }
+    }
+}
+
 #[test]
 fn load_bearing_text_clears_aa_on_every_surface() {
     for (mode, s) in modes() {
@@ -769,14 +875,17 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             ("numeric_ink", cs.numeric_ink),
             ("text_ink", cs.text_ink),
             ("temporal_ink", cs.temporal_ink),
+            ("place_ink", cs.place_ink),
             ("sentinel_ink", cs.sentinel_ink),
             ("sentinel_fill", cs.sentinel_fill),
             ("numeric_wash", cs.numeric_wash),
             ("text_wash", cs.text_wash),
             ("temporal_wash", cs.temporal_wash),
+            ("place_wash", cs.place_wash),
             ("numeric_accent", cs.numeric_accent),
             ("text_accent", cs.text_accent),
             ("temporal_accent", cs.temporal_accent),
+            ("place_accent", cs.place_accent),
             ("source_wash", cs.source_wash),
             ("source_bar", cs.source_bar),
             ("preview_wash", cs.preview_wash),
@@ -786,6 +895,8 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             ("numeric_bar_stroke", cs.numeric_bar_stroke),
             ("categorical_bar_fill", cs.categorical_bar_fill),
             ("temporal_bar_fill", cs.temporal_bar_fill),
+            ("text_bar_fill", cs.text_bar_fill),
+            ("place_bar_fill", cs.place_bar_fill),
             ("other_hatch", cs.other_hatch),
         ];
         let reserved_status = [
@@ -799,6 +910,13 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
                 colour.a, 1.0,
                 "{mode}: column_shading.{slot} must be stored flattened (opaque)"
             );
+            // The one approved exception: light's number bar is the same green as
+            // the good status. A bar in a grid stands under its column's glyph
+            // and name, and a status always carries its own icon and word.
+            if mode == "light" && matches!(slot, "numeric_accent" | "numeric_bar_fill") {
+                assert_eq!(colour, STATUS.good, "{slot}: drop this exception");
+                continue;
+            }
             for (status_name, status_colour) in reserved_status {
                 assert_ne!(
                     colour, status_colour,
@@ -811,6 +929,7 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             ("numeric_wash", cs.numeric_wash),
             ("text_wash", cs.text_wash),
             ("temporal_wash", cs.temporal_wash),
+            ("place_wash", cs.place_wash),
             ("source_wash", cs.source_wash),
             ("preview_wash", cs.preview_wash),
             ("invalid_wash", cs.invalid_wash),
@@ -826,6 +945,7 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
             ("numeric_ink", cs.numeric_ink),
             ("text_ink", cs.text_ink),
             ("temporal_ink", cs.temporal_ink),
+            ("place_ink", cs.place_ink),
             ("sentinel_ink", cs.sentinel_ink),
             ("text.primary", s.text.primary),
             ("text.secondary", s.text.secondary),
@@ -883,15 +1003,115 @@ fn column_shading_clears_contrast_gates_in_both_modes() {
         assert_ne!(cs.numeric_wash, s.surfaces.raised);
         assert_ne!(cs.text_wash, s.surfaces.raised);
         assert_ne!(cs.temporal_wash, s.surfaces.raised);
-        assert_ne!(cs.source_wash, cs.text_wash);
-        assert_ne!(cs.preview_wash, cs.numeric_wash);
-        assert_ne!(cs.sentinel_fill, cs.preview_wash);
+        assert_ne!(cs.place_wash, s.surfaces.raised);
+        for w in [cs.numeric_wash, cs.text_wash, cs.temporal_wash] {
+            assert_ne!(cs.place_wash, w);
+        }
+    }
+}
+
+/// The grid's own states say what is happening to a column or a value, so each
+/// must be told from the four resting washes it replaces or sits on, and from a
+/// bare sheet, by a red-green colour-blind reader too. Around 2 is the least
+/// difference an eye finds between two flat fills side by side.
+const STATE_DISTANCE: f64 = 3.5;
+const STATE_DISTANCE_CVD: f64 = 2.5;
+
+#[test]
+fn every_grid_state_is_told_apart_from_the_four_washes() {
+    use meridian_design::semantic::ColumnKind;
+    use meridian_design::validate::{delta_e, delta_e_cvd};
+    for (mode, s) in modes() {
+        let cs = &s.column_shading;
+        let states = [
+            ("filtered", cs.source_wash),
+            ("previewed", cs.preview_wash),
+            ("missing value", cs.sentinel_fill),
+            ("failing cell", cs.invalid_wash),
+        ];
+        for (state, fill) in states {
+            let mut grounds = vec![("bare sheet".to_string(), s.surfaces.raised)];
+            for kind in ColumnKind::ALL {
+                grounds.push((format!("{kind:?} wash"), cs.kind(kind).wash));
+            }
+            for (ground, wash) in grounds {
+                let (d, cvd) = (delta_e(fill, wash), delta_e_cvd(fill, wash));
+                assert!(
+                    d >= STATE_DISTANCE && cvd >= STATE_DISTANCE_CVD,
+                    "{mode}: {state} is {d:.1} ({cvd:.1} colour-blind) from the {ground}"
+                );
+            }
+        }
+        // And from each other, for full colour vision. Two of them also differ
+        // in shape: a missing value is a pill round its token and a failing cell
+        // fills its cell.
+        for (i, (a_name, a)) in states.iter().enumerate() {
+            for (b_name, b) in &states[i + 1..] {
+                let d = delta_e(*a, *b);
+                assert!(
+                    d >= STATE_DISTANCE,
+                    "{mode}: {a_name} is {d:.1} from {b_name}"
+                );
+            }
+        }
+    }
+}
+
+/// A kind's bars and the rule over its header are one colour, found at 3:1 on a
+/// bare sheet and on the kind's own wash; and `kind` hands back the fields it
+/// says it does.
+#[test]
+fn a_kinds_bars_are_one_colour_and_are_seen() {
+    use meridian_design::semantic::ColumnKind;
+    for (mode, s) in modes() {
+        let cs = &s.column_shading;
+        for (kind, ink, fill, rule, wash) in [
+            (
+                ColumnKind::Number,
+                cs.numeric_ink,
+                cs.numeric_bar_fill,
+                cs.numeric_accent,
+                cs.numeric_wash,
+            ),
+            (
+                ColumnKind::Words,
+                cs.text_ink,
+                cs.text_bar_fill,
+                cs.text_accent,
+                cs.text_wash,
+            ),
+            (
+                ColumnKind::DateTime,
+                cs.temporal_ink,
+                cs.temporal_bar_fill,
+                cs.temporal_accent,
+                cs.temporal_wash,
+            ),
+            (
+                ColumnKind::Place,
+                cs.place_ink,
+                cs.place_bar_fill,
+                cs.place_accent,
+                cs.place_wash,
+            ),
+        ] {
+            let k = cs.kind(kind);
+            assert_eq!((k.text, k.bar, k.wash), (ink, rule, wash), "{kind:?}");
+            assert_eq!(fill, rule, "{mode}: {kind:?} bars left the header's rule");
+            for (name, ground) in [("sheet", s.surfaces.raised), ("wash", wash)] {
+                let c = contrast(fill, ground);
+                assert!(
+                    c >= NON_TEXT,
+                    "{mode}: {kind:?} bars on its {name} are {c:.2}:1, below {NON_TEXT}"
+                );
+            }
+        }
     }
 }
 
 /// Each storage type in `ColumnShading` must keep one consistent OKLCH hue
 /// family across its cell ink, resting wash, header accent, and distribution
-/// bar tokens, and the three type families must remain clearly separated from
+/// bar tokens, and the four type families must remain clearly separated from
 /// each other so an accidental hue swap fails CI.
 #[test]
 fn column_shading_type_families_keep_consistent_hues() {
@@ -909,7 +1129,7 @@ fn column_shading_type_families_keep_consistent_hues() {
 
     for (mode, s) in modes() {
         let cs = &s.column_shading;
-        let families: [(&str, Rgba, &[Slot<'_>]); 3] = [
+        let families: [(&str, Rgba, &[Slot<'_>]); 4] = [
             (
                 "numeric",
                 cs.numeric_ink,
@@ -926,6 +1146,7 @@ fn column_shading_type_families_keep_consistent_hues() {
                 &[
                     ("text_wash", cs.text_wash),
                     ("text_accent", cs.text_accent),
+                    ("text_bar_fill", cs.text_bar_fill),
                     ("categorical_bar_fill", cs.categorical_bar_fill),
                 ],
             ),
@@ -936,6 +1157,15 @@ fn column_shading_type_families_keep_consistent_hues() {
                     ("temporal_wash", cs.temporal_wash),
                     ("temporal_accent", cs.temporal_accent),
                     ("temporal_bar_fill", cs.temporal_bar_fill),
+                ],
+            ),
+            (
+                "place",
+                cs.place_ink,
+                &[
+                    ("place_wash", cs.place_wash),
+                    ("place_accent", cs.place_accent),
+                    ("place_bar_fill", cs.place_bar_fill),
                 ],
             ),
         ];
@@ -957,6 +1187,9 @@ fn column_shading_type_families_keep_consistent_hues() {
             ("numeric", cs.numeric_ink, "text", cs.text_ink),
             ("text", cs.text_ink, "temporal", cs.temporal_ink),
             ("numeric", cs.numeric_ink, "temporal", cs.temporal_ink),
+            ("numeric", cs.numeric_ink, "place", cs.place_ink),
+            ("text", cs.text_ink, "place", cs.place_ink),
+            ("temporal", cs.temporal_ink, "place", cs.place_ink),
         ] {
             let d = hue_diff(okh(a_ink), okh(b_ink));
             assert!(

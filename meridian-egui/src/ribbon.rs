@@ -47,8 +47,8 @@ use meridian_design::control::TAB_BAR_WIDTH;
 use meridian_design::focus;
 use meridian_design::radius;
 use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
+use meridian_design::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
-use meridian_design::{semantic, Role};
 
 use crate::button::{
     button_size, content_end, mark_unavailable, paint_button, Button, ButtonPaint, Weight,
@@ -302,7 +302,6 @@ fn paint(
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
     let c = to_color32;
-    let neutral = sem.role(Role::Neutral);
     let painter = ui.painter_at(strip);
     let corner = t.radius_control.round() as u8;
 
@@ -349,15 +348,17 @@ fn paint(
                 );
             }
         } else if pressed {
-            painter.rect_filled(rect, top_corners(corner), c(neutral.background.active));
+            painter.rect_filled(rect, top_corners(corner), c(sem.surfaces.frame_active));
         } else if cell.contextual {
             painter.rect_filled(rect, top_corners(corner), maritime(dark, 3));
         }
 
-        // The ink: a contextual tab keeps its Maritime one when pointed at.
+        // The ink: a contextual tab keeps its Maritime one when pointed at,
+        // and takes step 12 on the pressed fill, where step 11
+        // falls under 4.5:1 in light.
         let ink = if cell.contextual {
-            maritime(dark, if cell.selected { 12 } else { 11 })
-        } else if cell.selected || r.hovered() {
+            maritime(dark, if cell.selected || pressed { 12 } else { 11 })
+        } else if cell.selected || r.hovered() || pressed {
             c(sem.text.primary)
         } else {
             c(sem.text.secondary)

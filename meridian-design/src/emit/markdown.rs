@@ -464,8 +464,8 @@ fn measured(sheet: &mut Sheet) {
     sheet.line("### Column shading");
     sheet.line("");
     sheet.line(&format!(
-        "Storage-type cell inks and sentinel ink on their column washes and pill fills, \
-         floor `{TEXT_MIN}` (`tests/chrome_gate.rs` holds every type ink, sentinel ink, \
+        "Each kind's cell ink and sentinel ink on their column washes and pill fills, \
+         floor `{TEXT_MIN}` (`tests/chrome_gate.rs` holds every kind's ink, sentinel ink, \
          primary text, and secondary text to `{TEXT_MIN}` across all column washes, \
          `--m-column-shading-sentinel-fill`, `--m-column-shading-categorical-bar-fill`, \
          and grid row states)."
@@ -490,6 +490,11 @@ fn measured(sheet: &mut Sheet) {
             "temporal ink on temporal wash",
             (light_cs.temporal_ink, light_cs.temporal_wash),
             (dark_cs.temporal_ink, dark_cs.temporal_wash),
+        ),
+        (
+            "place ink on place wash",
+            (light_cs.place_ink, light_cs.place_wash),
+            (dark_cs.place_ink, dark_cs.place_wash),
         ),
         (
             "text ink on source wash",
@@ -851,13 +856,13 @@ pub fn tokens_md() -> String {
     sheet.line("## Type and motion");
     sheet.line("");
     sheet.line(
-        "Two faces and three sizes (body, chart label, section label): this is a dense data system, not a marketing site, \
+        "Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, \
          and the display face is deliberately absent from the app artefact. The motion \
          budget is two numbers because `guidelines/speed.md` allows two — a spatial \
          move and a state change — and nothing decorative.",
     );
     sheet.line("");
-    let rows = sheet.prefix(&["--m-font-", "--m-label-", "--m-motion-"]);
+    let rows = sheet.prefix(&["--m-font-", "--m-title-weight", "--m-label-", "--m-motion-"]);
     sheet.table(&rows);
 
     // Anything nobody filed. Empty in a healthy tree, and gated that way.

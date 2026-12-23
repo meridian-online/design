@@ -51,6 +51,7 @@ pub mod callout;
 pub mod distribution;
 pub mod key_chip;
 pub mod list_row;
+pub mod loading;
 pub mod menu;
 pub mod notify;
 pub mod overlay;
@@ -71,6 +72,7 @@ pub use callout::{Callout, CalloutTone};
 pub use distribution::{distribution_bar, Bars, DistributionBar, DistributionResponse};
 pub use key_chip::{key_chip, key_chip_with, tooltip_for_action, KeyInk, KeySize};
 pub use list_row::{list_row, ListRow, ListRowResponse, RowHeight, RowState};
+pub use loading::{loading, Loading};
 pub use menu::{menu_item, menu_separator, MenuItem, MenuItemResponse};
 pub use notify::{
     Notification, NotificationAction, NotificationActionClick, NotificationId, NotificationLayer,

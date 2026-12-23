@@ -11,11 +11,12 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, CornerRadius, FontFamily, Rect, Vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{KEYCAP_HEIGHT, TAB_BAR_WIDTH};
+use meridian_design::control::{HAIRLINE, KEYCAP_HEIGHT, TAB_BAR_WIDTH};
 use meridian_design::radius::{CHIP, CONTROL};
 use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
-use meridian_design::semantic::{semantic, Role};
+use meridian_design::semantic::semantic;
 use meridian_design::spacing::{ROW_GRID, SPACE_2, SPACE_4, SPACE_5};
+use meridian_design::validate::contrast;
 use meridian_egui::{
     key_tip, ribbon_tabs, theme, Mode, RibbonTab, RibbonTabs, RibbonTabsResponse, TabPick,
 };
@@ -350,10 +351,18 @@ fn a_hovered_tab_takes_the_primary_ink_and_no_fill() {
     }
 }
 
+/// The rects filled with `fill` that are not rules: in light the frame's pressed
+/// fill is the grey the rules are drawn in.
+fn tab_fills(rects: &[Painted], fill: Color32) -> Vec<Painted> {
+    let mut fills = filled(rects, fill);
+    fills.retain(|p| p.rect.width() > HAIRLINE && p.rect.height() > HAIRLINE);
+    fills
+}
+
 #[test]
-fn a_pressed_tab_takes_the_neutral_active_wash() {
+fn a_pressed_tab_takes_the_frames_pressed_fill() {
     for mode in MODES {
-        let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
+        let pressed = ink(semantic(mode.is_dark()).surfaces.frame_active);
         let (rects, h) = frame(
             mode,
             Spec::new(Some(TabPick::Stage(1))),
@@ -361,7 +370,7 @@ fn a_pressed_tab_takes_the_neutral_active_wash() {
             Interact::Pressed,
         );
         let r = rect_of(&h, TabPick::Stage(2));
-        let w = filled(&rects, ink(n.background.active));
+        let w = tab_fills(&rects, pressed);
         assert_eq!(w.len(), 1, "{mode:?}: {rects:?}");
         assert!(
             near_rect(w[0].rect, r),
@@ -373,9 +382,43 @@ fn a_pressed_tab_takes_the_neutral_active_wash() {
 }
 
 #[test]
-fn a_pressed_contextual_tab_shows_the_neutral_active_wash_not_its_maritime_one() {
+fn a_tab_still_held_after_the_pointer_leaves_it_keeps_the_primary_ink() {
     for mode in MODES {
-        let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
+        let sem = semantic(mode.is_dark());
+        let mut h = drawn(mode, Spec::new(Some(TabPick::Stage(1))));
+        // egui lets a press go once it has moved 6 from where it began, and
+        // counts a pointer within 5 of a target as over it. So: pressed on the
+        // foot, held between the two.
+        let foot = rect_of(&h, TabPick::Stage(2)).center_bottom() - egui::vec2(0.0, 0.25);
+        h.event(egui::Event::PointerMoved(foot));
+        h.run();
+        h.event(egui::Event::PointerButton {
+            pos: foot,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+        h.event(egui::Event::PointerMoved(foot + egui::vec2(0.0, 5.75)));
+        h.run();
+        let rects = painted(&h, mode);
+        assert_eq!(
+            tab_fills(&rects, ink(sem.surfaces.frame_active)).len(),
+            1,
+            "{mode:?}: the tab let go of its pressed fill"
+        );
+        assert_eq!(
+            text_of(&h, "Model").colour,
+            ink(sem.text.primary),
+            "{mode:?}"
+        );
+    }
+}
+
+#[test]
+fn a_pressed_contextual_tab_shows_the_frames_pressed_fill_not_its_maritime_one() {
+    for mode in MODES {
+        let pressed = ink(semantic(mode.is_dark()).surfaces.frame_active);
         let (rects, h) = frame(
             mode,
             Spec::new(Some(TabPick::Stage(1))),
@@ -383,10 +426,19 @@ fn a_pressed_contextual_tab_shows_the_neutral_active_wash_not_its_maritime_one()
             Interact::Pressed,
         );
         let r = rect_of(&h, TabPick::Contextual);
-        let w = filled(&rects, ink(n.background.active));
+        let w = tab_fills(&rects, pressed);
         assert_eq!(w.len(), 1, "{mode:?}: {rects:?}");
         assert!(near_rect(w[0].rect, r));
         assert!(filled(&rects, maritime(mode, 3)).is_empty(), "{mode:?}");
+        // Step 12, not the resting 11: its words have to be read on this fill.
+        assert_eq!(text_of(&h, CTX).colour, maritime(mode, 12), "{mode:?}");
+        let scale = if mode.is_dark() {
+            &MARITIME_DARK
+        } else {
+            &MARITIME_LIGHT
+        };
+        let fill = semantic(mode.is_dark()).surfaces.frame_active;
+        assert!(contrast(scale[11], fill) >= 4.5, "{mode:?}");
     }
 }
 

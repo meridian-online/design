@@ -66,6 +66,34 @@ fn first_four_validate_all_pairs_in_both_modes() {
     }
 }
 
+/// The four column kinds stand side by side in one grid, so they validate
+/// all-pairs, to the floors the categorical set is held to.
+#[test]
+fn the_column_kinds_validate_all_pairs_in_both_modes() {
+    for (mode, kinds, band, surface) in [
+        ("light", KIND_LIGHT, LIGHT_BAND, INK_LIGHT.surface),
+        ("dark", KIND_DARK, DARK_BAND, INK_DARK.surface),
+    ] {
+        let hues = kinds.all().map(|(name, c)| {
+            let l = okl(c);
+            assert!(
+                l >= band.0 && l <= band.1,
+                "{mode} {name}: L{l:.3} is outside the band"
+            );
+            assert!(okc(c) >= CHROMA_FLOOR, "{mode} {name}: below chroma floor");
+            let ct = contrast(c, surface);
+            assert!(ct >= NON_TEXT_MIN, "{mode} {name}: {ct:.2}:1 on the sheet");
+            c
+        });
+        let (cvd, normal) = (
+            min_all_pairs(&hues, delta_e_cvd),
+            min_all_pairs(&hues, delta_e),
+        );
+        assert!(cvd >= CVD_TARGET, "{mode}: {cvd:.1} colour-blind");
+        assert!(normal >= NORMAL_FLOOR, "{mode}: {normal:.1}");
+    }
+}
+
 #[test]
 fn sequential_meridian_is_a_single_hue_monotone_ramp() {
     let ramp = SEQUENTIAL_MERIDIAN;

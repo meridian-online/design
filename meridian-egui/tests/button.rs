@@ -23,6 +23,7 @@ const KEY: &str = "\u{2318}\u{21a9}";
 struct Spec {
     weight: Weight,
     dense: bool,
+    on_frame: bool,
     unavailable: bool,
     key: Option<&'static str>,
     icon: bool,
@@ -36,6 +37,7 @@ impl Spec {
         Self {
             weight,
             dense: false,
+            on_frame: false,
             unavailable: false,
             key: None,
             icon: false,
@@ -68,6 +70,9 @@ fn build(spec: Spec) -> Button<'static> {
     b = b.weight(spec.weight);
     if spec.dense {
         b = b.dense();
+    }
+    if spec.on_frame {
+        b = b.on_frame();
     }
     if spec.unavailable {
         b = b.unavailable("Nothing to run");
@@ -323,6 +328,32 @@ fn a_quiet_button_is_bare_until_pointed_at() {
             has_ring(&rects, b, ink(sem.borders.focus), 0.0),
             "{mode:?}: no ring"
         );
+    }
+}
+
+#[test]
+fn a_quiet_button_on_the_frame_takes_the_frames_fills_and_no_other_weight_does() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut spec = Spec::new(Weight::Quiet);
+        spec.on_frame = true;
+        assert_box(mode, spec, Interact::Rest, Color32::TRANSPARENT, None);
+        for (how, fill) in [
+            (Interact::Hover, sem.surfaces.frame_hover),
+            (Interact::Pressed, sem.surfaces.frame_active),
+        ] {
+            assert_box(mode, spec, how, ink(fill), None);
+        }
+        for weight in [Weight::Default, Weight::Primary] {
+            let mut on = Spec::new(weight);
+            on.on_frame = true;
+            for how in [Interact::Rest, Interact::Hover, Interact::Pressed] {
+                let (a, _) = interacted(mode, on, how);
+                let (b, _) = interacted(mode, Spec::new(weight), how);
+                let fills = |r: &[Painted]| r.iter().map(|p| p.fill).collect::<Vec<_>>();
+                assert_eq!(fills(&a), fills(&b), "{mode:?} {how:?}");
+            }
+        }
     }
 }
 

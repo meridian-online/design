@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-20
-date-modified: 2026-11-23
+date-modified: 2026-12-23
 ---
 # 0011. Desktop component code lives here; the licence firewall holds
 
@@ -94,3 +94,7 @@ The inventory has three kinds of row, so that the test covers the crate's whole 
 - **helper**: a public function or type that draws no component of its own, such as `focus_ring`, `slider_colours`, `align_scope`, `tooltip_for_action`, `optically_centred_galley_top` and `overlay_frame`.
 
 ADR 0002's update mentions "a capped set of ~15 primitives"; it is left as written, and this update governs.
+
+### Update (2026-12-23 - a loading cue, and a JSON reader with it)
+
+`loading` joins by the requirement door: the consumer waits behind the host's own spinner in three places, and `guidelines/speed.md` says the cue is the Meridian mark forming. It is the first component that reads a file. It evaluates the tracked Lottie at run time, so the animation has one home and a change to it reaches the desktop without an edit here, and that takes `serde_json`. "Depending on `meridian-design` and `egui` and nothing else" narrows accordingly: `meridian-egui` may carry a small, permissively licensed reader where the other choice is a second copy of a tracked asset. The token crate stays dependency-free.
