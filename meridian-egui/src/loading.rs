@@ -145,8 +145,10 @@ pub fn loading(ui: &mut egui::Ui, cue: Loading<'_>) -> egui::Response {
 //
 // The tracked file uses a small part of Lottie, and this reads that part:
 // stroked paths drawn by a trim pair, filled paths uncovered by a rectangle
-// that slides across them, and a disc that clips both. Anything else in the
-// file is an error, raised by the test below before it can reach a screen.
+// that slides across them, and a disc that clips the strokes (the filled paths
+// are the mark's own, and lie inside it). Anything else in the file is an error,
+// a property this ignores included when it is not at rest, and the test below
+// raises it before it can reach a screen.
 
 /// A property over time, as `(frame, value, ease out, ease in)`.
 type Key = (f64, f64, [f64; 2], [f64; 2]);
@@ -283,6 +285,44 @@ fn ramp(v: &Value) -> Read<Ramp> {
         .map(Ramp)
 }
 
+/// Refuse a property this does not draw, unless it is fixed at `rest`.
+fn at_rest(name: &str, v: &Value, rest: &[f64]) -> Read<()> {
+    let k = &v["k"];
+    let is = |v: &Value, r: f64| v.as_f64() == Some(r);
+    let still = v["a"] != 1
+        && match k.as_array() {
+            Some(k) => rest.iter().zip(k).all(|(r, v)| is(v, *r)) && k.len() >= rest.len(),
+            None => rest.len() == 1 && is(k, rest[0]),
+        };
+    if v.is_null() || still {
+        Ok(())
+    } else {
+        Err(format!("{name} is {v}, which this does not draw"))
+    }
+}
+
+/// Refuse a transform that moves, turns, scales or fades what it holds. One that
+/// `slides` may move: its position is read where it is used.
+fn transform_at_rest(t: &Value, slides: bool) -> Read<()> {
+    at_rest("opacity", &t["o"], &[100.0])?;
+    at_rest("rotation", &t["r"], &[0.0])?;
+    at_rest("scale", &t["s"], &[100.0, 100.0])?;
+    at_rest("skew", &t["sk"], &[0.0])?;
+    if slides || t["p"] == t["a"] {
+        return Ok(());
+    }
+    at_rest("position", &t["p"], &[0.0, 0.0])?;
+    at_rest("anchor", &t["a"], &[0.0, 0.0])
+}
+
+/// The items of a layer's one shape group.
+fn only_group(layer: &Value) -> Read<&Vec<Value>> {
+    match list(&layer["shapes"])?.as_slice() {
+        [group] => list(&group["it"]),
+        groups => Err(format!("a layer of {} groups, not one", groups.len())),
+    }
+}
+
 /// A cubic path, flattened finely enough for the large rung on a dense screen.
 fn flatten(shape: &Value) -> Read<Vec<[f64; 2]>> {
     const STEPS: usize = 24;
@@ -339,6 +379,10 @@ impl Form {
                 continue; // a matte, read with the layer it cuts
             }
             let matte = (layer["tt"] == 1).then(|| &layers[n - 1]);
+            transform_at_rest(&layer["ks"], false)?;
+            if num(&layer["st"])? != 0.0 {
+                return Err("a layer that starts at another time".into());
+            }
             if layer["ty"] == 0 {
                 let id = &layer["refId"];
                 let asset = list(&doc["assets"])?
@@ -362,13 +406,25 @@ impl Form {
         let mut paths = Vec::new();
         let mut trim = None;
         let mut painted = None;
-        for item in list(&layer["shapes"][0]["it"])? {
+        for item in only_group(layer)? {
             match item["ty"].as_str().unwrap_or_default() {
                 "sh" => paths.push(flatten(item)?),
-                "tm" => trim = Some((ramp(&item["s"])?, ramp(&item["e"])?)),
-                "st" => painted = Some((ink(item)?, Some(num(&item["w"]["k"])?))),
-                "fl" => painted = Some((ink(item)?, None)),
-                "tr" => {}
+                "tm" => {
+                    at_rest("trim offset", &item["o"], &[0.0])?;
+                    trim = Some((ramp(&item["s"])?, ramp(&item["e"])?));
+                }
+                "st" => {
+                    at_rest("stroke opacity", &item["o"], &[100.0])?;
+                    painted = Some((ink(item)?, Some(num(&item["w"]["k"])?)));
+                }
+                "fl" => {
+                    at_rest("fill opacity", &item["o"], &[100.0])?;
+                    if item["r"] != 1 {
+                        return Err("a fill that is not by the non-zero rule".into());
+                    }
+                    painted = Some((ink(item)?, None));
+                }
+                "tr" => transform_at_rest(item, false)?,
                 other => return Err(format!("a shape this does not draw: {other}")),
             }
         }
@@ -391,7 +447,8 @@ impl Form {
                 }
             }
             (None, None, Some(matte)) => {
-                let rect = &matte["shapes"][0]["it"][0];
+                transform_at_rest(&matte["ks"], true)?;
+                let rect = &only_group(matte)?[0];
                 if rect["ty"] != "rc" {
                     return Err("a fill uncovered by something other than a rectangle".into());
                 }
@@ -644,9 +701,38 @@ mod tests {
 
     #[test]
     fn a_file_using_something_this_does_not_draw_is_refused() {
-        let odd = MOTION_FORM_LOTTIE.replacen("\"tm\"", "\"rp\"", 1);
-        assert_ne!(odd, MOTION_FORM_LOTTIE);
-        assert!(Form::read(&odd).is_err());
+        let doc: Value = serde_json::from_str(MOTION_FORM_LOTTIE).unwrap();
+        // The first stroke drawn: its layer, and the items of its one group.
+        let orbit = doc["layers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|l| l["shapes"][0]["it"][1]["ty"] == "tm")
+            .expect("a trimmed stroke at the top of the file");
+        let refused = |what: &str, change: &dyn Fn(&mut Value)| {
+            let mut odd = doc.clone();
+            change(&mut odd["layers"][orbit]);
+            assert_ne!(odd, doc, "{what}: nothing changed");
+            assert!(Form::read(&odd.to_string()).is_err(), "{what} was let by");
+        };
+        assert!(Form::read(&doc.to_string()).is_ok());
+        refused("an unknown shape", &|l| {
+            l["shapes"][0]["it"][1]["ty"] = "rp".into();
+        });
+        refused("a faded layer", &|l| l["ks"]["o"]["k"] = 50.into());
+        refused("a turned layer", &|l| l["ks"]["r"]["k"] = 10.into());
+        refused("a moved layer", &|l| l["ks"]["p"]["k"][0] = 5.into());
+        refused("a layer that starts late", &|l| l["st"] = 5.into());
+        refused("a trim offset", &|l| {
+            l["shapes"][0]["it"][1]["o"]["k"] = 90.into();
+        });
+        refused("a faded stroke", &|l| {
+            l["shapes"][0]["it"][2]["o"]["k"] = 50.into();
+        });
+        refused("a second group", &|l| {
+            let group = l["shapes"][0].clone();
+            l["shapes"].as_array_mut().unwrap().push(group);
+        });
     }
 
     /// The area of `ink` in a frame's meshes, in square points.

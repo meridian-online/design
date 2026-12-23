@@ -1533,7 +1533,6 @@ fn run_statuses(ui: &mut egui::Ui) {
     });
 }
 
-/// 13 · Callout.
 /// 14 · Loading: the mark forming, at both rungs, and the still it settles to.
 fn loadings(ui: &mut egui::Ui) {
     heading(
@@ -1566,6 +1565,7 @@ fn on_frame(ui: &mut egui::Ui) {
     });
 }
 
+/// 13 · Callout.
 fn callouts(ui: &mut egui::Ui) {
     heading(
         ui,

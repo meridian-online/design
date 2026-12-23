@@ -16,6 +16,7 @@ use meridian_design::radius::{CHIP, CONTROL};
 use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
 use meridian_design::semantic::semantic;
 use meridian_design::spacing::{ROW_GRID, SPACE_2, SPACE_4, SPACE_5};
+use meridian_design::validate::contrast;
 use meridian_egui::{
     key_tip, ribbon_tabs, theme, Mode, RibbonTab, RibbonTabs, RibbonTabsResponse, TabPick,
 };
@@ -395,6 +396,15 @@ fn a_pressed_contextual_tab_shows_the_frames_pressed_fill_not_its_maritime_one()
         assert_eq!(w.len(), 1, "{mode:?}: {rects:?}");
         assert!(near_rect(w[0].rect, r));
         assert!(filled(&rects, maritime(mode, 3)).is_empty(), "{mode:?}");
+        // Step 12, not the resting 11: its words have to be read on this fill.
+        assert_eq!(text_of(&h, CTX).colour, maritime(mode, 12), "{mode:?}");
+        let scale = if mode.is_dark() {
+            &MARITIME_DARK
+        } else {
+            &MARITIME_LIGHT
+        };
+        let fill = semantic(mode.is_dark()).surfaces.frame_active;
+        assert!(contrast(scale[11], fill) >= 4.5, "{mode:?}");
     }
 }
 

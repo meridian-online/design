@@ -353,9 +353,11 @@ fn paint(
             painter.rect_filled(rect, top_corners(corner), maritime(dark, 3));
         }
 
-        // The ink: a contextual tab keeps its Maritime one when pointed at.
+        // The ink: a contextual tab keeps its Maritime one when pointed at,
+        // and takes the darker of the two on the pressed fill, where step 11
+        // falls under 4.5:1 in light.
         let ink = if cell.contextual {
-            maritime(dark, if cell.selected { 12 } else { 11 })
+            maritime(dark, if cell.selected || pressed { 12 } else { 11 })
         } else if cell.selected || r.hovered() {
             c(sem.text.primary)
         } else {
