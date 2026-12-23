@@ -15,15 +15,15 @@ use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
 use meridian_egui::{
-    align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, menu_item,
-    menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs, run_status, section,
-    segmented, step_mark, step_row, teaching_message, text_field, theme, tooltip_for_action,
-    vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone, DistributionBar, Fold,
-    Gutter, LineTabs, ListRow, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, Notification,
-    NotificationAction, NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome,
-    PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented,
-    SegmentedOption, Severity, StepEntry, StepMark, StepRow, TabPick, TextField, Timeline, Toast,
-    ToastLayer, VerticalTab, Weight,
+    align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, loading,
+    menu_item, menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs, run_status,
+    section, segmented, step_mark, step_row, teaching_message, text_field, theme,
+    tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone,
+    DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading, MenuItem, MeridianUi, ModalChrome,
+    ModalLayer, Mode, Notification, NotificationAction, NotificationId, NotificationLayer, Picker,
+    PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight,
+    RunStatus, Section, Segmented, SegmentedOption, Severity, StepEntry, StepMark, StepRow,
+    TabPick, TextField, Timeline, Toast, ToastLayer, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -286,6 +286,8 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     vertical_tabs(ui, state);
     run_statuses(ui);
     callouts(ui);
+    loadings(ui);
+    on_frame(ui);
     together(ui, state);
 
     let notified = state.notifications.show(ui.ctx());
@@ -1532,6 +1534,38 @@ fn run_statuses(ui: &mut egui::Ui) {
 }
 
 /// 13 · Callout.
+/// 14 · Loading: the mark forming, at both rungs, and the still it settles to.
+fn loadings(ui: &mut egui::Ui) {
+    heading(
+        ui,
+        "14 · Loading",
+        "the Meridian mark forming, in place of a spinner",
+    );
+    figures(ui, |ui| {
+        figure(ui, 200.0, "beside its words", |ui| {
+            loading(ui, Loading::new("Downloading the map"));
+        });
+        figure(ui, 260.0, "large", |ui| {
+            loading(ui, Loading::new("Reading earthquakes_2024.csv").large());
+        });
+        figure(ui, 260.0, "large, with less motion asked for", |ui| {
+            loading(ui, Loading::new("Reading the file").large().still(true));
+        });
+    });
+}
+
+/// What stands straight on the window's frame.
+fn on_frame(ui: &mut egui::Ui) {
+    heading(ui, "On the frame", "hover and press the quiet buttons");
+    band(ui, 640.0, |ui| {
+        button(ui, Button::new("Share").weight(Weight::Quiet).on_frame());
+        button(
+            ui,
+            Button::new("Run").weight(Weight::Primary).keystroke("⌘↩"),
+        );
+    });
+}
+
 fn callouts(ui: &mut egui::Ui) {
     heading(
         ui,

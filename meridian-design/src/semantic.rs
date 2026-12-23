@@ -34,13 +34,28 @@
 use crate::chrome::{INK_DARK, INK_LIGHT};
 use crate::colour::{Rgba, StateSet};
 use crate::scales::*;
-use crate::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, STATUS};
+use crate::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, KIND_DARK, KIND_LIGHT, STATUS};
 
 /// True black. Not a token and not on any scale — the one paint that dims a
 /// dark plane (every Meridian grey is warm, and a warm grey over a dark plane
 /// lightens it). Named here so the dark scrim can say what it is instead of
 /// spelling `0x00, 0x00, 0x00` inline.
 const BLACK: Rgba = Rgba::from_u8(0x00, 0x00, 0x00, 0xff);
+
+/// The place kind's cell ink and light wash. The other three kinds take their
+/// inks from a scale step or a flattened hue; no scale carries pink. Light's
+/// wash is approved as this value rather than as a flattened hue. Dark's ink
+/// sits at the lightness of the dark scales' step 11, where the other three are.
+const PLACE_INK_LIGHT: Rgba = Rgba::from_u8(0xa8, 0x23, 0x4c, 0xff);
+const PLACE_WASH_LIGHT: Rgba = Rgba::from_u8(0xfd, 0xf4, 0xf7, 0xff);
+const PLACE_INK_DARK: Rgba = Rgba::from_u8(0xfb, 0x99, 0xb0, 0xff);
+
+/// The frame's own two tones. Neither is a step of the grey scale: light sits
+/// between steps 3 and 4, and dark sits under step 1, which is the darkest the
+/// scale has and is too close to the raised plane to separate a region from it
+/// without a rule.
+const FRAME_LIGHT: Rgba = Rgba::from_u8(0xe6, 0xe4, 0xe1, 0xff);
+const FRAME_DARK: Rgba = Rgba::from_u8(0x08, 0x07, 0x06, 0xff);
 
 /// How much Harbour violet the shape stage's fill and rule carry over the
 /// raised plane, chosen so they sit at the lightness the scales' step 3 and
@@ -56,9 +71,24 @@ const SHAPE_RULE_DARK: f32 = 0.75;
 /// nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surfaces {
+    /// The window's frame: the title band, the foot, and the ground showing
+    /// between sheets. Content sits on it as sheets of [`Self::raised`].
+    ///
+    /// **Darker than the content in both modes,** so the data is brighter than
+    /// what surrounds it, and far enough from it that the step between the two
+    /// separates regions and no rule is drawn there. `tests/chrome_gate.rs`
+    /// holds that distance.
+    pub frame: Rgba,
+    /// The fill under the pointer for a control drawn straight on
+    /// [`Self::frame`]. [`Rows::hover_background`] is chosen against a sheet
+    /// and all but vanishes on the frame (1.06:1 in light).
+    pub frame_hover: Rgba,
+    /// The pressed fill on [`Self::frame`]. Carries primary ink only.
+    pub frame_active: Rgba,
     /// The app plane behind everything (step 1–2 territory).
     pub app: Rgba,
-    /// Panels, cards, tables, editors — the reading surface.
+    /// Panels, cards, tables, editors — the reading surface, and the content
+    /// sheets that sit on [`Self::frame`].
     pub raised: Rgba,
     /// Recessed regions: inputs on a panel, wells, code blocks.
     ///
@@ -439,12 +469,16 @@ pub struct KeycapInks {
 
 /// Grid column shading and inline distribution bar tokens.
 ///
-/// Combines storage-type cell foreground inks and faint resting vertical column
+/// Four kinds of column, one hue each: number (green), words (blue), date and
+/// time (violet) and place (pink). [`Self::kind`] hands back one kind's three
+/// colours. The field names `numeric`, `text` and `temporal` predate the kinds
+/// and mean number, words, and date and time.
+///
+/// Combines cell foreground inks and faint resting vertical column
 /// washes with stronger active role washes (source/filtered, preview/derived,
-/// invalid) and matching inline column-distribution bar fills. Each storage
-/// type keeps one hue family across its ink, wash, header accent, and
-/// distribution bars: green for numeric, blue for text/categorical, and
-/// Harbour violet for temporal (ADR 0006, 2026-12-16 update).
+/// invalid) and matching inline column-distribution bar fills. Each kind keeps
+/// one hue family across its ink, wash, header accent, and distribution bars
+/// (ADR 0006, 2026-12-16 and 2026-12-23 updates).
 ///
 /// Every token is stored flattened (`a == 1.0`) so consumers paint opaque fills
 /// directly and `validate::contrast` measures the exact colour drawn on screen.
@@ -458,6 +492,8 @@ pub struct ColumnShading {
     pub text_ink: Rgba,
     /// Foreground ink for temporal cells (`DATE`, `TIME`, `TIMESTAMP`).
     pub temporal_ink: Rgba,
+    /// Foreground ink for cells in a place column.
+    pub place_ink: Rgba,
     /// Foreground ink for known literal sentinel tokens (`\N`, `NA`, `N/A`,
     /// `NULL`, `NaN`).
     pub sentinel_ink: Rgba,
@@ -470,14 +506,16 @@ pub struct ColumnShading {
     pub text_wash: Rgba,
     /// Resting vertical column background wash for temporal columns.
     pub temporal_wash: Rgba,
+    /// Resting vertical column background wash for place columns.
+    pub place_wash: Rgba,
     /// Resting 2px header top accent rule for numeric columns.
     pub numeric_accent: Rgba,
     /// Resting 2px header top accent rule for text/categorical columns.
     pub text_accent: Rgba,
-    /// Resting 2px header top accent rule for temporal columns, and the
-    /// optional >= 3:1 outline for temporal mini-histograms drawn with
-    /// [`Self::temporal_bar_fill`].
+    /// Resting 2px header top accent rule for temporal columns.
     pub temporal_accent: Rgba,
+    /// Resting 2px header top accent rule for place columns.
+    pub place_accent: Rgba,
     /// Active vertical column wash for a targeted source or filtered column,
     /// overriding the resting type wash.
     pub source_wash: Rgba,
@@ -490,19 +528,71 @@ pub struct ColumnShading {
     pub preview_bar: Rgba,
     /// Cell background wash for values failing their semantic type constraint.
     pub invalid_wash: Rgba,
-    /// Fill for numeric mini-histogram and step-histogram bars.
+    /// Fill for numeric mini-histogram and step-histogram bars: the same
+    /// colour as [`Self::numeric_accent`], as each kind's bars are.
     pub numeric_bar_fill: Rgba,
     /// Stroke for numeric step-histogram outlines.
     pub numeric_bar_stroke: Rgba,
-    /// Fill for categorical frequency proportion bars (keeps primary and
-    /// secondary text above 4.5:1 when drawn over the bar).
+    /// Fill for bars in a words column that carry no text.
+    pub text_bar_fill: Rgba,
+    /// Fill for categorical frequency bars **with the value's own label drawn
+    /// over them**: paler than [`Self::text_bar_fill`], which keeps primary and
+    /// secondary text above 4.5:1. A bar with no text over it takes that one.
     pub categorical_bar_fill: Rgba,
-    /// Fill for temporal mini-histogram bars (drawn borderless or outlined
-    /// with [`Self::temporal_accent`]).
+    /// Fill for temporal mini-histogram bars.
     pub temporal_bar_fill: Rgba,
+    /// Fill for place mini-histogram bars.
+    pub place_bar_fill: Rgba,
     /// Diagonal hatch ink for the folded "Other" remainder bar in categorical
     /// distribution cards.
     pub other_hatch: Rgba,
+}
+
+/// What a column holds, as far as colour is concerned. The host decides which
+/// kind a column is; this fixes what each kind looks like. A nested or binary
+/// column has no kind and stays neutral.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ColumnKind {
+    Number,
+    Words,
+    DateTime,
+    Place,
+}
+
+impl ColumnKind {
+    /// Every kind, in the order the guideline lists them.
+    pub const ALL: [ColumnKind; 4] = [
+        ColumnKind::Number,
+        ColumnKind::Words,
+        ColumnKind::DateTime,
+        ColumnKind::Place,
+    ];
+}
+
+/// One kind's three colours. Colour is never the only sign: a glyph always sits
+/// beside the column's name (`guidelines/colour.md`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KindInks {
+    /// The column's glyph, name and cell values.
+    pub text: Rgba,
+    /// Its distribution bars and the rule over its header.
+    pub bar: Rgba,
+    /// The wash down the column.
+    pub wash: Rgba,
+}
+
+impl ColumnShading {
+    /// The three colours of one kind, so a consumer maps its columns to a
+    /// [`ColumnKind`] once and never picks fields by hand.
+    pub const fn kind(&self, kind: ColumnKind) -> KindInks {
+        let (text, bar, wash) = match kind {
+            ColumnKind::Number => (self.numeric_ink, self.numeric_accent, self.numeric_wash),
+            ColumnKind::Words => (self.text_ink, self.text_accent, self.text_wash),
+            ColumnKind::DateTime => (self.temporal_ink, self.temporal_accent, self.temporal_wash),
+            ColumnKind::Place => (self.place_ink, self.place_accent, self.place_wash),
+        };
+        KindInks { text, bar, wash }
+    }
 }
 
 /// The ink of one Protocol stage pill: its word, its fill and its rule.
@@ -582,6 +672,7 @@ impl StagePalette {
 pub struct Containers {
     pub sidebar_background: Rgba,
     pub sidebar_border: Rgba,
+    /// [`Surfaces::frame`], as the next two are.
     pub title_bar_background: Rgba,
     pub status_bar_background: Rgba,
     /// The tiling/dock background behind panels.
@@ -666,6 +757,9 @@ pub const LIGHT: Semantic = {
     let disabled_ink = g[9];
 
     let surfaces = Surfaces {
+        frame: FRAME_LIGHT,
+        frame_hover: g[4],
+        frame_active: g[5],
         app: INK_LIGHT.page,
         raised: INK_LIGHT.surface,
         sunken: g[1],
@@ -837,7 +931,8 @@ pub const LIGHT: Semantic = {
         },
         feedback: Feedback {
             skeleton: g[2],
-            progress_track: g[4],
+            // Seen on the frame, where the run status sits, and on its hover fill.
+            progress_track: g[6],
             progress_bar: m[9],
             slider_track: g[4],
             slider_thumb: m[9],
@@ -854,36 +949,44 @@ pub const LIGHT: Semantic = {
             on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
         },
         column_shading: ColumnShading {
-            // One hue family per storage type across ink, wash, accent, and
-            // distribution bars: green (numeric), blue (text/categorical),
-            // Harbour violet (temporal). Type and sentinel inks sit at uniform
+            // One hue family per kind across ink, wash, accent, and
+            // distribution bars: green (number), blue (words), violet (date
+            // and time), pink (place). Type and sentinel inks sit at uniform
             // lightness (~0.44 OKL) by flattening step 11 (and Harbour violet)
             // at 72% over primary ink, clearing 4.5:1 on every column wash and
             // row state including the cursor row.
             numeric_ink: n[10].flattened_over(0.72, text.primary),
             text_ink: b[10].flattened_over(0.72, text.primary),
             temporal_ink: CATEGORICAL_LIGHT[4].flattened_over(0.72, text.primary),
+            place_ink: PLACE_INK_LIGHT,
             sentinel_ink: a[10].flattened_over(0.72, text.primary),
-            sentinel_fill: a[2],
+            // One step up from the previewed column's wash, so the pill still
+            // reads on it.
+            sentinel_fill: a[3],
             numeric_wash: n[8].flattened_over(0.04, surfaces.raised),
             text_wash: b[8].flattened_over(0.04, surfaces.raised),
             temporal_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
-            numeric_accent: n[7],
-            text_accent: b[7],
-            temporal_accent: CATEGORICAL_LIGHT[4],
+            place_wash: PLACE_WASH_LIGHT,
+            numeric_accent: KIND_LIGHT.number,
+            text_accent: KIND_LIGHT.words,
+            temporal_accent: KIND_LIGHT.datetime,
+            place_accent: KIND_LIGHT.place,
             source_wash: b[2],
             source_bar: b[8],
-            preview_wash: a[1],
+            // Step 3, and invalid step 4: a step lower, each sat too close to
+            // the four resting washes to be told from them.
+            preview_wash: a[2],
             // Step 11 (same non-text floor choice as `marks.stale`): step 9
             // amber drops below 3:1 against light's header ground.
             preview_bar: a[10],
-            invalid_wash: r[2],
-            numeric_bar_fill: n[4],
-            // Step 10 rather than step 9 (`STATUS.good`) so no column-shading
-            // stroke shares an exact reserved status literal.
+            invalid_wash: r[3],
+            numeric_bar_fill: KIND_LIGHT.number,
+            // Step 10, a notch under the bars' own step 9.
             numeric_bar_stroke: n[9],
+            text_bar_fill: KIND_LIGHT.words,
             categorical_bar_fill: b[3],
-            temporal_bar_fill: CATEGORICAL_LIGHT[4].flattened_over(0.28, surfaces.raised),
+            temporal_bar_fill: KIND_LIGHT.datetime,
+            place_bar_fill: KIND_LIGHT.place,
             other_hatch: g[4],
         },
         stages: StagePalette {
@@ -927,9 +1030,9 @@ pub const LIGHT: Semantic = {
         containers: Containers {
             sidebar_background: g[0],
             sidebar_border: borders.subtle,
-            title_bar_background: surfaces.app,
-            status_bar_background: surfaces.app,
-            tiles_background: surfaces.app,
+            title_bar_background: surfaces.frame,
+            status_bar_background: surfaces.frame,
+            tiles_background: surfaces.frame,
             group_box_background: g[1],
             group_box_title_foreground: g[10],
             description_label_background: g[1],
@@ -960,6 +1063,9 @@ pub const DARK: Semantic = {
     let disabled_ink = g[9];
 
     let surfaces = Surfaces {
+        frame: FRAME_DARK,
+        frame_hover: g[1],
+        frame_active: g[2],
         app: INK_DARK.page,
         raised: INK_DARK.surface,
         // Step 1, not 2 — see `Surfaces::sunken`.
@@ -1148,32 +1254,38 @@ pub const DARK: Semantic = {
             on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
         },
         column_shading: ColumnShading {
-            // One hue family per storage type mirroring light: green (numeric),
-            // blue (text/categorical), Harbour violet (temporal). Step-11 inks
+            // One hue family per kind, mirroring light. Step-11 inks
             // sit at ~0.79 OKL across scales; Harbour violet is lifted 50%
             // toward primary ink to match that lightness as soft lavender.
             numeric_ink: n[10],
             text_ink: b[10],
             temporal_ink: CATEGORICAL_DARK[4].flattened_over(0.50, text.primary),
+            place_ink: PLACE_INK_DARK,
             sentinel_ink: a[10],
             sentinel_fill: a[3],
             numeric_wash: n[8].flattened_over(0.06, surfaces.raised),
             text_wash: b[8].flattened_over(0.06, surfaces.raised),
             temporal_wash: CATEGORICAL_DARK[4].flattened_over(0.06, surfaces.raised),
-            numeric_accent: n[6],
-            text_accent: b[6],
-            temporal_accent: CATEGORICAL_DARK[4],
+            place_wash: KIND_DARK.place.flattened_over(0.06, surfaces.raised),
+            numeric_accent: KIND_DARK.number,
+            text_accent: KIND_DARK.words,
+            temporal_accent: KIND_DARK.datetime,
+            place_accent: KIND_DARK.place,
             source_wash: b[2],
             source_bar: b[10],
             preview_wash: a[2],
             // Step 11 rather than step 9 (`STATUS.warning`), mirroring
             // `source_bar` and avoiding reuse of the reserved status literal.
             preview_bar: a[10],
-            invalid_wash: r[2],
-            numeric_bar_fill: n[4],
+            // Step 4: step 3 is all but the resting wash to a red-green
+            // colour-blind reader.
+            invalid_wash: r[3],
+            numeric_bar_fill: KIND_DARK.number,
             numeric_bar_stroke: n[10],
+            text_bar_fill: KIND_DARK.words,
             categorical_bar_fill: b[3],
-            temporal_bar_fill: CATEGORICAL_DARK[4].flattened_over(0.36, surfaces.raised),
+            temporal_bar_fill: KIND_DARK.datetime,
+            place_bar_fill: KIND_DARK.place,
             other_hatch: g[4],
         },
         stages: StagePalette {
@@ -1214,9 +1326,9 @@ pub const DARK: Semantic = {
         containers: Containers {
             sidebar_background: g[0],
             sidebar_border: borders.subtle,
-            title_bar_background: surfaces.app,
-            status_bar_background: surfaces.app,
-            tiles_background: surfaces.app,
+            title_bar_background: surfaces.frame,
+            status_bar_background: surfaces.frame,
+            tiles_background: surfaces.frame,
             group_box_background: g[1],
             group_box_title_foreground: g[10],
             description_label_background: g[1],

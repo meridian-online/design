@@ -23,7 +23,7 @@ const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
 
 /// Wide enough for the widest row of figures and tall enough for every
 /// section, so nothing is clipped.
-const SIZE: egui::Vec2 = egui::vec2(1400.0, 6600.0);
+const SIZE: egui::Vec2 = egui::vec2(1400.0, 6900.0);
 
 fn gallery(mode: Mode, wgpu: bool) -> Harness<'static, GalleryState> {
     let mut builder = Harness::builder().with_size(SIZE);
@@ -33,7 +33,9 @@ fn gallery(mode: Mode, wgpu: bool) -> Harness<'static, GalleryState> {
     let mut state = GalleryState::default();
     state.mode = mode;
     let mut harness = builder.build_ui_state(body::show, state);
-    harness.run();
+    // Steps rather than `run`, which waits for a quiet page: a loading cue never
+    // stops asking for its next frame.
+    harness.run_steps(4);
     harness
 }
 
@@ -55,6 +57,8 @@ fn the_gallery_draws_every_section_in_both_modes() {
             "11 · Vertical tab",
             "12 · Run status",
             "13 · Callout",
+            "14 · Loading",
+            "On the frame",
             "The three treatments together",
         ] {
             harness.get_by_label(title);
@@ -67,13 +71,13 @@ fn esc_closes_the_open_modal_and_no_popover_under_it_takes_the_key() {
     for mode in MODES {
         let mut harness = gallery(mode, false);
         harness.get_by_label("Open a modal").click();
-        harness.run();
+        harness.run_steps(4);
         assert!(
             harness.query_by_label("A modal").is_some(),
             "{mode:?}: the modal did not open"
         );
         harness.key_press(egui::Key::Escape);
-        harness.run();
+        harness.run_steps(4);
         assert!(
             harness.query_by_label("A modal").is_none(),
             "{mode:?}: Esc did not close the modal"

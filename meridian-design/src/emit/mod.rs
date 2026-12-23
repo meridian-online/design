@@ -120,14 +120,18 @@ fn geometry(css: &mut String) {
     use crate::radius;
     use crate::spacing::*;
     use crate::typography::{
-        CHART_LABEL_SIZE, LABEL_SIZE, LABEL_TRACKING_EM, LABEL_UPPERCASE, MONO_FAMILY, SANS_FAMILY,
-        UI_SIZE,
+        CARD_TITLE_SIZE, CHART_LABEL_SIZE, CLAIM_SIZE, LABEL_SIZE, LABEL_TRACKING_EM,
+        LABEL_UPPERCASE, MONO_FAMILY, SANS_FAMILY, TITLE_SIZE, TITLE_WEIGHT, UI_SIZE,
     };
 
     decl(css, "font-sans", &format!("\"{SANS_FAMILY}\""));
     decl(css, "font-mono", &format!("\"{MONO_FAMILY}\""));
     decl(css, "font-size-ui", &px(UI_SIZE));
     decl(css, "font-size-chart", &px(CHART_LABEL_SIZE));
+    decl(css, "font-size-claim", &px(CLAIM_SIZE));
+    decl(css, "font-size-title", &px(TITLE_SIZE));
+    decl(css, "font-size-card-title", &px(CARD_TITLE_SIZE));
+    decl(css, "title-weight", &TITLE_WEIGHT.to_string());
     decl(css, "label-size", &px(LABEL_SIZE));
     decl(css, "label-tracking", &format!("{LABEL_TRACKING_EM}em"));
     decl(
@@ -226,6 +230,9 @@ fn semantic_block(css: &mut String, dark: bool) {
 
     let s = semantic(dark);
 
+    decl(css, "surface-frame", &s.surfaces.frame.hex());
+    decl(css, "surface-frame-hover", &s.surfaces.frame_hover.hex());
+    decl(css, "surface-frame-active", &s.surfaces.frame_active.hex());
     decl(css, "surface-app", &s.surfaces.app.hex());
     decl(css, "surface-raised", &s.surfaces.raised.hex());
     decl(css, "surface-sunken", &s.surfaces.sunken.hex());
@@ -325,6 +332,7 @@ fn semantic_block(css: &mut String, dark: bool) {
     decl(css, "column-shading-numeric-ink", &cs.numeric_ink.hex());
     decl(css, "column-shading-text-ink", &cs.text_ink.hex());
     decl(css, "column-shading-temporal-ink", &cs.temporal_ink.hex());
+    decl(css, "column-shading-place-ink", &cs.place_ink.hex());
     decl(css, "column-shading-sentinel-ink", &cs.sentinel_ink.hex());
     decl(css, "column-shading-sentinel-fill", &cs.sentinel_fill.hex());
     decl(css, "column-shading-numeric-wash", &cs.numeric_wash.hex());
@@ -341,6 +349,8 @@ fn semantic_block(css: &mut String, dark: bool) {
         "column-shading-temporal-accent",
         &cs.temporal_accent.hex(),
     );
+    decl(css, "column-shading-place-wash", &cs.place_wash.hex());
+    decl(css, "column-shading-place-accent", &cs.place_accent.hex());
     decl(css, "column-shading-source-wash", &cs.source_wash.hex());
     decl(css, "column-shading-source-bar", &cs.source_bar.hex());
     decl(css, "column-shading-preview-wash", &cs.preview_wash.hex());
@@ -365,6 +375,12 @@ fn semantic_block(css: &mut String, dark: bool) {
         css,
         "column-shading-temporal-bar-fill",
         &cs.temporal_bar_fill.hex(),
+    );
+    decl(css, "column-shading-text-bar-fill", &cs.text_bar_fill.hex());
+    decl(
+        css,
+        "column-shading-place-bar-fill",
+        &cs.place_bar_fill.hex(),
     );
     decl(css, "column-shading-other-hatch", &cs.other_hatch.hex());
 

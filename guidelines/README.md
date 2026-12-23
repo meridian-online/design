@@ -4,10 +4,10 @@ The rules tokens can't carry. Each page is short, imperative, and citable in a r
 
 | Page | One line |
 |---|---|
-| [identity.md](identity.md) | Quiet warm chrome; Maritime only on interaction; data owns colour; light-first; Anybody display-only; the mark and its motion. |
+| [identity.md](identity.md) | A frame darker than the content; one title and at most one filled button to a screen; Maritime only on interaction; data owns colour; light-first; Anybody display-only; the mark and its motion. |
 | [density.md](density.md) | Dense by default, no modes: 12px UI / 11px chart labels, the row ladder, `tnum` at table scope. |
 | [speed.md](speed.md) | The budgets: next-frame feedback, the 100 ms honesty line, no decorative motion in the apps. |
-| [colour.md](colour.md) | Colour by job; the Harbour order is a safety mechanism; the validator gate; Mosaic portability. |
+| [colour.md](colour.md) | A column's kind, a status or a chart's marks, and nothing else; colour by job; the Harbour order is a safety mechanism; the validator gate; Mosaic portability. |
 | [typography.md](typography.md) | Inter + JetBrains Mono (+`CALT_OFF`) + Anybody; upstream builds only; features by scope. |
 | [icons.md](icons.md) | Tabler everywhere; framework internals exempt; one binding module per surface. |
 | [chrome.md](chrome.md) | Small corners on chips, controls and cards, square rows and bars, the ring inside the edge, the keycap, three row states, line tabs, the hard shadow. |

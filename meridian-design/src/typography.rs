@@ -23,6 +23,21 @@ pub const UI_SIZE: f32 = 12.0;
 /// Chart axis/tick labels sit one step below UI body.
 pub const CHART_LABEL_SIZE: f32 = 11.0;
 
+/// `24` — a claim: a sentence that is the point of the whole screen, such as a
+/// dashboard's title. One on a screen, in place of [`TITLE_SIZE`].
+pub const CLAIM_SIZE: f32 = 24.0;
+
+/// `18` — the screen's title, readable from a step back. Half as large again as
+/// [`UI_SIZE`], and one on a screen.
+pub const TITLE_SIZE: f32 = 18.0;
+
+/// `13` — the title of a sheet or card beside the one that leads. Weight does
+/// the work, so it does not compete with [`TITLE_SIZE`].
+pub const CARD_TITLE_SIZE: f32 = 13.0;
+
+/// `600` — SemiBold, the weight of all three titles.
+pub const TITLE_WEIGHT: u16 = 600;
+
 /// `11` — the size of a section label, the small heading over a group.
 pub const LABEL_SIZE: f32 = 11.0;
 

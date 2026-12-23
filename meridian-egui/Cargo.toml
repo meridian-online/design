@@ -10,7 +10,7 @@ license = "MIT"
 description = "The egui emitter of the Meridian Design System — Meridian tokens as an egui Style/Visuals/FontDefinitions"
 repository = "https://github.com/meridian-online/design"
 
-# The whole crate: the token source, and egui. Deliberately ABSENT from the
+# The token source, egui, and two small readers. Deliberately ABSENT from the
 # normal graph — and load-bearing in its absence — are eframe, wgpu and any
 # windowing backend. This adapter derives a `Style`/`Visuals` and installs
 # fonts; it neither opens a window nor owns a render surface, so a consumer
@@ -24,6 +24,9 @@ egui = "0.35"
 # the same major the Vello canvas consumer uses, so an `Icon`'s elements can
 # cross into a kurbo/Vello scene without conversion.
 kurbo = "0.13"
+# The loading cue reads the tracked brand animation rather than holding a copy of
+# its geometry (`src/loading.rs`), and that file is JSON.
+serde_json = "1"
 
 # Dev-only, so none of this reaches a consumer's dependency (or licence) graph:
 # `egui_kittest` renders a themed frame headlessly to assert the adapter drew

@@ -13,7 +13,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
 use meridian_design::control::{ICON_SM, KEYCAP_HEIGHT, STEP_MARK, STEP_MARK_DISC_RADIUS};
 use meridian_design::radius::CONTROL;
-use meridian_design::semantic::{semantic, Role};
+use meridian_design::semantic::semantic;
 use meridian_design::spacing::{ROW_GRID, SPACE_3, SPACE_4};
 use meridian_egui::{run_status, teaching_message, theme, Mode, RunStatus, StepMark};
 
@@ -424,7 +424,7 @@ fn not_run_draws_the_ring_and_the_caller_s_label() {
 fn the_area_fills_under_the_pointer_at_the_control_corner_and_not_at_rest() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
-        let hover = ink(sem.role(Role::Neutral).background.hover);
+        let hover = ink(sem.surfaces.frame_hover);
         let mut h = drawn(mode, RUNNING);
         assert!(filled(&painted(&h, mode), hover).is_empty());
         let a = area(&h);
@@ -569,7 +569,7 @@ fn the_teaching_message_is_the_command_the_copy_and_a_21_key_on_one_line() {
 fn the_bar_along_the_foot_takes_neither_hover_nor_click_from_the_area() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
-        let hover = ink(sem.role(Role::Neutral).background.hover);
+        let hover = ink(sem.surfaces.frame_hover);
         let mut h = drawn(mode, RUNNING);
         let a = area(&h);
         let pos = egui::pos2(a.center().x, a.bottom() - 1.0);

@@ -17,7 +17,8 @@
 //! `done` past `total` fills the bar, and a `total` of zero draws the track
 //! alone. Every word is the caller's except the "n of m" count and the state word
 //! read to a screen reader, which are the component's. The area is clickable: under the pointer
-//! it takes the neutral hover fill at the control corner, and with keyboard
+//! it takes the frame's hover fill (`surfaces.frame_hover`; the area sits on the
+//! frame) at the control corner, and with keyboard
 //! focus the ring at the same corner. Its accessibility node is a `Status`
 //! named by its words and the mark's state word, holding a `ProgressIndicator`
 //! child while running (accesskit's name for what ARIA calls a
@@ -36,9 +37,9 @@ use egui::text::LayoutJob;
 use egui::{Color32, CornerRadius, FontId, Rect, Sense, TextFormat, UiBuilder, Vec2};
 use meridian_design::control::{ICON_SM, TAB_BAR_WIDTH};
 use meridian_design::radius;
+use meridian_design::semantic;
 use meridian_design::spacing::ROW_GRID;
 use meridian_design::typography::UI_SIZE;
-use meridian_design::{semantic, Role};
 
 pub use meridian_design::marks::StepMark;
 
@@ -196,7 +197,7 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
         let painter = area.painter_at(rect);
         let corner = CornerRadius::same(t.radius_control.round() as u8);
         if response.hovered() {
-            painter.rect_filled(rect, corner, c(sem.role(Role::Neutral).background.hover));
+            painter.rect_filled(rect, corner, c(sem.surfaces.frame_hover));
         }
         let centre_y = rect.center().y;
         paint_mark(
