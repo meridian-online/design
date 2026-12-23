@@ -385,14 +385,21 @@ fn a_pressed_tab_takes_the_frames_pressed_fill() {
 fn a_tab_still_held_after_the_pointer_leaves_it_keeps_the_primary_ink() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
-        let (_, mut h) = frame(
-            mode,
-            Spec::new(Some(TabPick::Stage(1))),
-            TabPick::Stage(2),
-            Interact::Pressed,
-        );
-        let below = rect_of(&h, TabPick::Stage(2)).center() + egui::vec2(0.0, 60.0);
-        h.event(egui::Event::PointerMoved(below));
+        let mut h = drawn(mode, Spec::new(Some(TabPick::Stage(1))));
+        // egui lets a press go once it has moved 6 from where it began, and
+        // counts a pointer within 5 of a target as over it. So: pressed on the
+        // foot, held between the two.
+        let foot = rect_of(&h, TabPick::Stage(2)).center_bottom() - egui::vec2(0.0, 0.25);
+        h.event(egui::Event::PointerMoved(foot));
+        h.run();
+        h.event(egui::Event::PointerButton {
+            pos: foot,
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+        h.event(egui::Event::PointerMoved(foot + egui::vec2(0.0, 5.75)));
         h.run();
         let rects = painted(&h, mode);
         assert_eq!(
