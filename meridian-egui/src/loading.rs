@@ -323,6 +323,30 @@ fn only_group(layer: &Value) -> Read<&Vec<Value>> {
     }
 }
 
+/// Refuse a layer whose clock is not the file's.
+fn starts_with_the_file(layer: &Value) -> Read<()> {
+    if num(&layer["st"])? == 0.0 {
+        Ok(())
+    } else {
+        Err("a layer that starts at another time".into())
+    }
+}
+
+/// The one shape of a matte, solid and at rest in its group, checked to be of
+/// `kind`.
+fn matte_shape<'v>(matte: &'v Value, kind: &str) -> Read<&'v Value> {
+    starts_with_the_file(matte)?;
+    let [shape, fill, place] = only_group(matte)?.as_slice() else {
+        return Err("a matte that is not one filled shape".into());
+    };
+    if shape["ty"] != kind || fill["ty"] != "fl" || place["ty"] != "tr" {
+        return Err(format!("a matte that is not a filled {kind}"));
+    }
+    at_rest("matte opacity", &fill["o"], &[100.0])?;
+    transform_at_rest(place, false)?;
+    Ok(shape)
+}
+
 /// A cubic path, flattened finely enough for the large rung on a dense screen.
 fn flatten(shape: &Value) -> Read<Vec<[f64; 2]>> {
     const STEPS: usize = 24;
@@ -380,29 +404,38 @@ impl Form {
             }
             let matte = (layer["tt"] == 1).then(|| &layers[n - 1]);
             transform_at_rest(&layer["ks"], false)?;
-            if num(&layer["st"])? != 0.0 {
-                return Err("a layer that starts at another time".into());
-            }
+            starts_with_the_file(layer)?;
             if layer["ty"] == 0 {
                 let id = &layer["refId"];
                 let asset = list(&doc["assets"])?
                     .iter()
                     .find(|a| a["id"] == *id)
                     .ok_or_else(|| format!("no asset {id}"))?;
-                // The only matte on a composition is the disc.
+                // The only matte on a composition is the disc: as wide as the
+                // canvas, centred on it, and there throughout.
+                if let Some(disc) = matte {
+                    transform_at_rest(&disc["ks"], false)?;
+                    let shape = matte_shape(disc, "el")?;
+                    let c = self.canvas;
+                    at_rest("the disc's centre", &shape["p"], &[c / 2.0, c / 2.0])?;
+                    at_rest("the disc's size", &shape["s"], &[c, c])?;
+                    if num(&disc["ip"])? > 0.0 || num(&disc["op"])? < self.length {
+                        return Err("a disc that is not there throughout".into());
+                    }
+                }
                 self.comp(doc, &asset["layers"], clipped || matte.is_some())?;
                 continue;
             }
             self.layers.push(Layer {
                 from: num(&layer["ip"])?,
                 to: num(&layer["op"])?,
-                ..Self::layer(layer, matte, clipped)?
+                ..Self::layer(layer, matte, clipped, self.canvas)?
             });
         }
         Ok(())
     }
 
-    fn layer(layer: &Value, matte: Option<&Value>, clipped: bool) -> Read<Layer> {
+    fn layer(layer: &Value, matte: Option<&Value>, clipped: bool, canvas: f64) -> Read<Layer> {
         let mut paths = Vec::new();
         let mut trim = None;
         let mut painted = None;
@@ -448,15 +481,27 @@ impl Form {
             }
             (None, None, Some(matte)) => {
                 transform_at_rest(&matte["ks"], true)?;
-                let rect = &only_group(matte)?[0];
-                if rect["ty"] != "rc" {
-                    return Err("a fill uncovered by something other than a rectangle".into());
+                let rect = matte_shape(matte, "rc")?;
+                if matte["ip"] != layer["ip"] || matte["op"] != layer["op"] {
+                    return Err("a wipe that is not there as long as its fill".into());
                 }
-                let mut wipe = ramp(&matte["ks"]["p"])?;
-                let offset = num(&rect["p"]["k"][0])? - num(&matte["ks"]["a"]["k"][0])?;
-                for key in &mut wipe.0 {
-                    key.1 += offset;
+                // It slides across and not down, and is as tall as the canvas.
+                let across = |p: &Value| num(&p[1]).map(|y| y == canvas / 2.0);
+                let position = &matte["ks"]["p"];
+                let mut level = true;
+                for key in list(&position["k"])? {
+                    level &= across(if position["a"] == 1 {
+                        &key["s"]
+                    } else {
+                        &position["k"]
+                    })?;
                 }
+                at_rest("the wipe's anchor", &matte["ks"]["a"], &[0.0, 0.0])?;
+                at_rest("the wipe's centre", &rect["p"], &[0.0, 0.0])?;
+                if !level || num(&rect["s"]["k"][1])? < canvas {
+                    return Err("a wipe that does not cover the canvas top to foot".into());
+                }
+                let wipe = ramp(position)?;
                 Paint::Fill {
                     paths,
                     wipe,
@@ -732,6 +777,35 @@ mod tests {
         refused("a second group", &|l| {
             let group = l["shapes"][0].clone();
             l["shapes"].as_array_mut().unwrap().push(group);
+        });
+
+        // The mattes: the disc over the mark, and the first row's wipe.
+        let refused = |what: &str, change: &dyn Fn(&mut Value)| {
+            let mut odd = doc.clone();
+            change(&mut odd);
+            assert_ne!(odd, doc, "{what}: nothing changed");
+            assert!(Form::read(&odd.to_string()).is_err(), "{what} was let by");
+        };
+        assert_eq!(doc["layers"][0]["td"], 1);
+        refused("a scaled disc", &|d| {
+            d["layers"][0]["ks"]["s"]["k"][0] = 50.into();
+        });
+        refused("a smaller disc", &|d| {
+            d["layers"][0]["shapes"][0]["it"][0]["s"]["k"][0] = 300.into();
+        });
+        let wipe = "/assets/0/layers/0";
+        assert_eq!(doc.pointer(wipe).unwrap()["td"], 1);
+        refused("a late wipe", &|d| {
+            d.pointer_mut(wipe).unwrap()["st"] = 5.into();
+        });
+        refused("a moved wipe group", &|d| {
+            d.pointer_mut(wipe).unwrap()["shapes"][0]["it"][2]["p"]["k"][0] = 50.into();
+        });
+        refused("a wipe that drops", &|d| {
+            d.pointer_mut(wipe).unwrap()["ks"]["p"]["k"][0]["s"][1] = 900.into();
+        });
+        refused("a faded wipe", &|d| {
+            d.pointer_mut(wipe).unwrap()["shapes"][0]["it"][1]["o"]["k"] = 50.into();
         });
     }
 
