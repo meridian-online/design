@@ -575,7 +575,7 @@ impl ColumnKind {
 pub struct KindInks {
     /// The column's name and cell values.
     pub text: Rgba,
-    /// Its distribution bars and the rule over its header.
+    /// Its glyph, its distribution bars and the rule over its header.
     pub bar: Rgba,
     /// The wash down the column.
     pub wash: Rgba,

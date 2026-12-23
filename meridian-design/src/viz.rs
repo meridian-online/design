@@ -61,7 +61,7 @@ pub const fn chrome_tint(hue: Rgba, dark: bool) -> Rgba {
 }
 
 /// The hue of each kind of column at bar strength: its distribution bars and the
-/// 2px rule over its header. Four kinds, one hue each (`guidelines/colour.md`,
+/// 3px rule over its header. Four kinds, one hue each (`guidelines/colour.md`,
 /// "Colour names a column's kind").
 ///
 /// A set of its own rather than four Harbour slots: a column's kind is told
