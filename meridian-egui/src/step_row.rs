@@ -343,6 +343,7 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
 
 /// What a [`step_mark`] draws. A bare [`StepMark`] converts into one.
 #[derive(Debug, Clone, Copy)]
+#[must_use]
 pub struct ThinMark {
     mark: StepMark,
     on_frame: bool,
