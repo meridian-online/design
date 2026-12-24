@@ -292,6 +292,8 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 /* The thin form straight on the window's frame: no band of its own, the frame's hover fill. */
 .thin.on-frame { background: var(--m-surface-frame); border: none; }
 .thin.on-frame .cell.is-hover { background: var(--m-surface-frame-hover); }
+/* A hollow mark shows its ground through, as the component draws it. */
+.thin.on-frame .mk circle[stroke] { fill: none; }
 
 /* ---------- 11. vertical tab ---------- */
 .vtabs { width: 200px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); border-right: none; position: relative; }
