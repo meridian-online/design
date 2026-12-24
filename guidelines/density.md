@@ -4,7 +4,7 @@ Dense by default, no density modes (ADR 0005). Meridian is built for analysts wh
 
 ## Rules
 
-- **12px UI base.** Workspace chrome text (sidebars, tabs, panels, logs) sits at 12px; the desktop theme sets `font.size: 12` / `mono_font.size: 12`. Chart axis/tick labels sit one step below at 11px.
+- **12px UI base.** Workspace chrome text (sidebars, tabs, panels, logs) sits at 12px; the desktop theme takes its body, button and monospace sizes from `typography::UI_SIZE`, which is 12. Chart axis/tick labels sit one step below at 11px.
 - **No compact/comfortable toggle.** A mode multiplies every component spec by two and the default still has to be chosen. Choose once, dense.
 - **The row-height ladder** — pick a rung, never invent a height:
   | rung | px | use |

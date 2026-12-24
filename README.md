@@ -18,9 +18,11 @@ The single source of truth for how Meridian looks, reads, and feels — across t
 | `meridian-egui/` | The egui adapter and an inventoried set of desktop components (ADR 0011; `meridian-egui/INVENTORY.md`). Takes dependencies of its own; the token crate's contract is unaffected. |
 | `decisions/` | Architecture decision records, ADRs 0001–0013 — the scoping decisions that shaped the system, and the record of every amendment to them. |
 | `guidelines/` | Seven citable pages: identity, density, speed budgets, colour method, typography, icons, chrome. |
+| `components/` | The component sheet, which draws each `meridian-egui` component in every state and both themes, and `file-just-opened.html`, one whole screen for judging the shared values together. |
 | `reference/` | [`tokens.md`](reference/tokens.md) — every token, both themes, generated. Not written by hand and not to be edited by hand. |
 | `validation/` | Palette gates and evidence — colour maths runs in CI, never by eye. |
 | `motion/` | The offline generator for brand motion. What it emits lives in `meridian-design/brand/motion/` — two formats from one source, pinned by CI. |
+| `scripts/` | Repo gates that are not Rust tests: the brand-motion pin, and `build-pages.py`, which assembles the published evidence site. |
 
 `meridian-design` is the token crate, and its dependency-free, framework-neutral contract binds **that crate**, not the repository (ADR 0003). Sibling crates live here too and may take dependencies of their own — the first is `meridian-egui`, the egui adapter and desktop primitives (ADR 0011).
 
@@ -53,7 +55,7 @@ For the reasoning rather than the values, `guidelines/` has seven short citable 
 
 ## Status
 
-Phases 0–5 are shipped and the system is live on both web and desktop — see [ROADMAP.md](ROADMAP.md) for what each phase delivered. In short: the full palette (neutral, accent, semantic, the categorical chart set, sequential and diverging ramps) generated and CI-gated; Inter + JetBrains Mono adopted after a failed font gate for Geist; Tabler adopted as the one icon language and shipped on web; tokens live in production web CSS and in the desktop chrome and chart ink; the guideline pages written.
+Phases 0 to 9 are shipped and the system is live on both web and desktop — see [ROADMAP.md](ROADMAP.md) for what each phase delivered. In short: the full palette (neutral, accent, semantic, the categorical chart set, sequential and diverging ramps) generated and CI-gated; Inter + JetBrains Mono adopted after a failed font gate for Geist; Tabler adopted as the one icon language and shipped on web; tokens live in production web CSS and in the desktop chrome and chart ink; the guideline pages written.
 
 The **desktop component layer** lives here as `meridian-egui`: the egui adapter and an inventoried set of components (`meridian-egui/INVENTORY.md`), alongside the geometry and state tokens they consume (ADR 0011). Brightfield's move off GPUI onto egui left no host widget library to defer to, so those primitives live in the design system. With the desktop app on egui, the earlier gpui-component theme emitter has been retired — the crate now emits `tokens.css` for the web, and `meridian-egui` themes the desktop. The token crate's contract is unchanged by any of it.
 

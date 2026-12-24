@@ -4,7 +4,7 @@ Three faces, each with one job (ADR 0005 + Phase 2 resolution).
 
 ## The stack
 
-- **Inter** — the sans. All UI chrome, web body, chart labels/titles. Chosen over Geist by the Phase 2 font gate: a real in-app 11px `tnum` table, side by side, eyeballed — Inter read better (evidence: `validation/font-gate-2026-07-16.png`; harness kept on the Brightfield branch `design/0002-font-gate` for future font questions).
+- **Inter** — the sans. All UI chrome, web body, chart labels/titles. Chosen over Geist by the Phase 2 font gate: a real in-app 11px `tnum` table, side by side, eyeballed — Inter read better (evidence: `validation/font-gate-2026-07-16.png`).
 - **JetBrains Mono** — the mono. YAML/SQL editors, code, anywhere the grid matters. **`calt` must be off** (`CALT_OFF`): it ships coding ligatures on by default and `=>` must read as two glyphs on data surfaces.
 - **Anybody (600)** — brand display only, marketing/web surfaces, never in-app.
 

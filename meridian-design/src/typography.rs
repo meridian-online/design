@@ -1,8 +1,8 @@
 //! Type ramp (ADR 0005, gate resolved 2026-07-16). The Phase 2 render test —
 //! side-by-side 11px `tnum` tables in a real Brightfield window — FAILED for
-//! Geist (Inter read better at 11px; harness: brightfield branch
-//! `design/0002-font-gate`, evidence `validation/font-gate-2026-07-16.png`).
-//! The named fallback locked in. Sizes are logical pixels.
+//! Geist (Inter read better at 11px; evidence
+//! `validation/font-gate-2026-07-16.png`). The named fallback locked in. Sizes
+//! are logical pixels.
 
 /// The UI sans. Embed the upstream rsms builds, never a stripped webfont
 /// build.

@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-07-16
+date-modified: 2026-12-25
 ---
 # 0009. Icons: Tabler everywhere; shadcn internals exempt
 
@@ -27,6 +27,13 @@ The web side of this decision landed independently (web PR #42, `82cf76e`, deplo
 - **The exemption clause broadens**: it is "framework internals", not just shadcn — **fumadocs** docs UI imports `lucide-react` transitively and `lib/source.ts` uses its `lucideIconsPlugin`, so `lucide-react` stays as a dependency and must not be "cleaned up".
 - **Single binding module**: the finetype type-icon vocabulary (45 kebab names, `icon` field as of finetype 0.6.52) resolves to Tabler components in exactly one place — web `lib/icon-map.tsx` (`getTypeIcon`, null → the domain-coloured dot fallback). New icon consumers go through it, never bind names ad hoc. If Brightfield's sidebar ever shows type icons, the name→Tabler mapping should lift into this repo as shared data (same third-consumer trigger as the token machinery).
 - **Non-1:1 name precedents** (Lucide → Tabler) are set and should be reused, e.g. BarChart3→IconChartBar, Sigma→IconSum, Info→IconInfoCircle, BookOpen→IconBook, FileJson2→IconJson — full list in web PR #42.
+
+### Update (2026-12-25 - two clauses about the web narrow)
+
+- **Vendored shadcn primitives no longer import `lucide-react`.** fumadocs UI and its `lucideIconsPlugin` are what is left of the exemption, so `lucide-react` stays a dependency of the web.
+- **The web sets no `optimizePackageImports` entry.** Next.js includes `@tabler/icons-react` in its default list.
+
+The rest stands: Tabler everywhere, one binding module per surface, and the name precedents.
 
 ### Consequences
 
