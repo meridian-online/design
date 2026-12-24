@@ -71,10 +71,9 @@ PAGES: list[tuple[str, str, str]] = [
     ),
     (
         "motion/preview/ink.html",
-        "Wake schemes and lags",
-        "Every wake the generator can build, at both lags, all the same length so they can be "
-        "stopped on the same frame. Filmstrips hide holes; this is what to open after a timing "
-        "change.",
+        "Ink per frame",
+        "Opaque pixels in each frame, with empty and near-empty runs flagged. Filmstrips hide "
+        "holes; this is what to open after a timing change.",
     ),
     (
         "motion/preview/schemes.html",
