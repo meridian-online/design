@@ -124,6 +124,11 @@ fn what_is_drawn_on_the_frame_is_legible_there() {
             ("marks.ok", s.marks.ok, frame, NON_TEXT),
             ("marks.failed", s.marks.failed, frame, NON_TEXT),
             ("marks.stale", s.marks.stale, frame, NON_TEXT),
+            ("marks.not_run, hovered", s.marks.not_run, hover, NON_TEXT),
+            ("marks.running, hovered", s.marks.running, hover, NON_TEXT),
+            ("marks.ok, hovered", s.marks.ok, hover, NON_TEXT),
+            ("marks.failed, hovered", s.marks.failed, hover, NON_TEXT),
+            ("marks.stale, hovered", s.marks.stale, hover, NON_TEXT),
         ] {
             let c = contrast(ink, ground);
             assert!(

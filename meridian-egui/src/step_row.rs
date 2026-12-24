@@ -50,7 +50,8 @@
 //!
 //! [`step_mark`] is the thin form: the mark alone in a `STEP_MARK_CELL` square,
 //! with the focused treatment and the hover fill, and a square focus ring on
-//! its cell while it has keyboard focus.
+//! its cell while it has keyboard focus. A cell standing straight on the
+//! window's frame takes the frame's hover fill ([`ThinMark::on_frame`]).
 //!
 //! Not drawn: the sheet's output, count and duration use tabular figures, but
 //! egui 0.35's `TextFormat` has no OpenType feature switch, so their digits
@@ -340,12 +341,44 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     }
 }
 
+/// What a [`step_mark`] draws. A bare [`StepMark`] converts into one.
+#[derive(Debug, Clone, Copy)]
+#[must_use]
+pub struct ThinMark {
+    mark: StepMark,
+    on_frame: bool,
+}
+
+impl ThinMark {
+    /// `mark` on a content sheet or a sidebar.
+    pub fn new(mark: StepMark) -> Self {
+        Self {
+            mark,
+            on_frame: false,
+        }
+    }
+
+    /// The cell stands straight on the window's frame, so under the pointer it
+    /// takes the frame's hover fill, because the row's all but vanishes there.
+    pub fn on_frame(mut self) -> Self {
+        self.on_frame = true;
+        self
+    }
+}
+
+impl From<StepMark> for ThinMark {
+    fn from(mark: StepMark) -> Self {
+        Self::new(mark)
+    }
+}
+
 /// The thin form: `mark` alone in a `STEP_MARK_CELL` square cell, in the
 /// selection wash with its rule while `focused`, and in the hover fill under the
 /// pointer otherwise. While it has keyboard focus its cell carries a square
 /// focus ring. Its accessibility node is named by the state word and selected
 /// while focused.
-pub fn step_mark(ui: &mut egui::Ui, mark: StepMark, focused: bool) -> egui::Response {
+pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) -> egui::Response {
+    let ThinMark { mark, on_frame } = mark.into();
     let t = ui.tokens();
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(t.step_mark_cell), Sense::click());
     let enabled = ui.is_enabled();
@@ -357,12 +390,17 @@ pub fn step_mark(ui: &mut egui::Ui, mark: StepMark, focused: bool) -> egui::Resp
 
     if ui.is_rect_visible(rect) {
         let mode = mode_of(ui);
-        let rows = &semantic(mode.is_dark()).rows;
+        let sem = semantic(mode.is_dark());
+        let hover = if on_frame {
+            sem.surfaces.frame_hover
+        } else {
+            sem.rows.hover_background
+        };
         let painter = ui.painter();
         if focused {
             paint_wash(painter, rect, mode.is_dark());
         } else if response.hovered() {
-            painter.rect_filled(rect, radius::NONE, to_color32(rows.hover_background));
+            painter.rect_filled(rect, radius::NONE, to_color32(hover));
         }
         paint_mark(painter, t, rect.center(), mark, mode);
         if response.has_focus() {

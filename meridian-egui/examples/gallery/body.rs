@@ -23,7 +23,7 @@ use meridian_egui::{
     ModalLayer, Mode, Notification, NotificationAction, NotificationId, NotificationLayer, Picker,
     PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight,
     RunStatus, Section, Segmented, SegmentedOption, Severity, StepEntry, StepMark, StepRow,
-    TabPick, TextField, Timeline, Toast, ToastLayer, VerticalTab, Weight,
+    TabPick, TextField, ThinMark, Timeline, Toast, ToastLayer, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -1562,6 +1562,7 @@ fn on_frame(ui: &mut egui::Ui) {
             ui,
             Button::new("Run").weight(Weight::Primary).keystroke("⌘↩"),
         );
+        step_mark(ui, ThinMark::new(StepMark::Ok).on_frame(), false);
     });
 }
 

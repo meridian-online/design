@@ -289,6 +289,11 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .thin .cell { height: var(--m-row-grid); display: flex; align-items: center; justify-content: center; }
 .thin .cell.is-focused { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
 .thin .cell.is-hover { background: var(--m-rows-hover-bg); }
+/* The thin form straight on the window's frame: no band of its own, the frame's hover fill. */
+.thin.on-frame { background: var(--m-surface-frame); border: none; }
+.thin.on-frame .cell.is-hover { background: var(--m-surface-frame-hover); }
+/* A hollow mark shows its ground through, as the component draws it. */
+.thin.on-frame .mk circle[stroke] { fill: none; }
 
 /* ---------- 11. vertical tab ---------- */
 .vtabs { width: 200px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); border-right: none; position: relative; }
@@ -741,6 +746,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <div class="spec"><div class="cap">The thin form<span>one mark per step in a 24 cell; composed from the mark, not a component of its own</span></div>
   <div class="row" style="align-items: flex-start">
     <figure><div class="thin" data-thin></div><figcaption>ranking focused</figcaption></figure>
+    <figure><div class="thin on-frame" data-thin></div><figcaption>on the frame: the frame's hover fill</figcaption></figure>
   </div>
 </div>
 <p class="pick"><b>Pick: timeline B.</b> Measured from a live Flight Explainer run: its rows are 30, its bar is 16 with a 1px rule and a 2px corner, and its marks sit on their lane in the gutter, 7 across with a 1.5 stroke, as they are drawn here. At 6 the bar reads as an underline; at half the row it reads as a span of time. Flight Explainer draws its marks in one grey and tells state apart by fill alone; the marks here keep an ink per state as well.</p>
@@ -848,7 +854,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 <!-- ================================================================= -->
 <h2 id="on-frame">On the frame <small>what stands straight on the window's frame</small></h2>
-<p>The frame is darker than the content sheets, and the hover and pressed fills made for a sheet all but vanish on it (1.06:1 in light). A quiet button there takes <code>--m-surface-frame-hover</code> and <code>--m-surface-frame-active</code>; so do the ribbon's tabs when pressed and the run status when pointed at. The filled button is the same on both.</p>
+<p>The frame is darker than the content sheets, and the hover and pressed fills made for a sheet all but vanish on it (1.06:1 in light). A quiet button there takes <code>--m-surface-frame-hover</code> and <code>--m-surface-frame-active</code>; so do the ribbon's tabs when pressed the run status when pointed at, and the thin spine's step marks when pointed at. The filled button is the same on both.</p>
 <div class="spec"><div class="band" style="gap: var(--m-space-5)">
   <span class="btn quiet still on-frame">Share</span><span class="btn quiet still on-frame is-hover">Share, pointed at</span><span class="btn quiet still on-frame is-active">Share, pressed</span><span class="btn primary still">Run<span class="kc solid">⌘↩</span></span>
 </div></div>
