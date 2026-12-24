@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-07-16
+date-modified: 2026-12-25
 ---
 # 0009. Icons: Tabler everywhere; shadcn internals exempt
 
@@ -33,3 +33,10 @@ The web side of this decision landed independently (web PR #42, `82cf76e`, deplo
 - Good, because zero per-icon policy decisions and native coverage for mark-type pickers and table/filter chrome.
 - Good, because MIT, healthy cadence, and live stroke-width like Lucide.
 - Neutral, because Tabler releases roughly bi-monthly vs Lucide's near-weekly and is more of a one-maintainer project — acceptable for a vendored, path-flattened consumption model.
+
+### Update (2026-12-25 - two clauses about the web narrow)
+
+- **Vendored shadcn primitives no longer import `lucide-react`.** fumadocs UI and its `lucideIconsPlugin` are what is left of the exemption, so `lucide-react` stays a dependency of the web.
+- **The web sets no `optimizePackageImports` entry.** Next.js includes `@tabler/icons-react` in its default list.
+
+The rest stands: Tabler everywhere, one binding module per surface, and the name precedents.

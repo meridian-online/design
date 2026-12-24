@@ -14,4 +14,4 @@
 
 ## Evidence
 
-ADR 0009 (+ 2026-07-17 update). Shipped: web PR #42 (full migration, measured set comparison in the ADR's research trail).
+ADR 0009 (+ 2026-07-17 and 2026-12-25 updates). Shipped: web PR #42 (full migration, measured set comparison in the ADR's research trail).
