@@ -28,15 +28,15 @@ The web side of this decision landed independently (web PR #42, `82cf76e`, deplo
 - **Single binding module**: the finetype type-icon vocabulary (45 kebab names, `icon` field as of finetype 0.6.52) resolves to Tabler components in exactly one place — web `lib/icon-map.tsx` (`getTypeIcon`, null → the domain-coloured dot fallback). New icon consumers go through it, never bind names ad hoc. If Brightfield's sidebar ever shows type icons, the name→Tabler mapping should lift into this repo as shared data (same third-consumer trigger as the token machinery).
 - **Non-1:1 name precedents** (Lucide → Tabler) are set and should be reused, e.g. BarChart3→IconChartBar, Sigma→IconSum, Info→IconInfoCircle, BookOpen→IconBook, FileJson2→IconJson — full list in web PR #42.
 
-### Consequences
-
-- Good, because zero per-icon policy decisions and native coverage for mark-type pickers and table/filter chrome.
-- Good, because MIT, healthy cadence, and live stroke-width like Lucide.
-- Neutral, because Tabler releases roughly bi-monthly vs Lucide's near-weekly and is more of a one-maintainer project — acceptable for a vendored, path-flattened consumption model.
-
 ### Update (2026-12-25 - two clauses about the web narrow)
 
 - **Vendored shadcn primitives no longer import `lucide-react`.** fumadocs UI and its `lucideIconsPlugin` are what is left of the exemption, so `lucide-react` stays a dependency of the web.
 - **The web sets no `optimizePackageImports` entry.** Next.js includes `@tabler/icons-react` in its default list.
 
 The rest stands: Tabler everywhere, one binding module per surface, and the name precedents.
+
+### Consequences
+
+- Good, because zero per-icon policy decisions and native coverage for mark-type pickers and table/filter chrome.
+- Good, because MIT, healthy cadence, and live stroke-width like Lucide.
+- Neutral, because Tabler releases roughly bi-monthly vs Lucide's near-weekly and is more of a one-maintainer project — acceptable for a vendored, path-flattened consumption model.
