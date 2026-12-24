@@ -94,7 +94,8 @@ pub use run_status::{run_status, teaching_message, RunStatus};
 pub use section::{section, Section, SectionResponse};
 pub use segmented::{segmented, Segmented, SegmentedOption, SegmentedResponse};
 pub use step_row::{
-    step_mark, step_row, Fold, Gutter, StepEntry, StepMark, StepRow, StepRowResponse, Timeline,
+    step_mark, step_row, Fold, Gutter, StepEntry, StepMark, StepRow, StepRowResponse, ThinMark,
+    Timeline,
 };
 pub use tabs::{line_tabs, LineTabs, LineTabsResponse};
 pub use text_field::{text_field, TextField, TextFieldResponse};

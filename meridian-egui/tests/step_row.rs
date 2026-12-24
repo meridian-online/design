@@ -25,7 +25,7 @@ use meridian_design::spacing::{SPACE_1, SPACE_3, SPACE_4};
 use meridian_design::viz::STATUS;
 use meridian_egui::{
     step_mark, step_row, theme, Fold, Gutter, Mode, StepEntry, StepMark, StepRow, StepRowResponse,
-    Timeline,
+    ThinMark, Timeline,
 };
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -438,6 +438,37 @@ fn a_step_mark_is_a_square_cell_with_the_focused_treatment() {
         );
         assert_eq!(fills[0].kind, StrokeKind::Inside);
         assert_eq!(fills[0].radius, egui::CornerRadius::ZERO);
+    }
+}
+
+#[test]
+fn a_step_mark_on_the_frame_takes_the_frame_s_hover_fill() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        for (on_frame, fill) in [
+            (false, sem.rows.hover_background),
+            (true, sem.surfaces.frame_hover),
+        ] {
+            let mut h = Harness::builder()
+                .with_size(egui::vec2(80.0, 80.0))
+                .build_ui_state(
+                    move |ui, out: &mut MarkOut| {
+                        theme::apply(ui.ctx(), mode);
+                        let cell = ThinMark::from(StepMark::Ok);
+                        let cell = if on_frame { cell.on_frame() } else { cell };
+                        out.rect = Some(step_mark(ui, cell, false).rect);
+                    },
+                    MarkOut { rect: None },
+                );
+            h.run();
+            let cell = h.state().rect.unwrap();
+            h.hover_at(cell.center());
+            h.run();
+            let fills = on_row(&painted(&h, mode), cell);
+            assert_eq!(fills.len(), 1, "{mode:?} {on_frame}: {fills:?}");
+            assert_eq!(fills[0].fill, ink(fill), "{mode:?} {on_frame}");
+            assert_eq!(fills[0].radius, egui::CornerRadius::ZERO);
+        }
     }
 }
 
