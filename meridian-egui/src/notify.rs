@@ -392,9 +392,14 @@ pub const DEFAULT_TOAST_SECONDS: f64 = 4.0;
 /// Transient toasts, drawn anchored to the bottom-right of the viewport,
 /// self-expiring. The host owns the instance and calls [`ToastLayer::show`]
 /// every frame.
+///
+/// A toast has nothing to press, so the pointer goes through it to whatever is
+/// beneath. It is at most as wide as a banner, and longer text wraps.
 pub struct ToastLayer {
     items: Vec<ToastEntry>,
     duration: f64,
+    /// When the stack now showing first appeared; `None` while none is.
+    shown_since: Option<f64>,
 }
 
 impl Default for ToastLayer {
@@ -410,6 +415,7 @@ impl ToastLayer {
         Self {
             items: Vec::new(),
             duration: DEFAULT_TOAST_SECONDS,
+            shown_since: None,
         }
     }
 
@@ -419,6 +425,7 @@ impl ToastLayer {
         Self {
             items: Vec::new(),
             duration: seconds,
+            shown_since: None,
         }
     }
 
@@ -460,30 +467,11 @@ impl ToastLayer {
         let now = ctx.input(|i| i.time);
         self.tick(now);
         if self.items.is_empty() {
+            self.shown_since = None;
             return;
         }
 
-        let t = ctx.tokens();
-        let style = ctx.style_of(ctx.theme());
-        let sem = semantic(style.visuals.dark_mode);
-
-        egui::Area::new(egui::Id::new("meridian_toast_layer"))
-            .anchor(Align2::RIGHT_BOTTOM, egui::vec2(-t.pane_gap, -t.pane_gap))
-            .order(egui::Order::Foreground)
-            .show(ctx, |ui| {
-                for entry in &self.items {
-                    card_frame(&style, t)
-                        .inner_margin(Margin::symmetric(t.space[4] as i8, t.space[2] as i8))
-                        .show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                severity_dot(ui, sem, entry.toast.severity);
-                                ui.add_space(t.icon_label_gap);
-                                ui.label(&entry.toast.text);
-                            });
-                        });
-                    ui.add_space(t.control_gap);
-                }
-            });
+        self.paint(ctx, now);
 
         if let Some(next) = self
             .items
@@ -493,6 +481,98 @@ impl ToastLayer {
         {
             let wait = (next - now).max(0.0);
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+        }
+    }
+
+    /// Paint the cards, the stack's foot in the bottom-right corner.
+    ///
+    /// Painted rather than built from an `egui::Area` and labels, because a
+    /// toast must not take the pointer from what is under it and egui has no
+    /// widget that lets go of it: hit testing drops a control wholly covered by
+    /// a widget on a higher layer whatever that widget senses, so an area with
+    /// `interactable(false)` still swallows the click.
+    fn paint(&mut self, ctx: &egui::Context, now: f64) {
+        let t = ctx.tokens();
+        let style = ctx.style_of(ctx.theme());
+        let sem = semantic(style.visuals.dark_mode);
+        let id = egui::Id::new("meridian_toast_layer");
+        let layer = egui::LayerId::new(egui::Order::Foreground, id);
+
+        // A stack arriving comes to the front and fades in, as an area does; a
+        // popover or a modal opened after it is drawn over it.
+        let since = *self.shown_since.get_or_insert_with(|| {
+            ctx.memory_mut(|m| m.areas_mut().move_to_top(layer));
+            now
+        });
+        let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
+        let fade = egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0);
+        let mut painter = ctx.layer_painter(layer);
+        painter.multiply_opacity(egui::emath::easing::quadratic_out(fade));
+        if fade < 1.0 {
+            ctx.request_repaint();
+        }
+
+        let window = ctx.content_rect();
+        let frame = card_frame(&style, t)
+            .inner_margin(Margin::symmetric(t.space[4] as i8, t.space[2] as i8));
+        let dot = t.space[4];
+        let lead = dot + style.spacing.item_spacing.x + t.icon_label_gap;
+        // No wider than a banner, nor than the window leaves.
+        let card_width = t.modal_width_narrow.min(window.width() - 2.0 * t.pane_gap);
+        let text_width = (card_width - frame.total_margin().sum().x - lead).max(0.0);
+        let font = egui::TextStyle::Body.resolve(&style);
+        let ink = style.visuals.text_color();
+        let galleys: Vec<_> = self
+            .items
+            .iter()
+            .map(|e| painter.layout(e.toast.text.clone(), font.clone(), ink, text_width))
+            .collect();
+
+        // The stack shares one left edge, its widest card's, and is drawn from the
+        // top so assistive technology reads it in arrival order.
+        let margin = frame.total_margin();
+        let gap = style.spacing.item_spacing.y + t.control_gap;
+        let row_height = |g: &egui::Galley| g.size().y.max(style.spacing.interact_size.y);
+        let widest = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max);
+        let stack: f32 = galleys
+            .iter()
+            .map(|g| row_height(g) + margin.sum().y + gap)
+            .sum();
+        // On a whole pixel, rounded away from the corner so the gap is never cut.
+        let ppp = ctx.pixels_per_point();
+        let snap = |v: f32| (v * ppp).floor() / ppp;
+        let left = snap(window.right() - t.pane_gap - margin.right - widest - lead);
+        let mut top = snap(window.bottom() - t.pane_gap - stack);
+        for (i, (entry, galley)) in self.items.iter().zip(galleys).enumerate() {
+            let content = egui::Rect::from_min_size(
+                egui::pos2(left, top + margin.top),
+                egui::vec2(lead + galley.size().x, row_height(&galley)),
+            );
+            top += content.height() + margin.sum().y + gap;
+            let text = egui::Rect::from_min_size(
+                egui::pos2(left + lead, content.center().y - galley.size().y / 2.0),
+                galley.size(),
+            );
+            // The dot is centred on the first line, whatever the text wraps to.
+            let first_line = galley.rows.first().map_or(text.height(), |r| r.height());
+            painter.add(frame.paint(content));
+            painter.circle_filled(
+                egui::pos2(left + dot / 2.0, text.top() + first_line / 2.0),
+                dot / 2.0,
+                to_color32(sem.role(entry.toast.severity.role()).background.base),
+            );
+            painter.galley(text.min, galley, ink);
+            // What a label would publish: a painted string has no node of its own.
+            ctx.accesskit_node_builder(id.with(i), |node| {
+                node.set_role(egui::accesskit::Role::Label);
+                node.set_value(entry.toast.text.clone());
+                node.set_bounds(egui::accesskit::Rect {
+                    x0: text.left().into(),
+                    y0: text.top().into(),
+                    x1: text.right().into(),
+                    y1: text.bottom().into(),
+                });
+            });
         }
     }
 }

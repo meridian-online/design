@@ -7,6 +7,8 @@
 //! tessellation path only, so they are green on a headless CI runner with no
 //! GPU and carry no pixel baselines.
 
+mod common;
+
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 use meridian_egui::{
@@ -598,6 +600,143 @@ fn toast_layer_renders_queued_toasts() {
     );
     harness.run();
     harness.get_by_label("dataset saved");
+}
+
+/// A button filling the window's bottom-right corner, under the toasts: the
+/// toast layer, and how many clicks the button took.
+fn button_under_toasts(texts: &[&str]) -> Harness<'static, (ToastLayer, usize)> {
+    let mut layer = ToastLayer::with_duration(600.0);
+    for text in texts {
+        layer.push(Toast::new(Severity::Success, *text));
+    }
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(900.0, 700.0))
+        .build_ui_state(
+            |ui, (layer, clicks): &mut (ToastLayer, usize)| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let corner = egui::Rect::from_min_max(egui::pos2(300.0, 400.0), WINDOW.max);
+                if ui.put(corner, egui::Button::new("beneath")).clicked() {
+                    *clicks += 1;
+                }
+                layer.show(ui.ctx());
+            },
+            (layer, 0),
+        );
+    harness.run();
+    harness
+}
+
+const WINDOW: egui::Rect = egui::Rect {
+    min: egui::Pos2::ZERO,
+    max: egui::pos2(900.0, 700.0),
+};
+
+/// The toast cards a light frame painted, top to bottom.
+fn toast_cards<S>(harness: &Harness<'_, S>) -> Vec<egui::Rect> {
+    let sem = meridian_design::semantic(false);
+    boxes_of(
+        harness,
+        theme::to_color32(sem.surfaces.overlay),
+        meridian_design::radius::PANEL,
+    )
+}
+
+#[test]
+fn a_click_on_a_toast_lands_on_the_control_beneath_it() {
+    let mut harness = button_under_toasts(&["dataset saved"]);
+    let card = toast_cards(&harness)[0];
+    // The words, the severity dot and the bare card: each is a place egui could
+    // have put a widget of its own.
+    let label = harness.get_by_label("dataset saved").rect();
+    let dot = egui::pos2(card.left() + 14.0, card.center().y);
+    let bare = card.min + egui::vec2(3.0, 3.0);
+    for (n, at) in [label.center(), dot, bare].into_iter().enumerate() {
+        harness.hover_at(at);
+        harness.run();
+        harness.drag_at(at);
+        harness.run();
+        harness.drop_at(at);
+        harness.run();
+        assert_eq!(harness.state().1, n + 1, "the click at {at:?} was lost");
+        assert_eq!(harness.state().0.len(), 1, "the toast is still up");
+    }
+}
+
+#[test]
+fn a_modal_opened_after_a_toast_is_drawn_over_it() {
+    let mut layer = ToastLayer::with_duration(600.0);
+    layer.push(Toast::new(Severity::Success, "dataset saved"));
+    let mut harness = Harness::new_ui_state(
+        |ui, (layer, open): &mut (ToastLayer, bool)| {
+            theme::apply(ui.ctx(), Mode::Light);
+            layer.show(ui.ctx());
+            if *open {
+                ModalLayer::show(ui.ctx(), "after", &ModalChrome::new(), |ui| {
+                    ui.label("modal body")
+                });
+            }
+        },
+        (layer, false),
+    );
+    harness.run();
+    harness.state_mut().1 = true;
+    harness.run();
+    let texts: Vec<String> = common::text_baselines(&harness)
+        .into_iter()
+        .map(|(text, _)| text)
+        .collect();
+    let at = |want: &str| texts.iter().position(|t| t == want).expect(want);
+    assert!(at("dataset saved") < at("modal body"), "{texts:?}");
+}
+
+#[test]
+fn a_long_toast_wraps_inside_the_banner_width() {
+    let path = format!("Moved to /{}", "a-long-folder-name/".repeat(12));
+    let unbroken = "x".repeat(300);
+    let harness = button_under_toasts(&[&path, &unbroken, "saved"]);
+    let cards = toast_cards(&harness);
+    assert_eq!(cards.len(), 3);
+    let t = meridian_egui::TOKENS;
+    for (card, text) in cards
+        .iter()
+        .zip([path.as_str(), unbroken.as_str(), "saved"])
+    {
+        assert!(
+            card.width() <= t.modal_width_narrow + 0.01,
+            "a toast is at most as wide as a banner: {card:?}"
+        );
+        assert!(WINDOW.contains_rect(*card), "off the window: {card:?}");
+        assert!(
+            card.contains_rect(harness.get_by_label(text).rect()),
+            "the text leaves its card: {card:?}"
+        );
+    }
+    // Wrapped, not cut: the long ones are taller than the one-line toast.
+    assert!(cards[0].height() > cards[2].height());
+    assert!(cards[1].height() > cards[2].height());
+    assert!(cards[2].width() < 200.0, "a short toast hugs its text");
+}
+
+#[test]
+fn a_toast_keeps_inside_a_window_narrower_than_a_banner() {
+    let mut layer = ToastLayer::new();
+    layer.push(Toast::new(Severity::Error, "a long message ".repeat(12)));
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(300.0, 400.0))
+        .build_ui_state(
+            |ui, layer: &mut ToastLayer| {
+                theme::apply(ui.ctx(), Mode::Light);
+                layer.show(ui.ctx());
+            },
+            layer,
+        );
+    harness.run();
+    let card = toast_cards(&harness)[0];
+    let gap = meridian_egui::TOKENS.pane_gap;
+    assert!(
+        card.left() >= gap - 0.01 && card.right() <= 300.0 - gap + 0.01,
+        "{card:?}"
+    );
 }
 
 // ─── the keycap chips in a modal footer ──────────────────────────────────────
