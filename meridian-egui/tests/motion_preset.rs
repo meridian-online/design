@@ -7,8 +7,8 @@ mod common;
 
 use std::time::Duration;
 
-use common::{ink, near, painted, text_baselines};
-use egui::{pos2, vec2, CornerRadius, PointerButton, Rect};
+use common::{ink, near, painted};
+use egui::{pos2, vec2, CornerRadius, PointerButton, Rect, Shape};
 use egui_kittest::Harness;
 use meridian_design::marks::StepMark;
 use meridian_design::semantic::{semantic, Role};
@@ -319,10 +319,25 @@ fn pressed_candidate_button_does_not_truncate_its_label() {
     for _ in 0..5 {
         h.step();
     }
-    let labels = text_baselines(&h);
+    fn laid_out_texts(shape: &Shape, out: &mut Vec<(String, bool)>) {
+        match shape {
+            Shape::Vec(shapes) => shapes.iter().for_each(|s| laid_out_texts(s, out)),
+            Shape::Text(t) => {
+                let rendered: String = t.galley.rows.iter().map(|r| r.text()).collect();
+                out.push((rendered, t.galley.elided));
+            }
+            _ => {}
+        }
+    }
+    let mut rendered = Vec::new();
+    for clipped in &h.output().shapes {
+        laid_out_texts(&clipped.shape, &mut rendered);
+    }
     assert!(
-        labels.iter().any(|(text, _)| text == "Apply filter"),
-        "pressed candidate button must keep full label without ellipsis; got {labels:?}"
+        rendered
+            .iter()
+            .any(|(text, elided)| text == "Apply filter" && !*elided),
+        "pressed candidate button must render full non-elided glyphs; got {rendered:?}"
     );
 }
 
