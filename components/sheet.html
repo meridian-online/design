@@ -2609,10 +2609,17 @@ document.querySelectorAll('.spec').forEach(spec => {
   function wireRowGlow(container, rowSel, glowSel) {
     const glow = container.querySelector(glowSel);
     if (!glow) return;
+    const hide = () => { glow.style.opacity = '0'; };
     const move = row => {
-      if (!row || !container.contains(row)) { glow.style.opacity = '0'; return; }
+      if (!row || !container.contains(row)) { hide(); return; }
+      const wasHidden = glow.style.opacity !== '1';
+      if (wasHidden) glow.style.transition = 'none';
       glow.style.transform = `translateY(${row.offsetTop}px)`;
       glow.style.height = row.offsetHeight + 'px';
+      if (wasHidden) {
+        void glow.offsetHeight;
+        glow.style.transition = '';
+      }
       glow.style.opacity = '1';
     };
     container.addEventListener('pointermove', e => {
@@ -2624,10 +2631,15 @@ document.querySelectorAll('.spec').forEach(spec => {
       if (row) move(row);
     });
     container.addEventListener('pointerleave', () => {
-      if (!container.contains(document.activeElement)) glow.style.opacity = '0';
+      const active = document.activeElement;
+      if (active && container.contains(active) && active.matches(':focus-visible')) {
+        move(active.closest(rowSel));
+      } else {
+        hide();
+      }
     });
     container.addEventListener('focusout', e => {
-      if (!e.relatedTarget || !container.contains(e.relatedTarget)) glow.style.opacity = '0';
+      if (!e.relatedTarget || !container.contains(e.relatedTarget)) hide();
     });
   }
   document.querySelectorAll('[data-live-vtabs]').forEach(list => {
@@ -2785,7 +2797,11 @@ document.querySelectorAll('.spec').forEach(spec => {
 
   // ---- Beat 04: Anchored popovers + live error field
   function closeAllPopovers() {
-    document.querySelectorAll('[data-pop-panel]').forEach(p => { p.hidden = true; });
+    document.querySelectorAll('[data-pop-panel]').forEach(p => {
+      p.hidden = true;
+      const glow = p.querySelector('.lpop-glow');
+      if (glow) glow.style.opacity = '0';
+    });
     document.querySelectorAll('[data-pop-btn]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   }
   document.querySelectorAll('[data-pop-btn]').forEach(btn => {
