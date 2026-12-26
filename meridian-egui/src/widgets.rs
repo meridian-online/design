@@ -21,6 +21,9 @@ use meridian_design::{control, focus, radius};
 
 use crate::align::LayoutInfo;
 use crate::icons::Icon;
+use crate::motion::{
+    motion_settings, CANDIDATE_BAND_HEIGHT, CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_CHIP,
+};
 use crate::theme::to_color32;
 use crate::{MeridianUi, Mode};
 
@@ -143,8 +146,13 @@ pub fn pane_header_with(
 ) -> Response {
     let sem = semantic(mode_of(ui).is_dark());
     let tokens = ui.tokens();
-    // The smallest rung that is a self-sufficient pointer target.
-    let height = control::HEIGHT_MD;
+    // The smallest rung that is a self-sufficient pointer target (or the 36 px
+    // candidate band height so 28 px controls fit cleanly inside).
+    let height = if motion_settings(ui.ctx()).is_candidate() {
+        CANDIDATE_BAND_HEIGHT
+    } else {
+        control::HEIGHT_MD
+    };
 
     let (rect, response) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), height), Sense::hover());
@@ -287,13 +295,20 @@ pub fn status_pill(ui: &mut egui::Ui, icon: &Icon, label: &str, role: Role) -> R
         .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, ui.is_enabled(), label));
 
     if ui.is_rect_visible(rect) {
-        let radius = egui::CornerRadius::same(tokens.radius_chip.round() as u8);
+        let candidate = motion_settings(ui.ctx()).is_candidate();
+        let chip_r = if candidate {
+            CANDIDATE_RADIUS_CHIP
+        } else {
+            tokens.radius_chip
+        };
+        let stroke_w = if candidate { CANDIDATE_HAIRLINE } else { 1.0 };
+        let radius = egui::CornerRadius::same(chip_r.round() as u8);
         let painter = ui.painter();
         painter.rect_filled(rect, radius, to_color32(colours.background.base));
         painter.rect_stroke(
             rect,
             radius,
-            egui::Stroke::new(1.0, to_color32(colours.border.base)),
+            egui::Stroke::new(stroke_w, to_color32(colours.border.base)),
             StrokeKind::Inside,
         );
 

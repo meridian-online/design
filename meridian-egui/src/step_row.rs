@@ -74,8 +74,8 @@ use crate::button::label_galley;
 use crate::icons::Icon;
 use crate::list_row::{list_row, paint_wash, ListRow, RowHeight};
 use crate::motion::{
-    animate_eased, clear_transition, motion_settings, scale_alpha, CANDIDATE_HAIRLINE,
-    CANDIDATE_RADIUS_CHIP, DURATION_MICRO_S, DURATION_MORPH_S,
+    animate_eased, clear_transition, motion_settings, paint_rotating_chevron, scale_alpha,
+    CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_CHIP, DURATION_MICRO_S, DURATION_MORPH_S,
 };
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, focus_ring_corners, mode_of};
@@ -458,6 +458,7 @@ pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) ->
     if ui.is_rect_visible(rect) {
         let mode = mode_of(ui);
         let sem = semantic(mode.is_dark());
+        let candidate = motion_settings(ui.ctx()).is_candidate();
         let hover = if on_frame {
             sem.surfaces.frame_hover
         } else {
@@ -465,13 +466,36 @@ pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) ->
         };
         let painter = ui.painter();
         if focused {
-            paint_wash(painter, rect, mode.is_dark());
+            if candidate {
+                painter.rect(
+                    rect.shrink(1.0),
+                    egui::CornerRadius::same(CANDIDATE_RADIUS_CHIP.round() as u8),
+                    to_color32(sem.rows.selected_background),
+                    Stroke::new(CANDIDATE_HAIRLINE, to_color32(sem.rows.selected_border)),
+                    StrokeKind::Inside,
+                );
+            } else {
+                paint_wash(painter, rect, mode.is_dark());
+            }
         } else if response.hovered() {
-            painter.rect_filled(rect, radius::NONE, to_color32(hover));
+            let corner = if candidate {
+                CANDIDATE_RADIUS_CHIP
+            } else {
+                radius::NONE
+            };
+            painter.rect_filled(rect, corner, to_color32(hover));
         }
         paint_mark(painter, t, rect.center(), mark, mode);
         if response.has_focus() {
-            focus_ring(ui, rect, radius::NONE);
+            focus_ring(
+                ui,
+                rect,
+                if candidate {
+                    CANDIDATE_RADIUS_CHIP
+                } else {
+                    radius::NONE
+                },
+            );
         }
     }
     response
@@ -810,27 +834,6 @@ fn paint_row(
         galley,
         Color32::PLACEHOLDER,
     );
-}
-
-/// Paint a fold chevron rotated smoothly from right (`t = 0.0`) to down (`t = 1.0`).
-fn paint_rotating_chevron(
-    painter: &egui::Painter,
-    centre: Pos2,
-    size: f32,
-    t: f32,
-    ink: Color32,
-) {
-    let angle = t.clamp(0.0, 1.0) * std::f32::consts::FRAC_PI_2;
-    let (sin, cos) = angle.sin_cos();
-    let rot = |dx: f32, dy: f32| -> Pos2 {
-        Pos2::new(
-            centre.x + dx * cos - dy * sin,
-            centre.y + dx * sin + dy * cos,
-        )
-    };
-    let arm = size * 0.24;
-    let points = vec![rot(-arm * 0.5, -arm), rot(arm * 0.6, 0.0), rot(-arm * 0.5, arm)];
-    painter.add(Shape::line(points, Stroke::new(1.35, ink)));
 }
 
 /// The gutter: lanes passing, arriving and leaving, then the mark over them on

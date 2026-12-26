@@ -36,6 +36,10 @@ use egui::{Align, Layout, RichText};
 use meridian_design::semantic;
 
 use crate::key_chip::{chip_height, key_chip};
+use crate::motion::{
+    candidate_modal_hairline, candidate_modal_shadow, motion_settings, CANDIDATE_HAIRLINE,
+    CANDIDATE_RADIUS_PANEL,
+};
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
@@ -193,6 +197,31 @@ pub fn card_frame(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
         .shadow(style.visuals.window_shadow)
 }
 
+/// Modal card frame aware of the context's preview preset: in Candidate mode
+/// uses Softened B's `10 px` corners, `0.5 px` warm hairline, and wide soft
+/// diffused modal shadow; in Current mode delegates to [`card_frame`].
+pub(crate) fn card_frame_for_ctx(
+    ctx: &egui::Context,
+    style: &egui::Style,
+    tokens: &Tokens,
+) -> egui::Frame {
+    if motion_settings(ctx).is_candidate() {
+        let dark = style.visuals.dark_mode;
+        let sem = semantic(dark);
+        egui::Frame::new()
+            .fill(to_color32(sem.surfaces.overlay))
+            .stroke(egui::Stroke::new(
+                CANDIDATE_HAIRLINE,
+                candidate_modal_hairline(dark),
+            ))
+            .corner_radius(CANDIDATE_RADIUS_PANEL)
+            .inner_margin(egui::Margin::same(tokens.modal_padding as i8))
+            .shadow(candidate_modal_shadow(dark))
+    } else {
+        card_frame(style, tokens)
+    }
+}
+
 /// The overlay card's surface, rule and corner with no padding and no shadow:
 /// what a modal card and a popover share, so the two cannot drift.
 pub(crate) fn overlay_surface(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
@@ -309,7 +338,7 @@ pub fn overlay_frame<R>(
     chrome: &ModalChrome,
     body: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
-    let frame = card_frame(ui.style(), ui.tokens());
+    let frame = card_frame_for_ctx(ui.ctx(), ui.style(), ui.tokens());
     frame.show(ui, |ui| chrome_contents(ui, chrome, body)).inner
 }
 
@@ -350,7 +379,7 @@ impl ModalLayer {
 
         let response = egui::Modal::new(egui::Id::new(id_salt))
             .backdrop_color(scrim)
-            .frame(card_frame(&style, t))
+            .frame(card_frame_for_ctx(ctx, &style, t))
             .show(ctx, |ui| chrome_contents(ui, chrome, body));
 
         ModalLayerResponse {

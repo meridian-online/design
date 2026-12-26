@@ -21,6 +21,10 @@ use egui::{Align, Align2, Layout, Margin, RichText};
 use meridian_design::{semantic, Role, Semantic};
 
 use crate::button::{button, Button, Weight};
+use crate::motion::{
+    candidate_overlay_hairline, candidate_overlay_shadow, motion_settings, CANDIDATE_HAIRLINE,
+    CANDIDATE_RADIUS_PANEL,
+};
 use crate::theme::to_color32;
 use crate::MeridianUi;
 
@@ -277,7 +281,7 @@ impl NotificationLayer {
             .show(ctx, |ui| {
                 for n in &self.items {
                     ui.push_id(n.id, |ui| {
-                        card_frame(&style, t).show(ui, |ui| {
+                        card_frame(ctx, &style, t).show(ui, |ui| {
                             let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
                             ui.set_width(inner_w);
                             let card_left = ui.cursor().left();
@@ -504,8 +508,13 @@ impl ToastLayer {
             ctx.memory_mut(|m| m.areas_mut().move_to_top(layer));
             now
         });
-        let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
-        let fade = egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0);
+        let settings = motion_settings(ctx);
+        let fade = if settings.reduced_motion {
+            1.0
+        } else {
+            let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
+            egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0)
+        };
         let mut painter = ctx.layer_painter(layer);
         painter.multiply_opacity(egui::emath::easing::quadratic_out(fade));
         if fade < 1.0 {
@@ -513,7 +522,7 @@ impl ToastLayer {
         }
 
         let window = ctx.content_rect();
-        let frame = card_frame(&style, t)
+        let frame = card_frame(ctx, &style, t)
             .inner_margin(Margin::symmetric(t.space[4] as i8, t.space[2] as i8));
         let dot = t.space[4];
         let lead = dot + style.spacing.item_spacing.x + t.icon_label_gap;
@@ -580,14 +589,27 @@ impl ToastLayer {
 /// The banner/toast card: overlay surface, a 1px rule in the default border
 /// ink, panel radius, overlay elevation shadow — a hard shadow with no blur.
 /// The toast keeps this card and takes its own margin.
-fn card_frame(style: &egui::Style, t: &crate::tokens::Tokens) -> egui::Frame {
-    let sem = semantic(style.visuals.dark_mode);
-    egui::Frame::new()
-        .fill(to_color32(sem.surfaces.overlay))
-        .stroke(egui::Stroke::new(1.0, to_color32(sem.borders.default_)))
-        .corner_radius(t.radius_panel)
-        .inner_margin(Margin::same(t.panel_padding as i8))
-        .shadow(style.visuals.popup_shadow)
+fn card_frame(ctx: &egui::Context, style: &egui::Style, t: &crate::tokens::Tokens) -> egui::Frame {
+    let dark = style.visuals.dark_mode;
+    let sem = semantic(dark);
+    if motion_settings(ctx).is_candidate() {
+        egui::Frame::new()
+            .fill(to_color32(sem.surfaces.overlay))
+            .stroke(egui::Stroke::new(
+                CANDIDATE_HAIRLINE,
+                candidate_overlay_hairline(dark),
+            ))
+            .corner_radius(CANDIDATE_RADIUS_PANEL)
+            .inner_margin(Margin::same(t.panel_padding as i8))
+            .shadow(candidate_overlay_shadow(dark))
+    } else {
+        egui::Frame::new()
+            .fill(to_color32(sem.surfaces.overlay))
+            .stroke(egui::Stroke::new(1.0, to_color32(sem.borders.default_)))
+            .corner_radius(t.radius_panel)
+            .inner_margin(Margin::same(t.panel_padding as i8))
+            .shadow(style.visuals.popup_shadow)
+    }
 }
 
 /// The severity accent: a small filled dot in the role's solid, sized off

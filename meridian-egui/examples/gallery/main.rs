@@ -40,6 +40,7 @@ impl eframe::App for Gallery {
         egui::CentralPanel::default()
             .frame(panel)
             .show(ui, |ui| {
+                ui.set_style(style);
                 egui::ScrollArea::vertical()
                     .auto_shrink(false)
                     .show(ui, |ui| body::show(ui, &mut self.state));

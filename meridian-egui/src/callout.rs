@@ -17,6 +17,7 @@ use meridian_design::semantic::{semantic, Role};
 use meridian_design::typography::UI_SIZE;
 
 use crate::icons::{self, Icon};
+use crate::motion::{motion_settings, CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_PANEL};
 use crate::theme::to_color32;
 use crate::widgets::medium_family;
 use crate::MeridianUi;
@@ -86,10 +87,22 @@ impl<'a> Callout<'a> {
             ),
         };
 
+        let candidate = motion_settings(ui.ctx()).is_candidate();
         let frame = egui::Frame::new()
             .fill(to_color32(fill))
-            .stroke(egui::Stroke::new(HAIRLINE, to_color32(border)))
-            .corner_radius(t.radius_panel)
+            .stroke(egui::Stroke::new(
+                if candidate {
+                    CANDIDATE_HAIRLINE
+                } else {
+                    HAIRLINE
+                },
+                to_color32(border),
+            ))
+            .corner_radius(if candidate {
+                CANDIDATE_RADIUS_PANEL
+            } else {
+                t.radius_panel
+            })
             .shadow(egui::epaint::Shadow::NONE)
             .inner_margin(egui::Margin::symmetric(
                 pad_x.round() as i8,

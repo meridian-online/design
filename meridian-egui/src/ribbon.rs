@@ -54,6 +54,10 @@ use crate::button::{
     button_size, content_end, mark_unavailable, paint_button, Button, ButtonPaint, Weight,
 };
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
+use crate::motion::{
+    motion_settings, CANDIDATE_BAND_HEIGHT, CANDIDATE_CONTROL_MD, CANDIDATE_RADIUS_CONTROL,
+    CANDIDATE_RADIUS_ROW_INSET,
+};
 use crate::theme::to_color32;
 use crate::widgets::{
     cap_centred_galley_top, focus_ring_corners, medium_family, paint_open_cell, OpenSide,
@@ -186,8 +190,13 @@ fn maritime(dark: bool, step: usize) -> Color32 {
 /// edge are clipped and take no pointer.
 pub fn ribbon_tabs(ui: &mut egui::Ui, tabs: RibbonTabs<'_>) -> RibbonTabsResponse {
     let t = ui.tokens();
+    let strip_h = if motion_settings(ui.ctx()).is_candidate() {
+        CANDIDATE_CONTROL_MD
+    } else {
+        ROW_GRID
+    };
     let (strip, response) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(0.0), ROW_GRID),
+        Vec2::new(ui.available_width().max(0.0), strip_h),
         Sense::hover(),
     );
     let side = t.space[4];
@@ -303,7 +312,13 @@ fn paint(
     let sem = semantic(dark);
     let c = to_color32;
     let painter = ui.painter_at(strip);
-    let corner = t.radius_control.round() as u8;
+    let candidate = motion_settings(ui.ctx()).is_candidate();
+    let tab_radius = if candidate {
+        CANDIDATE_RADIUS_CONTROL
+    } else {
+        t.radius_control
+    };
+    let corner = tab_radius.round() as u8;
 
     // The strip, then its rule along the foot. An open cell paints over the
     // rule below it.
@@ -373,7 +388,7 @@ fn paint(
         );
 
         if r.has_focus() {
-            let ring = focus::ring_radius(t.radius_control).round() as u8;
+            let ring = focus::ring_radius(tab_radius).round() as u8;
             let corners = top_corners(ring);
             focus_ring_corners(ui, rect, corners);
         }
@@ -552,8 +567,14 @@ fn lay_out<'a>(
 /// what still does not fit is clipped at its trailing edge.
 pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
     let t = ui.tokens();
+    let candidate = motion_settings(ui.ctx()).is_candidate();
+    let band_h = if candidate {
+        CANDIDATE_BAND_HEIGHT
+    } else {
+        BAND_HEIGHT
+    };
     let (band, response) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(0.0), BAND_HEIGHT),
+        Vec2::new(ui.available_width().max(0.0), band_h),
         Sense::hover(),
     );
 
@@ -612,12 +633,19 @@ pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
     if ui.is_rect_visible(band) {
         let sem = semantic(list.visuals().dark_mode);
         let painter = list.painter();
-        painter.rect_filled(band, CornerRadius::ZERO, to_color32(sem.surfaces.raised));
-        painter.rect_filled(
-            Rect::from_min_max(egui::pos2(band.left(), band.bottom() - 1.0), band.max),
-            CornerRadius::ZERO,
-            to_color32(sem.borders.subtle),
-        );
+        let band_corners = if candidate {
+            CornerRadius::same(CANDIDATE_RADIUS_ROW_INSET.round() as u8)
+        } else {
+            CornerRadius::ZERO
+        };
+        painter.rect_filled(band, band_corners, to_color32(sem.surfaces.raised));
+        if !candidate {
+            painter.rect_filled(
+                Rect::from_min_max(egui::pos2(band.left(), band.bottom() - 1.0), band.max),
+                CornerRadius::ZERO,
+                to_color32(sem.borders.subtle),
+            );
+        }
         for d in &dividers {
             painter.rect_filled(*d, CornerRadius::ZERO, to_color32(sem.borders.subtle));
         }

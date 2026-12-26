@@ -11,7 +11,7 @@
 use std::hash::Hash;
 
 use egui::epaint::Shadow;
-use egui::{Color32, CornerRadius, Id, Painter, Rangef, Rect, Shape};
+use egui::{Color32, CornerRadius, Id, Painter, Pos2, Rangef, Rect, Shape, Stroke};
 use meridian_design::semantic;
 
 use crate::theme::to_color32;
@@ -590,6 +590,62 @@ pub(crate) fn candidate_overlay_shadow(dark: bool) -> Shadow {
             color: Color32::from_rgba_unmultiplied(35, 31, 28, (255.0 * 0.17_f32).round() as u8),
         }
     }
+}
+
+/// Candidate warm hairline colour for modal cards and floating sheets.
+#[must_use]
+pub(crate) fn candidate_modal_hairline(dark: bool) -> Color32 {
+    if dark {
+        Color32::from_rgba_unmultiplied(239, 238, 236, (255.0 * 0.16_f32).round() as u8)
+    } else {
+        Color32::from_rgba_unmultiplied(35, 31, 28, (255.0 * 0.12_f32).round() as u8)
+    }
+}
+
+/// Candidate wide soft diffused shadow for modals and floating sheets.
+#[must_use]
+pub(crate) fn candidate_modal_shadow(dark: bool) -> Shadow {
+    if dark {
+        Shadow {
+            offset: [0, 18],
+            blur: 44,
+            spread: 0,
+            color: Color32::from_rgba_unmultiplied(0, 0, 0, (255.0 * 0.74_f32).round() as u8),
+        }
+    } else {
+        Shadow {
+            offset: [0, 18],
+            blur: 44,
+            spread: 0,
+            color: Color32::from_rgba_unmultiplied(35, 31, 28, (255.0 * 0.22_f32).round() as u8),
+        }
+    }
+}
+
+/// Paint a fold or section chevron rotated smoothly from right (`t = 0.0`) to
+/// down (`t = 1.0`).
+pub(crate) fn paint_rotating_chevron(
+    painter: &Painter,
+    centre: Pos2,
+    size: f32,
+    t: f32,
+    ink: Color32,
+) {
+    let angle = t.clamp(0.0, 1.0) * std::f32::consts::FRAC_PI_2;
+    let (sin, cos) = angle.sin_cos();
+    let rot = |dx: f32, dy: f32| -> Pos2 {
+        Pos2::new(
+            centre.x + dx * cos - dy * sin,
+            centre.y + dx * sin + dy * cos,
+        )
+    };
+    let arm = size * 0.24;
+    let points = vec![
+        rot(-arm * 0.5, -arm),
+        rot(arm * 0.6, 0.0),
+        rot(-arm * 0.5, arm),
+    ];
+    painter.add(Shape::line(points, Stroke::new(1.35, ink)));
 }
 
 /// Paint a diffused shadow behind `rect`.

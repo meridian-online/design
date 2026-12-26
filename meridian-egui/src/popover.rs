@@ -222,6 +222,7 @@ fn show_card<R>(
     };
 
     let margin = match form {
+        Form::General if candidate => egui::Margin::same(CANDIDATE_LIST_INSET as i8),
         Form::General => egui::Margin::ZERO,
         Form::Menu if candidate => egui::Margin::same(CANDIDATE_LIST_INSET as i8),
         Form::Menu => egui::Margin::symmetric(0, gap as i8),

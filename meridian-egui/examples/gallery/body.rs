@@ -15,8 +15,8 @@ use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
 use meridian_egui::motion::{
-    CANDIDATE_CONTROL_MD, CANDIDATE_HAIRLINE, CANDIDATE_LIST_INSET, CANDIDATE_RADIUS_PANEL,
-    CANDIDATE_RADIUS_ROW_INSET,
+    CANDIDATE_BAND_HEIGHT, CANDIDATE_CONTROL_MD, CANDIDATE_HAIRLINE, CANDIDATE_LIST_INSET,
+    CANDIDATE_RADIUS_PANEL, CANDIDATE_RADIUS_ROW_INSET,
 };
 use meridian_egui::{
     align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, loading,
@@ -211,7 +211,12 @@ fn figures(ui: &mut egui::Ui, body: impl FnOnce(&mut egui::Ui)) {
 /// teaching message.
 fn band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) {
     let sem = semantic(ui.visuals().dark_mode);
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, BAND_HEIGHT), Sense::hover());
+    let h = if motion_settings(ui.ctx()).is_candidate() {
+        CANDIDATE_BAND_HEIGHT
+    } else {
+        BAND_HEIGHT
+    };
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, h), Sense::hover());
     let painter = ui.painter();
     painter.rect_filled(
         rect,
@@ -273,6 +278,8 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
         };
         if button(ui, Button::new(other)).clicked {
             state.mode = state.mode.toggled();
+            theme::apply(ui.ctx(), state.mode);
+            ui.ctx().request_repaint();
         }
         ui.add_space(t.control_gap);
         let presets = [
@@ -1448,7 +1455,7 @@ fn rail(ui: &mut egui::Ui, width: f32, tabs: &[(&str, &str, bool, bool)]) -> Opt
     let c = theme::to_color32;
     let candidate = motion_settings(ui.ctx()).is_candidate();
     if candidate {
-        let rail_w = 220.0_f32.min(width - 40.0);
+        let rail_w = 200.0_f32.min((width - 80.0).max(120.0));
         let gap = 1.0;
         let pad = CANDIDATE_LIST_INSET;
         let rows_h = tabs.len() as f32 * CANDIDATE_CONTROL_MD

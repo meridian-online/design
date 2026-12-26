@@ -22,6 +22,7 @@ use meridian_design::control::KEYCAP_FOOT_WIDTH;
 use meridian_design::typography::CHART_LABEL_SIZE;
 use meridian_design::{radius, semantic};
 
+use crate::motion::{motion_settings, CANDIDATE_RADIUS_CHIP};
 use crate::theme::to_color32;
 use crate::widgets::optically_centred_galley_top;
 use crate::MeridianUi;
@@ -103,7 +104,17 @@ fn keycap_face(rect: Rect) -> Rect {
 fn paint_keycap(ui: &egui::Ui, rect: Rect, ink: KeyInk) {
     let sem = semantic(ui.visuals().dark_mode);
     let painter = ui.painter();
-    let corner = CornerRadius::same(radius::CHIP.round() as u8);
+    let chip_r = if motion_settings(ui.ctx()).is_candidate() {
+        // 5 px on row keycaps, 4 px on 16 px in-control keycaps so the 2 px foot stays crisp.
+        if rect.height() <= 17.0 {
+            4.0
+        } else {
+            CANDIDATE_RADIUS_CHIP
+        }
+    } else {
+        radius::CHIP
+    };
+    let corner = CornerRadius::same(chip_r.round() as u8);
     let (face, rule, foot) = match ink {
         KeyInk::Plain | KeyInk::Dimmed => (
             to_color32(sem.surfaces.sunken),

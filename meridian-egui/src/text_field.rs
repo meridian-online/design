@@ -32,6 +32,10 @@ use meridian_design::semantic::{semantic, Role};
 use meridian_design::typography::UI_SIZE;
 
 use crate::icons::Icon;
+use crate::motion::{
+    animate_eased, lerp_color, motion_settings, CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM,
+    CANDIDATE_RADIUS_CONTROL, DURATION_MICRO_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::ring_corners_in;
 use crate::MeridianUi;
@@ -146,12 +150,28 @@ pub fn text_field(ui: &mut egui::Ui, field: TextField<'_>) -> TextFieldResponse 
     let t = ui.tokens();
     let sem = semantic(ui.visuals().dark_mode);
     let c = to_color32;
+    let settings = motion_settings(ui.ctx());
+    let candidate = settings.is_candidate();
     let off = field.unavailable;
-    let height = if field.dense { HEIGHT_SM } else { HEIGHT_MD };
+    let height = if candidate {
+        if field.dense {
+            CANDIDATE_CONTROL_SM
+        } else {
+            CANDIDATE_CONTROL_MD
+        }
+    } else if field.dense {
+        HEIGHT_SM
+    } else {
+        HEIGHT_MD
+    };
     let width = ui.available_width();
     let pad = t.space[3];
     let gap = t.space[2];
-    let radius = t.radius_control.round() as u8;
+    let radius = if candidate {
+        CANDIDATE_RADIUS_CONTROL.round() as u8
+    } else {
+        t.radius_control.round() as u8
+    };
 
     let (field_rect, box_response, message) = ui
         .scope(|ui| {
@@ -271,6 +291,19 @@ pub fn text_field(ui: &mut egui::Ui, field: TextField<'_>) -> TextFieldResponse 
         (c(sem.role(Role::Danger).border.base), 2.0)
     } else if focused {
         (c(sem.borders.focus), 2.0)
+    } else if candidate {
+        let hover_t = animate_eased(
+            ui.ctx(),
+            id.with("tf_hover"),
+            if hovered { 1.0 } else { 0.0 },
+            DURATION_MICRO_S,
+            settings.reduced_motion,
+        )
+        .0;
+        (
+            lerp_color(c(sem.borders.control), c(sem.text.primary), hover_t),
+            1.0,
+        )
     } else if hovered {
         (c(sem.text.primary), 1.0)
     } else {
