@@ -974,31 +974,50 @@ fn candidate_section_run_status_and_text_field_transitions_settle_and_clear_on_b
 
 #[test]
 fn candidate_toast_skips_fade_repaints_under_reduced_motion() {
-    let mut toasts = ToastLayer::new();
-    toasts.push(Toast::new(Severity::Info, "Saved"));
-    let mut h = Harness::builder()
-        .with_size(vec2(640.0, 200.0))
-        .with_step_dt(0.05)
-        .with_max_steps(1)
-        .build_ui_state(
-            |ui, layer: &mut ToastLayer| {
-                theme::apply(ui.ctx(), Mode::Light);
-                set_motion_settings(ui.ctx(), candidate_settings(true));
-                layer.tick(ui.input(|i| i.time));
-                layer.show(ui.ctx());
-            },
-            toasts,
-        );
-    for _ in 0..4 {
+    for reduced in [false, true] {
+        let mut h = Harness::builder()
+            .with_size(vec2(640.0, 200.0))
+            .with_step_dt(0.05)
+            .with_max_steps(1)
+            .build_ui_state(
+                move |ui, layer: &mut ToastLayer| {
+                    theme::apply(ui.ctx(), Mode::Light);
+                    set_motion_settings(ui.ctx(), candidate_settings(reduced));
+                    layer.tick(ui.input(|i| i.time));
+                    layer.show(ui.ctx());
+                },
+                ToastLayer::new(),
+            );
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(next_frame(&h) > Duration::from_secs(1));
+
+        // Push a toast and inspect its very first visible frame (elapsed = 0.0 s < 0.12 s).
+        h.state_mut().push(Toast::new(Severity::Info, "Saved"));
         h.step();
+        if reduced {
+            assert!(
+                next_frame(&h) > Duration::from_millis(500),
+                "reduced-motion toast must skip fade-in immediate repaints on frame 0; got {:?}",
+                next_frame(&h)
+            );
+        } else {
+            assert_eq!(
+                next_frame(&h),
+                Duration::ZERO,
+                "normal-motion toast should request fade-in repaints on frame 0"
+            );
+            for _ in 0..5 {
+                h.step();
+            }
+            assert!(
+                next_frame(&h) > Duration::from_millis(500),
+                "normal-motion toast must stop fade-in repaints once settled; got {:?}",
+                next_frame(&h)
+            );
+        }
     }
-    // Under reduced motion, ToastLayer never asks for an immediate fade-in repaint
-    // (only the ~4 s expiry timer remains).
-    assert!(
-        next_frame(&h) > Duration::from_millis(500),
-        "reduced-motion toast must skip fade-in immediate repaints; got {:?}",
-        next_frame(&h)
-    );
 }
 
 #[test]
