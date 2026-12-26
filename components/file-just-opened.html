@@ -528,9 +528,9 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .graph-loop-path.is
 .graph-edge.is-taken::after { color: var(--m-maritime-9); }
 .graph-fork { grid-column: 6; grid-row: 1 / 4; align-self: stretch; }
 .graph-fork svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.graph-fork path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; }
+.graph-fork path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .graph-fork path.taken { stroke: var(--m-maritime-9); stroke-width: 2; }
-.graph-fork path.dormant { stroke: var(--m-border-subtle); opacity: 0.65; }
+.graph-fork path.dormant { stroke: var(--m-border-strong); stroke-dasharray: 4 3; opacity: 0.55; }
 .gcard {
   position: relative;
   display: flex;
@@ -662,19 +662,22 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .foot .run-area[dat
   animation: wb-shimmer 1.6s linear infinite;
 }
 
-/* Anchored Popover */
+/* Anchored Popover: concentric 4px inset padding + gliding row highlight */
 .pop-wrap { position: relative; display: inline-block; }
 .wpop {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
   z-index: 40;
-  width: 220px;
+  width: 224px;
   background: var(--m-popover-bg);
   border: var(--m-hairline) solid var(--m-border-default);
-  border-radius: var(--m-radius-panel);
+  border-radius: calc(var(--m-radius-panel) + 2px);
   box-shadow: var(--m-shadow-overlay);
-  padding: 4px 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   color: var(--m-text-primary);
   transform-origin: top right;
   animation: wb-pop-in var(--wb-dur-popover) var(--wb-ease) both;
@@ -682,23 +685,38 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .foot .run-area[dat
 html[data-surface="soft-a"] .wpop,
 html[data-surface="soft-b"] .wpop { border-color: transparent; }
 .wpop[hidden] { display: none; }
+.wpop-glow {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 4px;
+  border-radius: max(2px, calc(var(--m-radius-panel) - 2px));
+  background: var(--m-rows-hover-bg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--wb-dur-spatial) var(--wb-ease), height var(--wb-dur-spatial) var(--wb-ease), opacity var(--wb-dur-micro) ease;
+}
 .wpop-row {
+  position: relative;
+  z-index: 1;
   width: 100%;
   appearance: none;
   border: 0;
+  border-radius: max(2px, calc(var(--m-radius-panel) - 2px));
   background: transparent;
   color: var(--m-text-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 24px;
+  height: var(--m-control-md);
   padding: 0 10px;
   font: inherit;
   cursor: pointer;
 }
-.wpop-row:hover { background: var(--m-rows-hover-bg); }
-.wpop-row:focus-visible { outline: none; background: var(--m-rows-cursor-bg); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
-.wpop-sep { height: 1px; background: var(--m-border-divider-overlay); margin: 4px 0; }
+.wpop-row:focus { outline: none; }
+.wpop-row:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.wpop-sep { height: 1px; background: var(--m-border-divider-overlay); margin: 4px 6px; }
 @keyframes wb-pop-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* The grid's own states, on each kind's wash. */
@@ -905,7 +923,7 @@ const graphViewHtml = () => `<div class="graph-view" data-graph-study>
       <div class="graph-fork" aria-hidden="true">
         <svg viewBox="0 0 32 198" preserveAspectRatio="none">
           <path data-gfork="taken" d="M 0 46 L 32 46"/>
-          <path data-gfork="dormant" d="M 0 46 L 14 46 L 14 152 L 32 152"/>
+          <path data-gfork="dormant" d="M 0 46 L 8 46 Q 14 46 14 52 L 14 146 Q 14 152 20 152 L 32 152"/>
         </svg>
       </div>
       <div class="gcard" style="grid-column:7;grid-row:1;" data-gnode="repeat" data-gstate="idle">
@@ -949,6 +967,7 @@ const windowHtml = dark => `<section class="theme-block ${dark ? 'is-dark' : 'is
       <div class="pop-wrap">
         <button type="button" class="frame-btn" data-share-btn aria-haspopup="menu" aria-expanded="false">Share</button>
         <div class="wpop" data-share-pop role="menu" hidden>
+          <span class="wpop-glow" aria-hidden="true"></span>
           <button type="button" class="wpop-row" role="menuitem"><span>Export filtered CSV</span><span>&#8984;E</span></button>
           <button type="button" class="wpop-row" role="menuitem"><span>Save Protocol bundle</span><span>&#8984;S</span></button>
           <div class="wpop-sep"></div>
@@ -1250,7 +1269,22 @@ document.getElementById('screens').innerHTML = windowHtml(false) + windowHtml(tr
   }));
   document.addEventListener('click', e => { if (!e.target.closest('.pop-wrap')) closeSharePop(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSharePop(); });
-  document.querySelectorAll('[data-share-pop]').forEach(p => p.addEventListener('click', () => closeSharePop()));
+  document.querySelectorAll('[data-share-pop]').forEach(p => {
+    const glow = p.querySelector('.wpop-glow');
+    if (glow) {
+      const move = row => {
+        if (!row || !p.contains(row)) { glow.style.opacity = '0'; return; }
+        glow.style.transform = `translateY(${row.offsetTop}px)`;
+        glow.style.height = row.offsetHeight + 'px';
+        glow.style.opacity = '1';
+      };
+      p.addEventListener('pointermove', e => { const r = e.target.closest('.wpop-row'); if (r) move(r); });
+      p.addEventListener('focusin', e => { const r = e.target.closest('.wpop-row'); if (r) move(r); });
+      p.addEventListener('pointerleave', () => { if (!p.contains(document.activeElement)) glow.style.opacity = '0'; });
+      p.addEventListener('focusout', e => { if (!e.relatedTarget || !p.contains(e.relatedTarget)) glow.style.opacity = '0'; });
+    }
+    p.addEventListener('click', () => closeSharePop());
+  });
 
   let runTimer = 0;
   document.querySelectorAll('[data-run-btn]').forEach(btn => btn.addEventListener('click', () => {

@@ -722,14 +722,18 @@ html[data-surface="soft-b"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):foc
   position: relative;
   display: inline-flex;
   align-items: stretch;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   height: var(--m-control-md);
-  border-radius: var(--m-radius-control);
+  border-radius: calc(var(--m-radius-control) + 1px);
   background: var(--m-surface-sunken);
   box-shadow: inset 0 0 0 var(--m-hairline) var(--m-neutral-border);
   padding: 2px;
   gap: 2px;
   user-select: none;
 }
+.lseg::-webkit-scrollbar { display: none; }
 html[data-surface="soft-a"] .lseg,
 html[data-surface="soft-b"] .lseg {
   box-shadow: var(--wb-ctrl-shadow);
@@ -762,7 +766,7 @@ html[data-surface="soft-b"] .lseg {
   display: inline-flex;
   align-items: center;
   gap: var(--m-space-2);
-  padding: 0 var(--wb-ctrl-px);
+  padding: 0 var(--m-space-3);
   border-radius: calc(var(--m-radius-control) - 1px);
   color: var(--m-tabs-fg);
   font: 500 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
@@ -825,23 +829,43 @@ html[data-surface="soft-b"] .lseg {
 .lltab[aria-selected="true"] { color: var(--m-tabs-active-fg); }
 .lltab:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); border-radius: var(--m-radius-chip); }
 
-/* Interactive Vertical Open-Place Tabs */
+/* Interactive Vertical Open-Place List: concentric 4px frame + gliding row highlight (never clipped by panel corners) */
 .lvtabs {
-  width: 220px;
-  background: var(--m-surface-sidebar);
+  position: relative;
+  width: 236px;
+  max-width: 100%;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--m-surface-raised);
   border: var(--m-hairline) solid var(--wb-card-border);
   box-shadow: var(--wb-card-shadow);
   border-radius: var(--m-radius-panel);
-  overflow: hidden;
+}
+.lvtabs-glow {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 4px;
+  border-radius: max(2px, calc(var(--m-radius-panel) - 4px));
+  background: var(--m-rows-hover-bg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--wb-dur-spatial) var(--wb-ease), height var(--wb-dur-spatial) var(--wb-ease), opacity var(--wb-dur-micro) ease;
 }
 .lvt {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--m-space-2);
   width: 100%;
-  height: var(--m-row-grid);
-  padding: 0 var(--m-space-2) 0 var(--m-space-4);
+  height: var(--m-control-md);
+  padding: 0 var(--m-space-2) 0 var(--m-space-3);
   border: 0;
+  border-radius: max(2px, calc(var(--m-radius-panel) - 4px));
   background: transparent;
   color: var(--m-text-secondary);
   font: 500 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
@@ -852,9 +876,9 @@ html[data-surface="soft-b"] .lseg {
 .lvt .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lvt .l em { font-style: normal; font-weight: 400; color: var(--m-text-muted); }
 .lvt .x { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--m-radius-chip); opacity: 0; color: var(--m-text-muted); transition: opacity var(--wb-dur-micro) ease, background-color var(--wb-dur-micro) ease; }
-.lvt:hover { background: var(--m-rows-hover-bg); color: var(--m-text-primary); }
+.lvt:hover { color: var(--m-text-primary); }
 .lvt:hover .x, .lvt[aria-selected="true"] .x, .lvt:focus-visible .x { opacity: 1; }
-.lvt[aria-selected="true"] { background: var(--m-surface-raised); color: var(--m-text-primary); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-tabs-active-bar); }
+.lvt[aria-selected="true"] { background: var(--m-neutral-bg-selected); color: var(--m-neutral-fg-selected); box-shadow: inset 0 0 0 var(--m-hairline) var(--m-neutral-border-selected); }
 .lvt:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 
 /* Rolling Odometer Count Ticker (tabular numerals, zero horizontal jitter) */
@@ -1071,19 +1095,22 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .work-pill[data-sta
 .work-pill[data-state="done"] { border-color: var(--m-success-border); background: var(--m-green-2); color: var(--m-green-12); }
 .work-pill[data-state="failed"] { border-color: var(--m-danger-border); background: var(--m-red-2); color: var(--m-red-12); }
 
-/* Live Anchored Popover */
+/* Live Anchored Popover: concentric 4px inset padding + gliding row highlight */
 .pop-anchor { position: relative; display: inline-block; }
 .lpop {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
   z-index: 30;
-  min-width: 210px;
+  min-width: 216px;
   background: var(--m-popover-bg);
   border: var(--m-hairline) solid var(--m-border-default);
-  border-radius: var(--m-radius-panel);
+  border-radius: calc(var(--m-radius-panel) + 2px);
   box-shadow: var(--m-shadow-overlay);
-  padding: var(--m-space-2) 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   color: var(--m-text-primary);
   transform-origin: top left;
   animation: wb-pop-in var(--wb-dur-popover) var(--wb-ease) both;
@@ -1091,25 +1118,42 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .work-pill[data-sta
 html[data-surface="soft-a"] .lpop,
 html[data-surface="soft-b"] .lpop { border-color: transparent; }
 .lpop[hidden] { display: none; }
-.lpop.reason-pop { padding: var(--m-space-4) var(--m-space-5); width: 240px; font-size: var(--m-font-size-ui); }
+.lpop.reason-pop { padding: var(--m-space-4) var(--m-space-5); width: 240px; font-size: var(--m-font-size-ui); border-radius: var(--m-radius-panel); }
+.lpop-glow {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  right: 4px;
+  border-radius: max(2px, calc(var(--m-radius-panel) - 2px));
+  background: var(--m-rows-hover-bg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--wb-dur-spatial) var(--wb-ease), height var(--wb-dur-spatial) var(--wb-ease), opacity var(--wb-dur-micro) ease;
+}
 .lpop-row {
+  position: relative;
+  z-index: 1;
   width: 100%;
   appearance: none;
   border: 0;
+  border-radius: max(2px, calc(var(--m-radius-panel) - 2px));
   background: transparent;
   color: var(--m-text-primary);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--m-space-3);
-  height: var(--m-row-grid);
-  padding: 0 var(--m-space-3) 0 var(--m-space-4);
+  height: var(--m-control-md);
+  padding: 0 var(--m-space-3);
   font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
   cursor: pointer;
   text-align: left;
+  transition: color var(--wb-dur-micro) ease;
 }
-.lpop-row:hover, .lpop-row[data-cursor="true"] { background: var(--m-rows-hover-bg); }
-.lpop-row:focus-visible { outline: none; background: var(--m-rows-cursor-bg); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
+.lpop-row:focus { outline: none; }
+.lpop-row:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.lpop .msep { margin: 4px 6px; }
 @keyframes wb-pop-in {
   from { opacity: 0; transform: scale(0.96) translateY(-4px); }
   to { opacity: 1; transform: none; }
@@ -1258,9 +1302,9 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .graph-loop-path.is
   position: relative;
 }
 .graph-fork svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.graph-fork path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; transition: stroke var(--wb-dur-micro) ease, opacity var(--wb-dur-micro) ease; }
+.graph-fork path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: stroke var(--wb-dur-micro) ease, opacity var(--wb-dur-micro) ease; }
 .graph-fork path.taken { stroke: var(--m-maritime-9); stroke-width: 2; }
-.graph-fork path.dormant { stroke: var(--m-border-subtle); opacity: 0.65; }
+.graph-fork path.dormant { stroke: var(--m-border-strong); stroke-dasharray: 4 3; opacity: 0.55; }
 
 /* Fixed-geometry Protocol graph card (zero layout jump across states) */
 .gcard {
@@ -1448,6 +1492,7 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .gcard[data-gstate=
         </div>
       </div>
       <div class="lvtabs" role="tablist" aria-orientation="vertical" aria-label="Open places" data-live-vtabs>
+        <span class="lvtabs-glow" aria-hidden="true"></span>
         <button type="button" class="lvt" role="tab" aria-selected="true" data-vtab="0"><span class="l">ranking <em>· Grid</em></span><span class="x" aria-hidden="true"><i class="ic xs" data-i="x"></i></span></button>
         <button type="button" class="lvt" role="tab" aria-selected="false" data-vtab="1"><span class="l">ranking <em>· Chart</em></span><span class="x" aria-hidden="true"><i class="ic xs" data-i="x"></i></span></button>
         <button type="button" class="lvt" role="tab" aria-selected="false" data-vtab="2"><span class="l">rising <em>· Grid</em></span><span class="x" aria-hidden="true"><i class="ic xs" data-i="x"></i></span></button>
@@ -1537,6 +1582,7 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .gcard[data-gstate=
             <div class="pop-anchor">
               <button type="button" class="ibtn" data-pop-btn="menu" aria-haspopup="menu" aria-expanded="false"><i class="ic" data-i="adjustments"></i>Column actions</button>
               <div class="lpop" data-pop-panel="menu" role="menu" hidden>
+                <span class="lpop-glow" aria-hidden="true"></span>
                 <button type="button" class="lpop-row" role="menuitem"><span>Sort ascending</span><span class="kc">S</span></button>
                 <button type="button" class="lpop-row" role="menuitem"><span>Filter to value</span><span class="kc">F</span></button>
                 <button type="button" class="lpop-row" role="menuitem"><span>Hide column</span><span class="kc">H</span></button>
@@ -1613,11 +1659,11 @@ html[data-motion="meridian"]:not([data-reduced-motion="on"]) .gcard[data-gstate=
           <div class="gcard-foot"><i></i></div>
         </div>
 
-        <!-- Column 6: Fork connector SVG -->
+        <!-- Column 6: Fork connector SVG with smooth rounded orthogonal bends -->
         <div class="graph-fork" aria-hidden="true">
           <svg viewBox="0 0 34 196" preserveAspectRatio="none">
             <path data-gfork="taken" d="M 0 46 L 34 46" />
-            <path data-gfork="dormant" d="M 0 46 L 14 46 L 14 150 L 34 150" />
+            <path data-gfork="dormant" d="M 0 46 L 8 46 Q 14 46 14 52 L 14 144 Q 14 150 20 150 L 34 150" />
           </svg>
         </div>
 
@@ -2551,7 +2597,7 @@ document.querySelectorAll('.spec').forEach(spec => {
     });
   });
 
-  // ---- Beat 01: Vertical open-place tabs
+  // ---- Beat 01: Vertical open-place list with gliding row highlight
   let activeVtab = '0';
   function syncVtabs() {
     document.querySelectorAll('[data-live-vtabs]').forEach(list => {
@@ -2560,7 +2606,32 @@ document.querySelectorAll('.spec').forEach(spec => {
       });
     });
   }
+  function wireRowGlow(container, rowSel, glowSel) {
+    const glow = container.querySelector(glowSel);
+    if (!glow) return;
+    const move = row => {
+      if (!row || !container.contains(row)) { glow.style.opacity = '0'; return; }
+      glow.style.transform = `translateY(${row.offsetTop}px)`;
+      glow.style.height = row.offsetHeight + 'px';
+      glow.style.opacity = '1';
+    };
+    container.addEventListener('pointermove', e => {
+      const row = e.target.closest(rowSel);
+      if (row) move(row);
+    });
+    container.addEventListener('focusin', e => {
+      const row = e.target.closest(rowSel);
+      if (row) move(row);
+    });
+    container.addEventListener('pointerleave', () => {
+      if (!container.contains(document.activeElement)) glow.style.opacity = '0';
+    });
+    container.addEventListener('focusout', e => {
+      if (!e.relatedTarget || !container.contains(e.relatedTarget)) glow.style.opacity = '0';
+    });
+  }
   document.querySelectorAll('[data-live-vtabs]').forEach(list => {
+    wireRowGlow(list, '.lvt', '.lvtabs-glow');
     list.addEventListener('click', e => {
       const btn = e.target.closest('.lvt');
       if (!btn) return;
@@ -2739,6 +2810,7 @@ document.querySelectorAll('.spec').forEach(spec => {
     if (e.key === 'Escape') closeAllPopovers();
   });
   document.querySelectorAll('[data-pop-panel="menu"]').forEach(panel => {
+    wireRowGlow(panel, '.lpop-row', '.lpop-glow');
     panel.addEventListener('keydown', e => {
       const rows = [...panel.querySelectorAll('.lpop-row')];
       const idx = rows.indexOf(document.activeElement);
