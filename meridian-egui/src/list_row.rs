@@ -64,6 +64,7 @@ impl RowHeight {
 #[derive(Clone, Copy, Debug)]
 pub struct ListRow {
     height: RowHeight,
+    custom_height: Option<f32>,
     selected: bool,
     bar_ink: Option<Color32>,
     inert: bool,
@@ -78,6 +79,7 @@ impl ListRow {
     pub fn new(height: RowHeight) -> Self {
         Self {
             height,
+            custom_height: None,
             selected: false,
             bar_ink: None,
             inert: false,
@@ -85,6 +87,13 @@ impl ListRow {
             no_background: false,
             wash: false,
         }
+    }
+
+    /// Override row height in logical pixels (used by candidate-mode menu rows).
+    #[must_use]
+    pub(crate) fn with_height(mut self, height: f32) -> Self {
+        self.custom_height = Some(height);
+        self
     }
 
     /// Suppress `list_row`'s own background fills and cursor bar so a caller
@@ -200,7 +209,7 @@ pub fn list_row<R>(
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
 
-    let height = row.height.px(t);
+    let height = row.custom_height.unwrap_or_else(|| row.height.px(t));
     let desired = egui::vec2(ui.available_width(), height);
     let sense = if row.inert {
         Sense::hover()

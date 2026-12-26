@@ -35,8 +35,8 @@ pub mod tokens;
 pub use ext::MeridianUi;
 pub use mode::Mode;
 pub use motion::{
-    animate_eased, ease_out_cubic, motion_settings, set_motion_settings, MotionSettings,
-    PreviewPreset, TransitionState,
+    animate_eased, ease_out_cubic, motion_settings, row_highlight_scope, set_motion_settings,
+    MotionSettings, PreviewPreset, TransitionState,
 };
 pub use tokens::{Tokens, TOKENS};
 

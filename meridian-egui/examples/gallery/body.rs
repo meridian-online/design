@@ -14,17 +14,21 @@ use meridian_design::marks::{word, STEP_MARKS};
 use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
+use meridian_egui::motion::{
+    CANDIDATE_CONTROL_MD, CANDIDATE_HAIRLINE, CANDIDATE_LIST_INSET, CANDIDATE_RADIUS_PANEL,
+    CANDIDATE_RADIUS_ROW_INSET,
+};
 use meridian_egui::{
     align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, loading,
-    menu_item, menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs, run_status,
-    section, segmented, set_motion_settings, step_mark, step_row, teaching_message, text_field,
-    theme, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone,
-    DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading, MenuItem, MeridianUi, ModalChrome,
-    ModalLayer, Mode, MotionSettings, Notification, NotificationAction, NotificationId,
-    NotificationLayer, Picker, PickerDelegate, PickerOutcome, PickerRow, Popover, PreviewPreset,
-    RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented, SegmentedOption,
-    Severity, StepEntry, StepMark, StepRow, TabPick, TextField, ThinMark, Timeline, Toast,
-    ToastLayer, VerticalTab, Weight,
+    menu_item, menu_separator, motion_settings, overlay_frame, query_line, ribbon_row, ribbon_tabs,
+    row_highlight_scope, run_status, section, segmented, set_motion_settings, step_mark, step_row,
+    teaching_message, text_field, theme, tooltip_for_action, vertical_tab, widgets, Anchor, Bars,
+    Button, Callout, CalloutTone, DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading,
+    MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings, Notification,
+    NotificationAction, NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome,
+    PickerRow, Popover, PreviewPreset, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus,
+    Section, Segmented, SegmentedOption, Severity, StepEntry, StepMark, StepRow, TabPick,
+    TextField, ThinMark, Timeline, Toast, ToastLayer, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -1435,11 +1439,90 @@ fn steps(ui: &mut egui::Ui, state: &mut GalleryState) {
 }
 
 /// A rail of vertical tabs beside a canvas, `width` wide, the rail 200 of it:
-/// the sidebar's fill and rule on the rail, the raised surface and the subtle
-/// rule on the canvas, whose leading rule is the one the current place covers.
+/// in current mode, the sidebar's fill and rule beside the raised canvas; in
+/// candidate mode, a concentric 4 px inset open-place card (10 px panel corners,
+/// 28 px rows, 6 px gliding hover highlight) beside the canvas.
 fn rail(ui: &mut egui::Ui, width: f32, tabs: &[(&str, &str, bool, bool)]) -> Option<(usize, bool)> {
-    let sem = semantic(ui.visuals().dark_mode);
+    let dark = ui.visuals().dark_mode;
+    let sem = semantic(dark);
     let c = theme::to_color32;
+    let candidate = motion_settings(ui.ctx()).is_candidate();
+    if candidate {
+        let rail_w = 220.0_f32.min(width - 40.0);
+        let gap = 1.0;
+        let pad = CANDIDATE_LIST_INSET;
+        let rows_h = tabs.len() as f32 * CANDIDATE_CONTROL_MD
+            + tabs.len().saturating_sub(1) as f32 * gap;
+        let h = rows_h + 2.0 * pad;
+        let (outer, slot) = ui.allocate_exact_size(egui::vec2(width, h), Sense::hover());
+        let rail = Rect::from_min_size(outer.min, egui::vec2(rail_w, h));
+        let canvas = Rect::from_min_max(
+            egui::pos2(rail.right() + ui.tokens().space[2], outer.top()),
+            outer.max,
+        );
+        let painter = ui.painter();
+        let panel_corners = egui::CornerRadius::same(CANDIDATE_RADIUS_PANEL.round() as u8);
+        let hairline = if dark {
+            Color32::from_rgba_unmultiplied(239, 238, 236, 28)
+        } else {
+            Color32::from_rgba_unmultiplied(35, 31, 28, 24)
+        };
+        let shadow = egui::epaint::Shadow {
+            offset: [0, 1],
+            blur: 3,
+            spread: 0,
+            color: if dark {
+                Color32::from_rgba_unmultiplied(0, 0, 0, 112)
+            } else {
+                Color32::from_rgba_unmultiplied(35, 31, 28, 24)
+            },
+        };
+        painter.add(egui::Shape::from(shadow.as_shape(rail, panel_corners)));
+        painter.rect(
+            rail,
+            panel_corners,
+            c(sem.surfaces.raised),
+            Stroke::new(CANDIDATE_HAIRLINE, hairline),
+            StrokeKind::Inside,
+        );
+        painter.rect(
+            canvas,
+            panel_corners,
+            c(sem.surfaces.raised),
+            Stroke::new(CANDIDATE_HAIRLINE, hairline),
+            StrokeKind::Inside,
+        );
+        painter.text(
+            canvas.center(),
+            egui::Align2::CENTER_CENTER,
+            "canvas",
+            egui::TextStyle::Body.resolve(ui.style()),
+            c(sem.text.muted),
+        );
+
+        let inner = rail.shrink(pad);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).id_salt(slot.id));
+        child.spacing_mut().item_spacing.y = gap;
+        return row_highlight_scope(&mut child, "rail", CANDIDATE_RADIUS_ROW_INSET, |ui| {
+            let mut out = None;
+            for (i, (node, activity, current, dirty)) in tabs.iter().enumerate() {
+                let r = vertical_tab(
+                    ui,
+                    VerticalTab::new(node, activity)
+                        .current(*current)
+                        .dirty(*dirty)
+                        .closable(tabs.len() > 1),
+                );
+                if r.close_clicked {
+                    out = Some((i, true));
+                } else if r.clicked {
+                    out = Some((i, false));
+                }
+            }
+            out
+        });
+    }
+
     let rail_w = 200.0;
     let h = tabs.len() as f32 * ROW_GRID + 2.0;
     let (outer, _) = ui.allocate_exact_size(egui::vec2(width, h), Sense::hover());

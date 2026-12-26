@@ -26,7 +26,7 @@
 //! and not `clicked`. The node and activity are the caller's strings.
 
 use egui::text::LayoutJob;
-use egui::{Color32, CornerRadius, FontId, Rect, Sense, TextFormat, UiBuilder, Vec2};
+use egui::{Color32, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKind, TextFormat, UiBuilder, Vec2};
 use meridian_design::control::{HEIGHT_XS, ICON_XS};
 use meridian_design::focus;
 use meridian_design::spacing::ROW_GRID;
@@ -34,6 +34,11 @@ use meridian_design::typography::UI_SIZE;
 use meridian_design::{semantic, Role};
 
 use crate::icons::Icon;
+use crate::motion::{
+    animate_eased, clear_transition, has_active_row_highlight, lerp_color, motion_settings,
+    register_row_highlight, scale_alpha, CANDIDATE_CONTROL_MD, CANDIDATE_RADIUS_CHIP,
+    CANDIDATE_RADIUS_ROW_INSET, DURATION_MICRO_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::{
     cap_centred_galley_top, focus_ring_corners, medium_family, paint_open_cell, OpenSide,
@@ -98,8 +103,15 @@ pub struct VerticalTabResponse {
 /// Draw a vertical tab across the available width.
 pub fn vertical_tab(ui: &mut egui::Ui, tab: VerticalTab<'_>) -> VerticalTabResponse {
     let t = ui.tokens();
+    let settings = motion_settings(ui.ctx());
+    let candidate = settings.is_candidate();
+    let row_h = if candidate {
+        CANDIDATE_CONTROL_MD
+    } else {
+        ROW_GRID
+    };
     let (rect, slot) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(0.0), ROW_GRID),
+        Vec2::new(ui.available_width().max(0.0), row_h),
         Sense::hover(),
     );
 
@@ -155,6 +167,7 @@ pub fn vertical_tab(ui: &mut egui::Ui, tab: VerticalTab<'_>) -> VerticalTabRespo
     if row.is_rect_visible(rect) {
         paint(
             &row,
+            response.id,
             rect,
             &tab,
             &Paint {
@@ -184,42 +197,84 @@ struct Paint {
     close_rect: Rect,
 }
 
-fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
+fn paint(ui: &egui::Ui, id: egui::Id, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
     let t = ui.tokens();
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
     let c = to_color32;
     let neutral = sem.role(Role::Neutral);
+    let settings = motion_settings(ui.ctx());
+    let candidate = settings.is_candidate();
     let corner = t.radius_control.round() as u8;
     let centre_y = rect.center().y;
 
-    // The ground: the current place's cell, or the hover fill.
-    if tab.current {
-        // The cell reaches 1px past the trailing edge. Its rule is drawn one
-        // pixel further on the trailing side and clipped away, leaving the
-        // top, bottom and leading runs.
-        let cell = Rect::from_min_max(rect.min, egui::pos2(rect.right() + 1.0, rect.bottom()));
-        // A clip that ends at the row (a scroll area, a side panel) would cut
-        // the cell's extra column: widen the parent's clip by that column and
-        // no more, and hold the cell to it.
-        let mut painter = ui.painter().clone();
-        let parent = painter.clip_rect();
-        painter.set_clip_rect(
-            Rect::from_min_max(parent.min, egui::pos2(parent.max.x + 1.0, parent.max.y))
-                .intersect(cell),
-        );
-        paint_open_cell(
-            &painter,
-            cell,
-            leading_corners(corner),
-            c(sem.surfaces.raised),
-            c(sem.borders.subtle),
-            OpenSide::Trailing,
-        );
-    } else if p.hovered {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::ZERO, c(sem.rows.hover_background));
-    }
+    // The ground: in candidate mode, concentric 6 px rounded pills inside a 4 px
+    // inset panel with shared gliding hover highlight; in current mode, the
+    // square rail cell joined to the canvas.
+    let hover_t = if candidate {
+        let hover_id = id.with("vtab_hover");
+        let inner_corners = CornerRadius::same(CANDIDATE_RADIUS_ROW_INSET.round() as u8);
+        if tab.current {
+            clear_transition(ui.ctx(), hover_id);
+            ui.painter().rect(
+                rect,
+                inner_corners,
+                c(neutral.background.selected),
+                Stroke::new(1.0, c(neutral.border.selected)),
+                StrokeKind::Inside,
+            );
+            0.0
+        } else {
+            let active_hl = has_active_row_highlight(ui.ctx());
+            if active_hl && (p.hovered || p.focused) {
+                let _ = register_row_highlight(ui.ctx(), rect);
+            }
+            let ht = animate_eased(
+                ui.ctx(),
+                hover_id,
+                if p.hovered { 1.0 } else { 0.0 },
+                DURATION_MICRO_S,
+                settings.reduced_motion,
+            )
+            .0;
+            if !active_hl && ht > 0.001 {
+                ui.painter().rect_filled(
+                    rect,
+                    inner_corners,
+                    scale_alpha(c(sem.rows.hover_background), ht),
+                );
+            }
+            ht
+        }
+    } else {
+        if tab.current {
+            // The cell reaches 1px past the trailing edge. Its rule is drawn one
+            // pixel further on the trailing side and clipped away, leaving the
+            // top, bottom and leading runs.
+            let cell = Rect::from_min_max(rect.min, egui::pos2(rect.right() + 1.0, rect.bottom()));
+            // A clip that ends at the row (a scroll area, a side panel) would cut
+            // the cell's extra column: widen the parent's clip by that column and
+            // no more, and hold the cell to it.
+            let mut painter = ui.painter().clone();
+            let parent = painter.clip_rect();
+            painter.set_clip_rect(
+                Rect::from_min_max(parent.min, egui::pos2(parent.max.x + 1.0, parent.max.y))
+                    .intersect(cell),
+            );
+            paint_open_cell(
+                &painter,
+                cell,
+                leading_corners(corner),
+                c(sem.surfaces.raised),
+                c(sem.borders.subtle),
+                OpenSide::Trailing,
+            );
+        } else if p.hovered {
+            ui.painter()
+                .rect_filled(rect, CornerRadius::ZERO, c(sem.rows.hover_background));
+        }
+        0.0
+    };
 
     let painter = ui.painter_at(rect);
 
@@ -231,10 +286,15 @@ fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
         right = centre.x - t.dot / 2.0 - t.space[2];
     }
     if p.close_shown {
+        let chip_r = if candidate {
+            CANDIDATE_RADIUS_CHIP
+        } else {
+            t.radius_chip
+        };
         let ink = if p.close_hovered {
             painter.rect_filled(
                 p.close_rect,
-                CornerRadius::same(t.radius_chip.round() as u8),
+                CornerRadius::same(chip_r.round() as u8),
                 c(neutral.background.active),
             );
             sem.text.primary
@@ -248,34 +308,40 @@ fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
     }
 
     // The label: the node, then the activity, on one line cut to the room.
-    let left = rect.left() + t.space[4];
+    let left = rect.left() + if candidate { t.space[3] } else { t.space[4] };
     let regular = FontId::proportional(UI_SIZE);
     let (node_font, node_ink, activity_ink) = if tab.current {
         (
             FontId::new(UI_SIZE, medium_family(ui)),
-            sem.text.primary,
-            sem.text.secondary,
+            if candidate {
+                c(neutral.foreground.selected)
+            } else {
+                c(sem.text.primary)
+            },
+            c(sem.text.secondary),
         )
     } else {
         (
             regular.clone(),
-            if p.hovered {
-                sem.text.primary
+            if candidate {
+                lerp_color(c(sem.text.secondary), c(sem.text.primary), hover_t)
+            } else if p.hovered {
+                c(sem.text.primary)
             } else {
-                sem.text.secondary
+                c(sem.text.secondary)
             },
-            sem.text.muted,
+            c(sem.text.muted),
         )
     };
     let mut job = LayoutJob::single_section(
         tab.node.to_owned(),
-        TextFormat::simple(node_font, c(node_ink)),
+        TextFormat::simple(node_font, node_ink),
     );
     if !tab.activity.is_empty() {
         job.append(
             &format!(" · {}", tab.activity),
             0.0,
-            TextFormat::simple(regular, c(activity_ink)),
+            TextFormat::simple(regular, activity_ink),
         );
     }
     job.wrap.max_width = (right - left).max(0.0);
@@ -286,11 +352,18 @@ fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
     painter.galley(egui::pos2(left, top), galley, Color32::PLACEHOLDER);
 
     if p.close_focus_ring {
-        let r = focus::ring_radius(t.radius_chip).round() as u8;
+        let chip_r = if candidate {
+            CANDIDATE_RADIUS_CHIP
+        } else {
+            t.radius_chip
+        };
+        let r = focus::ring_radius(chip_r).round() as u8;
         focus_ring_corners(ui, p.close_rect, CornerRadius::same(r));
     }
     if p.focused {
-        let ring = if tab.current {
+        let ring = if candidate {
+            CornerRadius::same(focus::ring_radius(CANDIDATE_RADIUS_ROW_INSET).round() as u8)
+        } else if tab.current {
             leading_corners(focus::ring_radius(t.radius_control).round() as u8)
         } else {
             CornerRadius::ZERO

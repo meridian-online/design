@@ -8,8 +8,13 @@
 //! When reduced motion is enabled, every transition snaps to `target` on frame
 //! zero and requests no repaint.
 
+use std::hash::Hash;
+
 use egui::epaint::Shadow;
-use egui::{Color32, CornerRadius, Id, Painter, Rect, Shape};
+use egui::{Color32, CornerRadius, Id, Painter, Rangef, Rect, Shape};
+use meridian_design::semantic;
+
+use crate::theme::to_color32;
 
 /// Tactile hover and colour micro-feedback duration (120 ms).
 pub const DURATION_MICRO_S: f32 = 0.120;
@@ -42,6 +47,11 @@ pub const CANDIDATE_CONTROL_LG: f32 = 32.0;
 pub const CANDIDATE_BAND_HEIGHT: f32 = 36.0;
 /// Candidate horizontal control padding (10 px).
 pub const CANDIDATE_CTRL_PADDING_X: f32 = 10.0;
+/// Candidate concentric inner corner radius for rows inside a `10 px` panel
+/// with `4 px` inset padding (`10 - 4 = 6 px`).
+pub const CANDIDATE_RADIUS_ROW_INSET: f32 = 6.0;
+/// Candidate concentric inset padding for menus and open-place lists (`4 px`).
+pub const CANDIDATE_LIST_INSET: f32 = 4.0;
 /// Candidate warm hairline stroke width (0.5 px).
 pub const CANDIDATE_HAIRLINE: f32 = 0.5;
 
@@ -186,6 +196,226 @@ pub(crate) fn animate_eased_from(
 pub(crate) fn clear_transition(ctx: &egui::Context, id: Id) {
     let key = Id::new(("meridian_motion_state", id));
     ctx.data_mut(|d| d.remove_temp::<TransitionState>(key));
+}
+
+/// Snap stored transition state for `id` immediately to `value` (settled,
+/// zero repaints). Used for first-entry positioning before subsequent glides.
+pub(crate) fn snap_transition(ctx: &egui::Context, id: Id, value: f32) {
+    let now = ctx.input(|i| i.time);
+    let key = Id::new(("meridian_motion_state", id));
+    ctx.data_mut(|d| d.insert_temp(key, TransitionState::settled_at(value, now)));
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ActiveHighlightScope {
+    origin_y: f32,
+    target: Option<(f32, f32, Rangef)>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct ActiveHighlightSlot(Option<ActiveHighlightScope>);
+
+#[derive(Clone, Copy, Debug, Default)]
+struct RowHighlightMem {
+    visible: bool,
+    last_y: f32,
+    last_h: f32,
+    last_x_min: f32,
+    last_x_max: f32,
+}
+
+const ACTIVE_HIGHLIGHT_KEY: &str = "meridian_row_highlight_active";
+
+/// Register a hovered or keyboard-focused row rect with the enclosing
+/// [`row_highlight_scope`], if any. Returns `true` when an enclosing scope
+/// claimed the highlight so the row should skip painting its own hover fill.
+pub(crate) fn register_row_highlight(ctx: &egui::Context, rect: Rect) -> bool {
+    let key = Id::new(ACTIVE_HIGHLIGHT_KEY);
+    ctx.data_mut(|d| {
+        if let Some(ActiveHighlightSlot(Some(mut active))) =
+            d.get_temp::<ActiveHighlightSlot>(key)
+        {
+            active.target = Some((rect.top() - active.origin_y, rect.height(), rect.x_range()));
+            d.insert_temp(key, ActiveHighlightSlot(Some(active)));
+            true
+        } else {
+            false
+        }
+    })
+}
+
+/// Whether a [`row_highlight_scope`] is currently active on `ctx`.
+pub(crate) fn has_active_row_highlight(ctx: &egui::Context) -> bool {
+    let key = Id::new(ACTIVE_HIGHLIGHT_KEY);
+    ctx.data(|d| {
+        d.get_temp::<ActiveHighlightSlot>(key)
+            .is_some_and(|slot| slot.0.is_some())
+    })
+}
+
+/// Reset stored gliding highlight state for `id` (for example, when a popover
+/// closes and reopens so no stale hover position flashes).
+pub(crate) fn reset_row_highlight(ctx: &egui::Context, id: Id) {
+    ctx.data_mut(|d| d.remove_temp::<RowHighlightMem>(id.with("row_hl_mem")));
+    clear_transition(ctx, id.with("row_hl_y"));
+    clear_transition(ctx, id.with("row_hl_h"));
+    clear_transition(ctx, id.with("row_hl_alpha"));
+}
+
+/// Provide a shared concentric gliding row highlight behind rows drawn inside
+/// `body` when [`PreviewPreset::Candidate`] is active.
+///
+/// On first entry (when no row was highlighted on the previous frame), the
+/// highlight snaps directly to the entered row without gliding from a stale
+/// position, then glides smoothly (`180 ms` ease-out cubic) between sibling
+/// rows and fades cleanly (`120 ms`) on pointer leave, settling to zero idle
+/// repaints once complete. In [`PreviewPreset::Current`], runs `body` directly
+/// with no extra shapes.
+pub fn row_highlight_scope<R>(
+    ui: &mut egui::Ui,
+    id_salt: impl Hash + std::fmt::Debug,
+    radius: f32,
+    body: impl FnOnce(&mut egui::Ui) -> R,
+) -> R {
+    let id = ui.id().with(("meridian_row_highlight", id_salt));
+    row_highlight_scope_id(ui, id, radius, body)
+}
+
+/// Internal variant taking an explicit `Id` so callers like [`crate::Popover`]
+/// can reset the exact highlight state on close/reopen.
+pub(crate) fn row_highlight_scope_id<R>(
+    ui: &mut egui::Ui,
+    id: Id,
+    radius: f32,
+    body: impl FnOnce(&mut egui::Ui) -> R,
+) -> R {
+    let settings = motion_settings(ui.ctx());
+    if !settings.is_candidate() {
+        return body(ui);
+    }
+
+    let origin_y = ui.max_rect().top();
+    let bg_idx = ui.painter().add(Shape::Noop);
+
+    let key = Id::new(ACTIVE_HIGHLIGHT_KEY);
+    let prev_slot = ui.ctx().data_mut(|d| {
+        let prev = d
+            .get_temp::<ActiveHighlightSlot>(key)
+            .unwrap_or_default();
+        d.insert_temp(
+            key,
+            ActiveHighlightSlot(Some(ActiveHighlightScope {
+                origin_y,
+                target: None,
+            })),
+        );
+        prev
+    });
+
+    let inner = body(ui);
+
+    let target = ui.ctx().data_mut(|d| {
+        let cur = d
+            .get_temp::<ActiveHighlightSlot>(key)
+            .and_then(|slot| slot.0)
+            .and_then(|s| s.target);
+        d.insert_temp(key, prev_slot);
+        cur
+    });
+
+    let mem_key = id.with("row_hl_mem");
+    let y_id = id.with("row_hl_y");
+    let h_id = id.with("row_hl_h");
+    let alpha_id = id.with("row_hl_alpha");
+    let mut mem = ui
+        .ctx()
+        .data(|d| d.get_temp::<RowHighlightMem>(mem_key))
+        .unwrap_or_default();
+
+    let hover_fill = to_color32(semantic(ui.visuals().dark_mode).rows.hover_background);
+    let corners = CornerRadius::same(radius.round() as u8);
+
+    match target {
+        Some((rel_y, h, x_range)) => {
+            let (cur_y, cur_h) = if !mem.visible {
+                // First entry from hidden: snap geometry immediately so the
+                // highlight never glides across from a stale prior row.
+                snap_transition(ui.ctx(), y_id, rel_y);
+                snap_transition(ui.ctx(), h_id, h);
+                (rel_y, h)
+            } else {
+                (
+                    animate_eased(
+                        ui.ctx(),
+                        y_id,
+                        rel_y,
+                        DURATION_SPATIAL_S,
+                        settings.reduced_motion,
+                    )
+                    .0,
+                    animate_eased(
+                        ui.ctx(),
+                        h_id,
+                        h,
+                        DURATION_SPATIAL_S,
+                        settings.reduced_motion,
+                    )
+                    .0,
+                )
+            };
+            let (alpha, _) = animate_eased_from(
+                ui.ctx(),
+                alpha_id,
+                0.0,
+                1.0,
+                DURATION_MICRO_S,
+                settings.reduced_motion,
+            );
+            mem = RowHighlightMem {
+                visible: true,
+                last_y: cur_y,
+                last_h: cur_h,
+                last_x_min: x_range.min,
+                last_x_max: x_range.max,
+            };
+            ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
+            if alpha > 0.001 && cur_h > 0.0 {
+                let rect = Rect::from_x_y_ranges(
+                    x_range,
+                    (origin_y + cur_y)..=(origin_y + cur_y + cur_h),
+                );
+                ui.painter().set(
+                    bg_idx,
+                    Shape::rect_filled(rect, corners, scale_alpha(hover_fill, alpha)),
+                );
+            }
+        }
+        None => {
+            if mem.visible {
+                mem.visible = false;
+                ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
+            }
+            let (alpha, _) = animate_eased(
+                ui.ctx(),
+                alpha_id,
+                0.0,
+                DURATION_MICRO_S,
+                settings.reduced_motion,
+            );
+            if alpha > 0.001 && mem.last_h > 0.0 {
+                let rect = Rect::from_x_y_ranges(
+                    mem.last_x_min..=mem.last_x_max,
+                    (origin_y + mem.last_y)..=(origin_y + mem.last_y + mem.last_h),
+                );
+                ui.painter().set(
+                    bg_idx,
+                    Shape::rect_filled(rect, corners, scale_alpha(hover_fill, alpha)),
+                );
+            }
+        }
+    }
+
+    inner
 }
 
 fn animate_eased_internal(

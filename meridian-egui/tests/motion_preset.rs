@@ -15,11 +15,13 @@ use meridian_design::semantic::{semantic, Role};
 use meridian_design::spacing::ROW_GRID;
 use meridian_egui::motion::{
     CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM, CANDIDATE_RADIUS_CONTROL, CANDIDATE_RADIUS_PANEL,
+    CANDIDATE_RADIUS_ROW_INSET,
 };
 use meridian_egui::{
-    button, line_tabs, loading, segmented, set_motion_settings, step_row, theme, Anchor, Button,
-    Fold, Gutter, LineTabs, Loading, Mode, MotionSettings, Popover, PreviewPreset, Segmented,
-    SegmentedOption, StepEntry, StepRow,
+    button, line_tabs, loading, menu_item, row_highlight_scope, segmented, set_motion_settings,
+    step_row, theme, vertical_tab, Anchor, Button, Fold, Gutter, LineTabs, Loading, MenuItem, Mode,
+    MotionSettings, Popover, PreviewPreset, Segmented, SegmentedOption, StepEntry, StepRow,
+    VerticalTab,
 };
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -452,5 +454,250 @@ fn candidate_step_row_draws_cursor_bar_over_focused_wash_and_keeps_pressed_fill(
     assert!(
         press_rects.iter().any(|r| r.fill == active_fill),
         "pressed candidate step_row must paint neutral active fill"
+    );
+}
+
+#[test]
+fn candidate_popover_menu_glides_row_highlight_snaps_on_first_entry_and_resets_on_reopen() {
+    let anchor = Rect::from_min_size(pos2(20.0, 12.0), vec2(100.0, 28.0));
+    let sem = semantic(false);
+    let hover_rgb = ink(sem.rows.hover_background);
+    let want_corner = CornerRadius::same(CANDIDATE_RADIUS_ROW_INSET as u8);
+
+    struct State {
+        open: bool,
+        rects: [Rect; 3],
+    }
+
+    let mut h = Harness::builder()
+        .with_size(vec2(360.0, 260.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            move |ui, s: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                if s.open {
+                    Popover::show_menu(ui.ctx(), "cand-menu", anchor, Anchor::Below, |ui| {
+                        s.rects[0] = menu_item(ui, MenuItem::new("Filter rows")).response.rect;
+                        s.rects[1] = menu_item(ui, MenuItem::new("Sort ascending")).response.rect;
+                        s.rects[2] = menu_item(ui, MenuItem::new("Hide column")).response.rect;
+                    });
+                }
+            },
+            State {
+                open: true,
+                rects: [Rect::NOTHING; 3],
+            },
+        );
+    // Let popover reveal settle.
+    for _ in 0..8 {
+        h.step();
+    }
+    let row0 = h.state().rects[0];
+    let row2 = h.state().rects[2];
+    assert!(
+        near(row0.height(), CANDIDATE_CONTROL_MD),
+        "candidate menu_item height should be {CANDIDATE_CONTROL_MD}, got {}",
+        row0.height()
+    );
+
+    let find_glow = |h: &Harness<'_, State>| {
+        painted(h, Mode::Light)
+            .into_iter()
+            .find(|r| {
+                r.radius == want_corner
+                    && r.fill.a() > 0
+                    && !r.is_stroked()
+                    && near(r.rect.height(), CANDIDATE_CONTROL_MD)
+            })
+    };
+    assert!(
+        find_glow(&h).is_none(),
+        "no menu row highlight should paint before pointer enters"
+    );
+
+    // First entry on row 0: snaps immediately to row0.top() and fades in.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(row0.center()));
+    h.step();
+    h.step();
+    let glow0 = find_glow(&h).expect("glow visible over row 0");
+    assert!(
+        near(glow0.rect.top(), row0.top()),
+        "first entry should snap to row 0 top {}, got {}",
+        row0.top(),
+        glow0.rect.top()
+    );
+    for _ in 0..5 {
+        h.step();
+    }
+    assert_eq!(
+        find_glow(&h).expect("settled glow").fill,
+        hover_rgb,
+        "settled glow reaches hover_background colour"
+    );
+
+    // Move directly to row 2: glides smoothly (intermediate top between row0 and row2) and settles.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(row2.center()));
+    h.step();
+    h.step();
+    let mid = find_glow(&h).expect("glow gliding toward row 2");
+    assert!(
+        mid.rect.top() > row0.top() && mid.rect.top() < row2.top(),
+        "moving between rows should glide smoothly; got top {} (row0={}, row2={})",
+        mid.rect.top(),
+        row0.top(),
+        row2.top()
+    );
+    for _ in 0..8 {
+        h.step();
+    }
+    let settled = find_glow(&h).expect("glow settled on row 2");
+    assert!(near(settled.rect.top(), row2.top()));
+    assert!(
+        next_frame(&h) > Duration::from_secs(1),
+        "settled menu glow must stop requesting repaints"
+    );
+
+    // Close popover, move pointer outside, reopen: zero stale highlight on reopen.
+    h.state_mut().open = false;
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(pos2(340.0, 240.0)));
+    h.step();
+    h.step();
+    h.state_mut().open = true;
+    for _ in 0..8 {
+        h.step();
+    }
+    assert!(
+        find_glow(&h).is_none(),
+        "reopened popover must reset row highlight with no stale hover"
+    );
+
+    // Re-enter directly on row 0: snaps cleanly to row0.top() (not gliding up from row 2).
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(row0.center()));
+    h.step();
+    h.step();
+    let reentered = find_glow(&h).expect("glow visible after re-entry");
+    assert!(
+        near(reentered.rect.top(), row0.top()),
+        "first entry after reopen must snap directly to row 0 top {}, got {}",
+        row0.top(),
+        reentered.rect.top()
+    );
+}
+
+#[test]
+fn candidate_vertical_tab_list_uses_28px_rows_6px_concentric_highlight_and_snaps_on_first_entry() {
+    let want_corner = CornerRadius::same(CANDIDATE_RADIUS_ROW_INSET as u8);
+    let mut h = Harness::builder()
+        .with_size(vec2(260.0, 160.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, rects: &mut [Rect; 3]| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                ui.spacing_mut().item_spacing.y = 1.0;
+                row_highlight_scope(ui, "vtab-test", CANDIDATE_RADIUS_ROW_INSET, |ui| {
+                    rects[0] = vertical_tab(ui, VerticalTab::new("ranking", "Grid").current(true))
+                        .response
+                        .rect;
+                    rects[1] = vertical_tab(ui, VerticalTab::new("rising", "Chart"))
+                        .response
+                        .rect;
+                    rects[2] = vertical_tab(ui, VerticalTab::new("installs", "Model"))
+                        .response
+                        .rect;
+                });
+            },
+            [Rect::NOTHING; 3],
+        );
+    for _ in 0..4 {
+        h.step();
+    }
+    let rects = *h.state();
+    for (idx, r) in rects.iter().enumerate() {
+        assert!(
+            near(r.height(), CANDIDATE_CONTROL_MD),
+            "candidate vertical_tab {idx} height should be {CANDIDATE_CONTROL_MD}, got {}",
+            r.height()
+        );
+    }
+
+    let find_glow = |h: &Harness<'_, [Rect; 3]>| {
+        painted(h, Mode::Light)
+            .into_iter()
+            .find(|r| {
+                r.radius == want_corner
+                    && r.fill.a() > 0
+                    && !r.is_stroked()
+                    && near(r.rect.height(), CANDIDATE_CONTROL_MD)
+            })
+    };
+
+    // Hover tab 1, then glide to tab 2.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(rects[1].center()));
+    for _ in 0..6 {
+        h.step();
+    }
+    let glow1 = find_glow(&h).expect("glow on tab 1");
+    assert!(near(glow1.rect.top(), rects[1].top()));
+
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(rects[2].center()));
+    h.step();
+    h.step();
+    let gliding = find_glow(&h).expect("glow gliding to tab 2");
+    assert!(
+        gliding.rect.top() > rects[1].top() && gliding.rect.top() < rects[2].top(),
+        "vertical tab highlight should glide from tab 1 ({}) to tab 2 ({}), got {}",
+        rects[1].top(),
+        rects[2].top(),
+        gliding.rect.top()
+    );
+    for _ in 0..8 {
+        h.step();
+    }
+    assert!(near(
+        find_glow(&h).expect("settled on tab 2").rect.top(),
+        rects[2].top()
+    ));
+    assert!(
+        next_frame(&h) > Duration::from_secs(1),
+        "settled vertical tab highlight must stop repainting"
+    );
+
+    // Leave the list, wait for fade-out, then re-enter directly on tab 1: must snap, not glide.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(pos2(250.0, 150.0)));
+    for _ in 0..6 {
+        h.step();
+    }
+    assert!(find_glow(&h).is_none());
+    assert!(next_frame(&h) > Duration::from_secs(1));
+
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(rects[1].center()));
+    h.step();
+    h.step();
+    let snapped = find_glow(&h).expect("glow snapped on tab 1");
+    assert!(
+        near(snapped.rect.top(), rects[1].top()),
+        "first entry after leave must snap to tab 1 ({}), got {}",
+        rects[1].top(),
+        snapped.rect.top()
     );
 }

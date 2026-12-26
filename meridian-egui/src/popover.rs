@@ -46,7 +46,8 @@ use meridian_design::semantic;
 use crate::key_chip::{chip_width, key_chip_with, KeyInk, KeySize};
 use crate::motion::{
     animate_eased_from, candidate_overlay_hairline, candidate_overlay_shadow, clear_transition,
-    motion_settings, scale_alpha, CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_PANEL, DURATION_SPATIAL_S,
+    motion_settings, reset_row_highlight, row_highlight_scope_id, scale_alpha, CANDIDATE_HAIRLINE,
+    CANDIDATE_LIST_INSET, CANDIDATE_RADIUS_PANEL, CANDIDATE_RADIUS_ROW_INSET, DURATION_SPATIAL_S,
 };
 use crate::overlay::overlay_surface;
 use crate::theme::to_color32;
@@ -181,10 +182,12 @@ fn show_card<R>(
         .unwrap_or(Vec2::ZERO);
     let mut pos = place(anchor, size, side, ctx.content_rect(), gap);
 
+    let menu_glow_id = id.with("pop_menu_glow");
     let reveal_t = if candidate {
         let was_open = registry(ctx, |r| r.prev.iter().any(|e| e.id == id));
         if !was_open {
             clear_transition(ctx, id.with("pop_reveal"));
+            reset_row_highlight(ctx, menu_glow_id);
         }
         let (rt, _) = animate_eased_from(
             ctx,
@@ -220,7 +223,7 @@ fn show_card<R>(
 
     let margin = match form {
         Form::General => egui::Margin::ZERO,
-        Form::Menu if candidate => egui::Margin::same(gap as i8),
+        Form::Menu if candidate => egui::Margin::same(CANDIDATE_LIST_INSET as i8),
         Form::Menu => egui::Margin::symmetric(0, gap as i8),
         Form::Reason => egui::Margin::symmetric(t.space[5] as i8, t.space[4] as i8),
     };
@@ -245,7 +248,7 @@ fn show_card<R>(
     let rule = if candidate { CANDIDATE_HAIRLINE } else { 1.0 };
     let width = match form {
         Form::General => None,
-        Form::Menu if candidate => Some(t.popover_width - 2.0 * rule - 2.0 * gap),
+        Form::Menu if candidate => Some(t.popover_width - 2.0 * rule - 2.0 * CANDIDATE_LIST_INSET),
         Form::Menu => Some(t.popover_width - 2.0 * rule),
         Form::Reason => Some(t.popover_width - 2.0 * rule - 2.0 * t.space[5]),
     };
@@ -264,11 +267,23 @@ fn show_card<R>(
                         ui.set_width(w);
                     }
                     if matches!(form, Form::Menu) {
-                        // Menu items and separators abut: a row's own height is
-                        // the whole of its place.
-                        ui.spacing_mut().item_spacing.y = 0.0;
+                        // In candidate mode, concentric inset menu rows have a
+                        // 1 px gap inside the 4 px inset frame; in current mode
+                        // rows and separators abut.
+                        ui.spacing_mut().item_spacing.y = if candidate { 1.0 } else { 0.0 };
+                        if candidate {
+                            row_highlight_scope_id(
+                                ui,
+                                menu_glow_id,
+                                CANDIDATE_RADIUS_ROW_INSET,
+                                body,
+                            )
+                        } else {
+                            body(ui)
+                        }
+                    } else {
+                        body(ui)
                     }
-                    body(ui)
                 })
                 .inner
         });
