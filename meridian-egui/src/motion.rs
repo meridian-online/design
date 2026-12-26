@@ -256,12 +256,14 @@ fn animate_eased_internal(
     (value, is_animating)
 }
 
-/// Linearly interpolate two sRGB colours in straight-alpha space.
+/// Linearly interpolate two premultiplied [`Color32`] colours directly in
+/// premultiplied space so opaque-to-opaque, translucent, and transparent fades
+/// never double-premultiply RGB channels.
 #[must_use]
 pub(crate) fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
     let mix = |x: u8, y: u8| -> u8 { (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8 };
-    Color32::from_rgba_unmultiplied(
+    Color32::from_rgba_premultiplied(
         mix(a.r(), b.r()),
         mix(a.g(), b.g()),
         mix(a.b(), b.b()),
@@ -269,11 +271,18 @@ pub(crate) fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     )
 }
 
-/// Scale a colour's straight alpha by `factor` (clamped to `0.0..=1.0`).
+/// Scale a premultiplied colour's opacity by `factor` (clamped to `0.0..=1.0`)
+/// without double-premultiplying already-translucent colours.
 #[must_use]
 pub(crate) fn scale_alpha(c: Color32, factor: f32) -> Color32 {
-    let a = (f32::from(c.a()) * factor.clamp(0.0, 1.0)).round() as u8;
-    Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a)
+    let factor = factor.clamp(0.0, 1.0);
+    if factor >= 1.0 {
+        c
+    } else if factor <= 0.0 {
+        Color32::TRANSPARENT
+    } else {
+        c.gamma_multiply(factor)
+    }
 }
 
 /// Candidate warm hairline colour for controls in `dark` mode.
@@ -563,5 +572,15 @@ mod tests {
         assert_eq!(vr, 1.0);
         assert!(!ar);
         assert!(dr > Duration::from_secs(1));
+    }
+
+    #[test]
+    fn premultiplied_colour_helpers_do_not_double_premultiply() {
+        let hairline = candidate_overlay_hairline(true);
+        assert_eq!(scale_alpha(hairline, 1.0), hairline);
+        assert_eq!(scale_alpha(hairline, 0.0), Color32::TRANSPARENT);
+
+        let mid = lerp_color(Color32::TRANSPARENT, Color32::WHITE, 0.5);
+        assert_eq!(mid, Color32::from_rgba_unmultiplied(255, 255, 255, 128));
     }
 }

@@ -598,7 +598,9 @@ pub(crate) fn paint_button(ui: &egui::Ui, rect: Rect, button: &Button<'_>, p: Bu
             }
         }
 
-        let parts = parts(ui, paint_rect, button, &p, rest_ink.label);
+        // Lay out contents against the unscaled rect so tactile press scale
+        // shrinks only the box, shadow and focus ring without truncating labels.
+        let parts = parts(ui, rect, button, &p, rest_ink.label);
         if let Some((r, k)) = parts.key {
             paint_key(ui, r, k, KeySize::Control, rest_ink.key);
         }

@@ -7,10 +7,11 @@ mod common;
 
 use std::time::Duration;
 
-use common::{near, painted};
-use egui::{pos2, vec2, CornerRadius, Rect};
+use common::{ink, near, painted, text_baselines};
+use egui::{pos2, vec2, CornerRadius, PointerButton, Rect};
 use egui_kittest::Harness;
 use meridian_design::marks::StepMark;
+use meridian_design::semantic::{semantic, Role};
 use meridian_design::spacing::ROW_GRID;
 use meridian_egui::motion::{
     CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM, CANDIDATE_RADIUS_CONTROL, CANDIDATE_RADIUS_PANEL,
@@ -289,4 +290,152 @@ fn loading_honours_context_reduced_motion_and_stops_repainting() {
             "{mode:?}: loading must stop repainting when context reduced_motion is true"
         );
     }
+}
+
+#[test]
+fn pressed_candidate_button_does_not_truncate_its_label() {
+    let mut h = Harness::builder()
+        .with_size(vec2(240.0, 80.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, rect: &mut Rect| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                *rect = button(ui, Button::new("Apply filter")).response.rect;
+            },
+            Rect::NOTHING,
+        );
+    h.run_steps(4);
+    let center = h.state().center();
+    h.input_mut().events.push(egui::Event::PointerMoved(center));
+    h.input_mut().events.push(egui::Event::PointerButton {
+        pos: center,
+        button: PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    // Step past the 120 ms press-scale transition so paint_rect is at full 0.975 scale.
+    for _ in 0..5 {
+        h.step();
+    }
+    let labels = text_baselines(&h);
+    assert!(
+        labels.iter().any(|(text, _)| text == "Apply filter"),
+        "pressed candidate button must keep full label without ellipsis; got {labels:?}"
+    );
+}
+
+#[test]
+fn candidate_segmented_outer_shadow_is_not_vertically_clipped() {
+    let opts = [
+        SegmentedOption::new("Grid").keystroke("G"),
+        SegmentedOption::new("Chart").keystroke("C"),
+    ];
+    let mut h = Harness::builder()
+        .with_size(vec2(320.0, 100.0))
+        .build_ui_state(
+            move |ui, rect: &mut Rect| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                *rect = segmented(ui, Segmented::new(&opts, 0).accessible_name("View"))
+                    .response
+                    .rect;
+            },
+            Rect::NOTHING,
+        );
+    h.run();
+    let box_rect = *h.state();
+    let rects = painted(&h, Mode::Light);
+    let shadow = rects
+        .iter()
+        .find(|r| r.blur > 0.0)
+        .expect("candidate segmented control paints a diffused outer shadow");
+    assert!(
+        shadow.clip.bottom() >= box_rect.bottom() + 3.0,
+        "outer shadow clip {:?} must extend vertically below control {:?}",
+        shadow.clip,
+        box_rect
+    );
+}
+
+#[test]
+fn candidate_step_row_draws_cursor_bar_over_focused_wash_and_keeps_pressed_fill() {
+    let gutter = Gutter {
+        lanes: 1,
+        node: Some(0),
+        through: &[],
+        from_above: &[],
+        to_below: &[],
+    };
+    let sem = semantic(false);
+
+    // Focused + cursor: cursor bar is painted after (on top of) the focused wash.
+    let mut h = Harness::builder()
+        .with_size(vec2(320.0, 60.0))
+        .build_ui(move |ui| {
+            theme::apply(ui.ctx(), Mode::Light);
+            set_motion_settings(ui.ctx(), candidate_settings(false));
+            step_row(
+                ui,
+                StepRow::new(StepEntry::Step, gutter, StepMark::Ok, "clean_rows")
+                    .focused(true)
+                    .cursor(true),
+            );
+        });
+    h.run();
+    let rects = painted(&h, Mode::Light);
+    let wash_idx = rects
+        .iter()
+        .position(|r| r.fill == ink(sem.rows.selected_background))
+        .expect("focused wash painted");
+    let bar_idx = rects
+        .iter()
+        .position(|r| r.fill == ink(sem.rows.cursor_bar))
+        .expect("cursor bar painted");
+    assert!(
+        bar_idx > wash_idx,
+        "cursor bar (index {bar_idx}) must paint on top of focused wash (index {wash_idx})"
+    );
+
+    // Pressed on an unfocused, non-cursor row paints neutral active fill.
+    let mut h_press = Harness::builder()
+        .with_size(vec2(320.0, 60.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            move |ui, rect: &mut Rect| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                *rect = step_row(
+                    ui,
+                    StepRow::new(StepEntry::Step, gutter, StepMark::Ok, "clean_rows"),
+                )
+                .response
+                .rect;
+            },
+            Rect::NOTHING,
+        );
+    h_press.run_steps(4);
+    let center = h_press.state().center();
+    h_press
+        .input_mut()
+        .events
+        .push(egui::Event::PointerMoved(center));
+    h_press
+        .input_mut()
+        .events
+        .push(egui::Event::PointerButton {
+            pos: center,
+            button: PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+    h_press.step();
+    let press_rects = painted(&h_press, Mode::Light);
+    let active_fill = ink(sem.role(Role::Neutral).background.active);
+    assert!(
+        press_rects.iter().any(|r| r.fill == active_fill),
+        "pressed candidate step_row must paint neutral active fill"
+    );
 }

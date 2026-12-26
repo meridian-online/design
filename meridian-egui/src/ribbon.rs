@@ -630,6 +630,7 @@ pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
                     hovered: r.hovered(),
                     pressed: r.is_pointer_button_down_on(),
                     focused: r.has_focus(),
+                    id: Some(r.id),
                     ..c.paint(&row)
                 },
             );

@@ -61,12 +61,12 @@ use egui::epaint::CubicBezierShape;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 use meridian_design::chrome::{INK_DARK, INK_LIGHT};
 // The fold chevron's size is not in `Tokens`, so it is read from `control`.
-use meridian_design::control::{HAIRLINE, ICON_XS};
+use meridian_design::control::{HAIRLINE, ICON_XS, ROW_BAR_WIDTH};
 use meridian_design::focus;
 use meridian_design::marks::{glyph, word, MarkShape};
 use meridian_design::typography::UI_SIZE;
 use meridian_design::viz::STATUS;
-use meridian_design::{radius, semantic};
+use meridian_design::{radius, semantic, Role};
 
 pub use meridian_design::marks::StepMark;
 
@@ -74,8 +74,8 @@ use crate::button::label_galley;
 use crate::icons::Icon;
 use crate::list_row::{list_row, paint_wash, ListRow, RowHeight};
 use crate::motion::{
-    animate_eased, motion_settings, scale_alpha, CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_CHIP,
-    DURATION_MICRO_S, DURATION_MORPH_S,
+    animate_eased, clear_transition, motion_settings, scale_alpha, CANDIDATE_HAIRLINE,
+    CANDIDATE_RADIUS_CHIP, DURATION_MICRO_S, DURATION_MORPH_S,
 };
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, focus_ring_corners, mode_of};
@@ -278,11 +278,12 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     let candidate = settings.is_candidate();
     let mut list = ListRow::new(RowHeight::Grid)
         .selected(row.cursor)
-        .wash(row.focused && !candidate);
+        .wash(row.focused);
     if row.inert {
         list = list.inert();
-    } else if candidate {
-        list = list.no_pointer_fill();
+    }
+    if candidate {
+        list = list.no_background();
     }
     let response = list_row(ui, list, |_, _| ()).response;
     let rect = response.rect;
@@ -334,6 +335,13 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
             let sem = semantic(dark);
             let inset = rect.shrink2(Vec2::new(2.0, 1.0));
             let corners = egui::CornerRadius::same(CANDIDATE_RADIUS_CHIP.round() as u8);
+            let hover_id = response.id.with("step_hover");
+            let pressed = !row.inert && response.is_pointer_button_down_on();
+            if row.focused || row.cursor || row.inert || pressed {
+                // Keep hover state cleared while another state owns the row so
+                // deselecting later never flashes a stale hover fill.
+                clear_transition(ui.ctx(), hover_id);
+            }
             if row.focused {
                 ui.painter().rect(
                     inset,
@@ -342,11 +350,20 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
                     Stroke::new(CANDIDATE_HAIRLINE, to_color32(sem.rows.selected_border)),
                     StrokeKind::Inside,
                 );
-            } else if !row.inert && !row.cursor {
+            } else if row.cursor {
+                ui.painter()
+                    .rect_filled(inset, corners, to_color32(sem.rows.cursor_background));
+            } else if pressed {
+                ui.painter().rect_filled(
+                    inset,
+                    corners,
+                    to_color32(sem.role(Role::Neutral).background.active),
+                );
+            } else if !row.inert {
                 let hovered = response.contains_pointer();
                 let hover_t = animate_eased(
                     ui.ctx(),
-                    response.id.with("step_hover"),
+                    hover_id,
                     if hovered { 1.0 } else { 0.0 },
                     DURATION_MICRO_S,
                     settings.reduced_motion,
@@ -359,6 +376,11 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
                         scale_alpha(to_color32(sem.rows.hover_background), hover_t),
                     );
                 }
+            }
+            if row.cursor {
+                let bar = Rect::from_min_size(rect.min, Vec2::new(ROW_BAR_WIDTH, rect.height()));
+                ui.painter()
+                    .rect_filled(bar, radius::NONE, to_color32(sem.rows.cursor_bar));
             }
         }
         paint_row(ui, response.id, rect, &row, &cols, name.map(|g| (g, name_rect)));

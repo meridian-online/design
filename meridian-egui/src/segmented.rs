@@ -287,6 +287,22 @@ pub fn segmented(ui: &mut egui::Ui, control: Segmented<'_>) -> SegmentedResponse
     }
 
     if ui.is_rect_visible(rect) {
+        if candidate {
+            // Paint the outer diffused shadow on the parent painter clipped only
+            // horizontally to `room_x`, so the vertical drop below `rect` is
+            // not clipped away by `child`'s `rect.y_range()` clip.
+            let shadow_clip = ui
+                .clip_rect()
+                .intersect(Rect::from_x_y_ranges(room_x, ui.clip_rect().y_range()));
+            let shadow_painter = ui.painter().with_clip_rect(shadow_clip);
+            let outer_radius = (CANDIDATE_RADIUS_CONTROL + 1.0).round() as u8;
+            paint_soft_shadow(
+                &shadow_painter,
+                rect,
+                CornerRadius::same(outer_radius),
+                candidate_ctrl_shadow(ui.visuals().dark_mode, 0.0),
+            );
+        }
         paint(&child, response.id, rect, &rects, &options, &control);
     }
 
@@ -320,12 +336,6 @@ fn paint(
         let outer_corners = CornerRadius::same(outer_radius);
         let pill_corners = CornerRadius::same(pill_radius);
 
-        paint_soft_shadow(
-            painter,
-            rect,
-            outer_corners,
-            candidate_ctrl_shadow(dark, 0.0),
-        );
         painter.rect(
             rect,
             outer_corners,
@@ -334,13 +344,12 @@ fn paint(
             StrokeKind::Inside,
         );
 
-        // Hover micro-feedback on unselected options.
+        // Hover micro-feedback on unselected options (reused for label ink below
+        // so selected/unavailable options always settle cleanly to 0.0).
+        let mut hover_ts = Vec::with_capacity(count);
         for (i, o) in control.options.iter().enumerate() {
             let off = o.reason.is_some();
-            if off {
-                continue;
-            }
-            let hovered = i != control.selected && options[i].hovered();
+            let hovered = !off && i != control.selected && options[i].hovered();
             let hover_t = animate_eased(
                 ui.ctx(),
                 id.with(("seg_hover", i)),
@@ -349,7 +358,8 @@ fn paint(
                 settings.reduced_motion,
             )
             .0;
-            if hover_t > 0.001 {
+            hover_ts.push(hover_t);
+            if !off && hover_t > 0.001 {
                 let inset = rects[i].shrink(2.0);
                 painter.rect_filled(inset, pill_corners, scale_alpha(c(n.background.hover), hover_t));
             }
@@ -420,18 +430,7 @@ fn paint(
                 let ring = focus::ring_radius(CANDIDATE_RADIUS_CONTROL - 1.0).round() as u8;
                 focus_ring_corners(ui, r.shrink(2.0), CornerRadius::same(ring));
             }
-            let hover_t = if i != control.selected && !off {
-                animate_eased(
-                    ui.ctx(),
-                    id.with(("seg_ink", i)),
-                    if options[i].hovered() { 1.0 } else { 0.0 },
-                    DURATION_MICRO_S,
-                    settings.reduced_motion,
-                )
-                .0
-            } else {
-                0.0
-            };
+            let hover_t = hover_ts[i];
             let label_ink = if i == control.selected {
                 c(n.foreground.selected)
             } else if off {

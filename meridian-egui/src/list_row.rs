@@ -68,6 +68,7 @@ pub struct ListRow {
     bar_ink: Option<Color32>,
     inert: bool,
     no_pointer_fill: bool,
+    no_background: bool,
     wash: bool,
 }
 
@@ -81,8 +82,17 @@ impl ListRow {
             bar_ink: None,
             inert: false,
             no_pointer_fill: false,
+            no_background: false,
             wash: false,
         }
+    }
+
+    /// Suppress `list_row`'s own background fills and cursor bar so a caller
+    /// painting candidate inset surfaces owns the entire background pass.
+    #[must_use]
+    pub(crate) fn no_background(mut self) -> Self {
+        self.no_background = true;
+        self
     }
 
     /// The pointer draws no fill on the row (hover or pressed) but the row still
@@ -205,7 +215,7 @@ pub fn list_row<R>(
         pressed: !row.no_pointer_fill && response.is_pointer_button_down_on(),
     };
 
-    if ui.is_rect_visible(rect) {
+    if !row.no_background && ui.is_rect_visible(rect) {
         let rows = &sem.rows;
         let fill = if row.wash {
             None

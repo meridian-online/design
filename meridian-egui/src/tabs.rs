@@ -24,8 +24,8 @@ use meridian_design::control::TAB_BAR_WIDTH;
 use meridian_design::{radius, semantic};
 
 use crate::motion::{
-    animate_eased, lerp_color, motion_settings, CANDIDATE_CTRL_PADDING_X, DURATION_LEAD_S,
-    DURATION_MICRO_S, DURATION_SPATIAL_S, DURATION_TRAIL_S,
+    animate_eased, clear_transition, lerp_color, motion_settings, CANDIDATE_CTRL_PADDING_X,
+    DURATION_LEAD_S, DURATION_MICRO_S, DURATION_SPATIAL_S, DURATION_TRAIL_S,
 };
 use crate::theme::to_color32;
 use crate::widgets::cap_centred_galley_top;
@@ -124,31 +124,29 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
         t.space[4]
     };
     let mut x = strip.left();
-    let cells: Vec<(f32, Rect)> = tabs
+    let words: Vec<Word> = tabs
         .names
         .iter()
         .map(|name| {
-            let w = ui
-                .painter()
-                .layout_no_wrap((*name).to_owned(), font.clone(), Color32::PLACEHOLDER)
-                .size()
-                .x;
-            let width = w + 2.0 * pad;
+            let galley =
+                ui.painter()
+                    .layout_no_wrap((*name).to_owned(), font.clone(), Color32::PLACEHOLDER);
+            let width = galley.size().x + 2.0 * pad;
             let cell = Rect::from_min_size(
                 egui::pos2(x, strip.top()),
                 egui::vec2(width, strip.height()),
             );
             x = cell.right();
-            (w, cell)
+            Word { galley, cell }
         })
         .collect();
 
     let enabled = ui.is_enabled();
     let mut clicked = None;
     let mut hovered = Vec::with_capacity(tabs.names.len());
-    for (i, ((_, cell), name)) in cells.iter().zip(tabs.names).enumerate() {
+    for (i, (word, name)) in words.iter().zip(tabs.names).enumerate() {
         let open = i == tabs.open;
-        let tab = list.interact(*cell, response.id.with(i), Sense::click());
+        let tab = list.interact(word.cell, response.id.with(i), Sense::click());
         if tab.clicked() && !open {
             clicked = Some(i);
         }
@@ -167,12 +165,18 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
         .iter()
         .enumerate()
         .map(|(i, _)| {
+            let hover_id = response.id.with(("ltab_hover", i));
             if i == tabs.open {
+                if candidate {
+                    // Clear hover state while open so switching away later
+                    // starts from 0.0 rather than a stale hover value.
+                    clear_transition(ui.ctx(), hover_id);
+                }
                 to_color32(sem.text.primary)
             } else if candidate {
                 let hover_t = animate_eased(
                     ui.ctx(),
-                    response.id.with(("ltab_hover", i)),
+                    hover_id,
                     if hovered[i] { 1.0 } else { 0.0 },
                     DURATION_MICRO_S,
                     settings.reduced_motion,
@@ -185,21 +189,6 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
                 )
             } else {
                 to_color32(sem.text.secondary)
-            }
-        })
-        .collect();
-
-    let words: Vec<Word> = tabs
-        .names
-        .iter()
-        .enumerate()
-        .map(|(i, name)| {
-            let galley =
-                ui.painter()
-                    .layout_no_wrap((*name).to_owned(), font.clone(), word_inks[i]);
-            Word {
-                galley,
-                cell: cells[i].1,
             }
         })
         .collect();
