@@ -701,15 +701,20 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
 .ibtn.sm { height: var(--m-control-sm); padding: 0 var(--m-space-3); font-size: var(--m-font-size-chart); }
 .ibtn.is-unavail { color: var(--m-text-disabled); background: transparent; border-color: transparent; }
 .ibtn.is-unavail:hover { background: var(--m-neutral-bg-hover); }
-.ibtn .kc { line-height: calc(var(--m-keycap-height-in-control) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)); padding: var(--m-hairline) var(--m-space-2) 0; }
-html[data-surface="soft-a"] .ibtn:not(.primary):not(.quiet):not(.is-unavail),
-html[data-surface="soft-b"] .ibtn:not(.primary):not(.quiet):not(.is-unavail) {
+.ibtn .kc, .lseg .kc { line-height: calc(var(--m-keycap-height-in-control) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)); padding: var(--m-hairline) var(--m-space-2) 0; }
+html[data-surface="soft-a"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):not(:focus-visible),
+html[data-surface="soft-b"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):not(:focus-visible) {
   border-color: transparent;
   box-shadow: var(--wb-ctrl-shadow);
 }
-html[data-surface="soft-a"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):hover,
-html[data-surface="soft-b"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):hover {
+html[data-surface="soft-a"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):not(:focus-visible):hover,
+html[data-surface="soft-b"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):not(:focus-visible):hover {
   box-shadow: var(--wb-ctrl-shadow-hover);
+}
+html[data-surface="soft-a"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):focus-visible,
+html[data-surface="soft-b"] .ibtn:not(.primary):not(.quiet):not(.is-unavail):focus-visible {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--wb-ctrl-shadow);
 }
 
 /* Interactive Segmented Control with gliding pill + leading-edge physics + morphing count */
@@ -2617,28 +2622,40 @@ document.querySelectorAll('.spec').forEach(spec => {
     requestAnimationFrame(() => syncAllSegs(animateCount));
   }
 
+  function harbourBinFromEvent(container, e) {
+    const rect = container.getBoundingClientRect();
+    const cs = getComputedStyle(container);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const innerW = Math.max(1, rect.width - padL - padR);
+    const rel = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / innerW));
+    return Math.min(HARBOUR_BINS.length - 1, Math.floor(rel * HARBOUR_BINS.length));
+  }
+
   document.querySelectorAll('[data-harbour-bars]').forEach(container => {
     container.addEventListener('pointerdown', e => {
-      const bar = e.target.closest('.hbar');
-      if (!bar) return;
-      const idx = Number(bar.dataset.bidx);
+      if (e.button !== 0) return;
+      const idx = harbourBinFromEvent(container, e);
       dragStart = idx;
       activeFilterPreset = '';
       brushRange = [idx, idx];
+      try { container.setPointerCapture(e.pointerId); } catch (_) {}
       renderHarbour(true);
     });
     container.addEventListener('pointermove', e => {
       if (dragStart === null) return;
-      const bar = e.target.closest('.hbar');
-      if (!bar) return;
-      const idx = Number(bar.dataset.bidx);
+      const idx = harbourBinFromEvent(container, e);
       if (brushRange[1] !== idx) {
         brushRange = [dragStart, idx];
         renderHarbour(true);
       }
     });
+    const endDrag = () => { dragStart = null; };
+    container.addEventListener('pointerup', endDrag);
+    container.addEventListener('pointercancel', endDrag);
   });
   window.addEventListener('pointerup', () => { dragStart = null; });
+  window.addEventListener('pointercancel', () => { dragStart = null; });
 
   document.querySelectorAll('[data-filter-chips]').forEach(wrap => {
     wrap.addEventListener('click', e => {
