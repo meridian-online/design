@@ -12,10 +12,24 @@
 mod body;
 
 use body::GalleryState;
+use meridian_egui::{MotionSettings, PreviewPreset};
 
-#[derive(Default)]
 struct Gallery {
     state: GalleryState,
+}
+
+impl Default for Gallery {
+    fn default() -> Self {
+        let mut state = GalleryState::default();
+        // Open the native preview in the candidate preset so the live feel is
+        // immediately visible; the header toggle switches back to Current at
+        // any time.
+        state.motion = MotionSettings {
+            preset: PreviewPreset::Candidate,
+            reduced_motion: false,
+        };
+        Self { state }
+    }
 }
 
 impl eframe::App for Gallery {

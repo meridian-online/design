@@ -19,10 +19,14 @@
 
 use std::sync::Arc;
 
-use egui::{Color32, Galley, Rect, Sense, TextStyle, UiBuilder};
+use egui::{Color32, CornerRadius, Galley, Rect, Sense, TextStyle, UiBuilder};
 use meridian_design::control::TAB_BAR_WIDTH;
 use meridian_design::{radius, semantic};
 
+use crate::motion::{
+    animate_eased, lerp_color, motion_settings, CANDIDATE_CTRL_PADDING_X, DURATION_LEAD_S,
+    DURATION_MICRO_S, DURATION_SPATIAL_S, DURATION_TRAIL_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::cap_centred_galley_top;
 use crate::MeridianUi;
@@ -101,6 +105,8 @@ struct Word {
 pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
     let t = ui.tokens();
     let sem = semantic(ui.visuals().dark_mode);
+    let settings = motion_settings(ui.ctx());
+    let candidate = settings.is_candidate();
 
     let desired = egui::vec2(ui.available_width(), t.rows[1]);
     let (strip, response) = ui.allocate_exact_size(desired, Sense::hover());
@@ -112,30 +118,89 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
     });
 
     let font = TextStyle::Button.resolve(ui.style());
-    let pad = t.space[4];
-    let word_ink = |i: usize| {
-        to_color32(if i == tabs.open {
-            sem.text.primary
-        } else {
-            sem.text.secondary
-        })
+    let pad = if candidate {
+        CANDIDATE_CTRL_PADDING_X
+    } else {
+        t.space[4]
     };
     let mut x = strip.left();
-    let words: Vec<Word> = tabs
+    let cells: Vec<(f32, Rect)> = tabs
         .names
         .iter()
-        .enumerate()
-        .map(|(i, name)| {
-            let galley = ui
+        .map(|name| {
+            let w = ui
                 .painter()
-                .layout_no_wrap((*name).to_owned(), font.clone(), word_ink(i));
-            let width = galley.size().x + 2.0 * pad;
+                .layout_no_wrap((*name).to_owned(), font.clone(), Color32::PLACEHOLDER)
+                .size()
+                .x;
+            let width = w + 2.0 * pad;
             let cell = Rect::from_min_size(
                 egui::pos2(x, strip.top()),
                 egui::vec2(width, strip.height()),
             );
             x = cell.right();
-            Word { galley, cell }
+            (w, cell)
+        })
+        .collect();
+
+    let enabled = ui.is_enabled();
+    let mut clicked = None;
+    let mut hovered = Vec::with_capacity(tabs.names.len());
+    for (i, ((_, cell), name)) in cells.iter().zip(tabs.names).enumerate() {
+        let open = i == tabs.open;
+        let tab = list.interact(*cell, response.id.with(i), Sense::click());
+        if tab.clicked() && !open {
+            clicked = Some(i);
+        }
+        // egui has no tab widget type, so it describes the word as a button and
+        // the role is put right after: the label and the click action stay its.
+        tab.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, *name));
+        list.ctx().accesskit_node_builder(tab.id, |node| {
+            node.set_role(egui::accesskit::Role::Tab);
+            node.set_selected(open);
+        });
+        hovered.push(tab.hovered());
+    }
+
+    let word_inks: Vec<Color32> = tabs
+        .names
+        .iter()
+        .enumerate()
+        .map(|(i, _)| {
+            if i == tabs.open {
+                to_color32(sem.text.primary)
+            } else if candidate {
+                let hover_t = animate_eased(
+                    ui.ctx(),
+                    response.id.with(("ltab_hover", i)),
+                    if hovered[i] { 1.0 } else { 0.0 },
+                    DURATION_MICRO_S,
+                    settings.reduced_motion,
+                )
+                .0;
+                lerp_color(
+                    to_color32(sem.text.secondary),
+                    to_color32(sem.text.primary),
+                    hover_t,
+                )
+            } else {
+                to_color32(sem.text.secondary)
+            }
+        })
+        .collect();
+
+    let words: Vec<Word> = tabs
+        .names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| {
+            let galley =
+                ui.painter()
+                    .layout_no_wrap((*name).to_owned(), font.clone(), word_inks[i]);
+            Word {
+                galley,
+                cell: cells[i].1,
+            }
         })
         .collect();
 
@@ -147,45 +212,80 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
         );
         painter.rect_filled(rule, radius::NONE, to_color32(sem.borders.divider));
 
+        // Gliding indicator bar in candidate mode; instant bar in current mode.
+        if let Some(open_word) = words.get(tabs.open) {
+            let ink = tabs
+                .bar_ink
+                .unwrap_or_else(|| to_color32(sem.tabs.active_bar));
+            if candidate {
+                let target_left = open_word.cell.left() - strip.left();
+                let target_right = open_word.cell.right() - strip.left();
+                let dir_key = response.id.with("ltab_prev_left");
+                let prev_left = ui
+                    .ctx()
+                    .data(|d| d.get_temp::<f32>(dir_key))
+                    .unwrap_or(target_left);
+                let (left_dur, right_dur) = if target_left > prev_left + 0.5 {
+                    (DURATION_TRAIL_S, DURATION_LEAD_S)
+                } else if target_left < prev_left - 0.5 {
+                    (DURATION_LEAD_S, DURATION_TRAIL_S)
+                } else {
+                    (DURATION_SPATIAL_S, DURATION_SPATIAL_S)
+                };
+                ui.ctx().data_mut(|d| d.insert_temp(dir_key, target_left));
+
+                let (cur_left, _) = animate_eased(
+                    ui.ctx(),
+                    response.id.with("ltab_bar_left"),
+                    target_left,
+                    left_dur,
+                    settings.reduced_motion,
+                );
+                let (cur_right, _) = animate_eased(
+                    ui.ctx(),
+                    response.id.with("ltab_bar_right"),
+                    target_right,
+                    right_dur,
+                    settings.reduced_motion,
+                );
+                let bar = Rect::from_min_max(
+                    egui::pos2(strip.left() + cur_left, strip.bottom() - TAB_BAR_WIDTH),
+                    egui::pos2(
+                        strip.left() + cur_right.max(cur_left + 4.0),
+                        strip.bottom(),
+                    ),
+                );
+                painter.rect_filled(
+                    bar,
+                    CornerRadius {
+                        nw: 1,
+                        ne: 1,
+                        sw: 0,
+                        se: 0,
+                    },
+                    ink,
+                );
+            } else {
+                let bar = Rect::from_min_max(
+                    egui::pos2(open_word.cell.left(), strip.bottom() - TAB_BAR_WIDTH),
+                    open_word.cell.right_bottom(),
+                );
+                painter.rect_filled(bar, radius::NONE, ink);
+            }
+        }
+
         // Centred on the whole strip, as every label in a row is, so a strip
         // beside a button shares its baseline. The bar is drawn under the word,
         // in the room a 24 row leaves below a descender.
         let centre_y = strip.center().y;
         for (i, word) in words.iter().enumerate() {
-            if i == tabs.open {
-                let bar = Rect::from_min_max(
-                    egui::pos2(word.cell.left(), strip.bottom() - TAB_BAR_WIDTH),
-                    word.cell.right_bottom(),
-                );
-                let ink = tabs
-                    .bar_ink
-                    .unwrap_or_else(|| to_color32(sem.tabs.active_bar));
-                painter.rect_filled(bar, radius::NONE, ink);
-            }
             let top = cap_centred_galley_top(ui.painter(), &word.galley, centre_y);
             painter.galley(
                 egui::pos2(word.cell.left() + pad, top),
                 word.galley.clone(),
-                word_ink(i),
+                word_inks[i],
             );
         }
-    }
-
-    let enabled = ui.is_enabled();
-    let mut clicked = None;
-    for (i, (word, name)) in words.iter().zip(tabs.names).enumerate() {
-        let open = i == tabs.open;
-        let tab = list.interact(word.cell, response.id.with(i), Sense::click());
-        if tab.clicked() && !open {
-            clicked = Some(i);
-        }
-        // egui has no tab widget type, so it describes the word as a button and
-        // the role is put right after: the label and the click action stay its.
-        tab.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, *name));
-        list.ctx().accesskit_node_builder(tab.id, |node| {
-            node.set_role(egui::accesskit::Role::Tab);
-            node.set_selected(open);
-        });
     }
 
     LineTabsResponse { response, clicked }

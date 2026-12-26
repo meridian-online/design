@@ -17,7 +17,7 @@ mod body;
 use body::GalleryState;
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
-use meridian_egui::Mode;
+use meridian_egui::{Mode, MotionSettings, PreviewPreset};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
 
@@ -82,6 +82,26 @@ fn esc_closes_the_open_modal_and_no_popover_under_it_takes_the_key() {
             harness.query_by_label("A modal").is_none(),
             "{mode:?}: Esc did not close the modal"
         );
+    }
+}
+
+#[test]
+fn the_gallery_switches_between_current_candidate_and_reduced_motion() {
+    for mode in MODES {
+        let mut harness = gallery(mode, false);
+        assert_eq!(harness.state().motion, MotionSettings::default());
+
+        harness.get_by_label("Candidate").click();
+        harness.run_steps(4);
+        assert_eq!(harness.state().motion.preset, PreviewPreset::Candidate);
+
+        harness.get_by_label("Reduced motion").click();
+        harness.run_steps(4);
+        assert!(harness.state().motion.reduced_motion);
+
+        harness.get_by_label("Current").click();
+        harness.run_steps(4);
+        assert_eq!(harness.state().motion.preset, PreviewPreset::Current);
     }
 }
 

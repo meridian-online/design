@@ -29,6 +29,12 @@ use meridian_design::{semantic, Role};
 
 use crate::icons::Icon;
 use crate::key_chip::{control_key_rect, key_size, paint_key, KeyInk, KeySize};
+use crate::motion::{
+    animate_eased, candidate_ctrl_hairline, candidate_ctrl_shadow, lerp_color, motion_settings,
+    paint_soft_shadow, scale_rect_centered, CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM,
+    CANDIDATE_CTRL_PADDING_X, CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_CONTROL, DURATION_MICRO_S,
+    PRESS_SCALE,
+};
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, focus_ring_on_solid};
 use crate::MeridianUi;
@@ -169,8 +175,14 @@ impl<'a> Button<'a> {
         self.key()
     }
 
-    fn height(&self) -> f32 {
-        if self.dense {
+    fn height(&self, candidate: bool) -> f32 {
+        if candidate {
+            if self.dense {
+                CANDIDATE_CONTROL_SM
+            } else {
+                CANDIDATE_CONTROL_MD
+            }
+        } else if self.dense {
             HEIGHT_SM
         } else {
             HEIGHT_MD
@@ -206,6 +218,8 @@ pub(crate) struct ButtonPaint {
     pub label: bool,
     /// Draw the keycap, if the button has one.
     pub key: bool,
+    /// Widget id for bounded hover/press transitions in candidate mode.
+    pub id: Option<egui::Id>,
 }
 
 impl ButtonPaint {
@@ -216,6 +230,7 @@ impl ButtonPaint {
         focused: false,
         label: true,
         key: true,
+        id: None,
     };
 }
 
@@ -340,6 +355,8 @@ fn padding(ui: &egui::Ui, button: &Button<'_>) -> f32 {
     let t = ui.tokens();
     if button.dense {
         t.space[3]
+    } else if motion_settings(ui.ctx()).is_candidate() {
+        CANDIDATE_CTRL_PADDING_X
     } else {
         t.space[4]
     }
@@ -359,7 +376,8 @@ fn is_square(button: &Button<'_>, drop_label: bool) -> bool {
 /// without its label, as a ribbon row draws it when it is too narrow: the icon
 /// and the keycap remain.
 pub(crate) fn button_size(ui: &egui::Ui, button: &Button<'_>, drop_label: bool) -> Vec2 {
-    let height = button.height();
+    let candidate = motion_settings(ui.ctx()).is_candidate();
+    let height = button.height(candidate);
     if is_square(button, drop_label) {
         return Vec2::splat(height);
     }
@@ -467,9 +485,133 @@ pub(crate) fn paint_button(ui: &egui::Ui, rect: Rect, button: &Button<'_>, p: Bu
         focused: p.focused && !off,
         ..p
     };
-    let ink = inks(ui, button, &p);
+    let settings = motion_settings(ui.ctx());
     let t = ui.tokens();
     let painter = ui.painter();
+
+    if settings.is_candidate() {
+        let dark = ui.visuals().dark_mode;
+        let hover_target = if p.hovered { 1.0 } else { 0.0 };
+        let press_target = if p.pressed { 1.0 } else { 0.0 };
+        let (hover_t, press_t) = match p.id {
+            Some(id) => (
+                animate_eased(
+                    ui.ctx(),
+                    id.with("btn_hover"),
+                    hover_target,
+                    DURATION_MICRO_S,
+                    settings.reduced_motion,
+                )
+                .0,
+                animate_eased(
+                    ui.ctx(),
+                    id.with("btn_press"),
+                    press_target,
+                    DURATION_MICRO_S,
+                    settings.reduced_motion,
+                )
+                .0,
+            ),
+            None => (hover_target, press_target),
+        };
+
+        let rest_ink = inks(
+            ui,
+            button,
+            &ButtonPaint {
+                hovered: false,
+                pressed: false,
+                ..p
+            },
+        );
+        let hover_ink = inks(
+            ui,
+            button,
+            &ButtonPaint {
+                hovered: !off,
+                pressed: false,
+                ..p
+            },
+        );
+        let active_ink = inks(
+            ui,
+            button,
+            &ButtonPaint {
+                hovered: !off,
+                pressed: !off,
+                ..p
+            },
+        );
+        let fill = lerp_color(
+            lerp_color(rest_ink.fill, hover_ink.fill, hover_t),
+            active_ink.fill,
+            press_t,
+        );
+        let rule = lerp_color(
+            lerp_color(rest_ink.rule, hover_ink.rule, hover_t),
+            active_ink.rule,
+            press_t,
+        );
+        let scale = if settings.reduced_motion || off {
+            1.0
+        } else {
+            1.0 - (1.0 - PRESS_SCALE) * press_t
+        };
+        let paint_rect = scale_rect_centered(rect, scale);
+        let radius = CANDIDATE_RADIUS_CONTROL;
+        let corners = CornerRadius::same(radius.round() as u8);
+
+        if button.weight == Weight::Default && !off {
+            paint_soft_shadow(
+                painter,
+                paint_rect,
+                corners,
+                candidate_ctrl_shadow(dark, hover_t),
+            );
+            let hairline = if p.focused {
+                Color32::TRANSPARENT
+            } else {
+                candidate_ctrl_hairline(dark, hover_t)
+            };
+            painter.rect(
+                paint_rect,
+                corners,
+                fill,
+                Stroke::new(CANDIDATE_HAIRLINE, hairline),
+                StrokeKind::Inside,
+            );
+        } else if fill != Color32::TRANSPARENT || rule != Color32::TRANSPARENT {
+            painter.rect(
+                paint_rect,
+                corners,
+                fill,
+                Stroke::new(1.0, rule),
+                StrokeKind::Inside,
+            );
+        }
+
+        if p.focused {
+            if button.weight == Weight::Primary {
+                focus_ring_on_solid(ui, paint_rect, radius);
+            } else {
+                focus_ring(ui, paint_rect, radius);
+            }
+        }
+
+        let parts = parts(ui, paint_rect, button, &p, rest_ink.label);
+        if let Some((r, k)) = parts.key {
+            paint_key(ui, r, k, KeySize::Control, rest_ink.key);
+        }
+        if let (Some(icon), Some(r)) = (button.icon, parts.icon) {
+            icon.paint(painter, r, rest_ink.icon);
+        }
+        if let Some((at, galley)) = parts.label {
+            painter.galley(at, galley, rest_ink.label);
+        }
+        return;
+    }
+
+    let ink = inks(ui, button, &p);
 
     if ink.fill != Color32::TRANSPARENT || ink.rule != Color32::TRANSPARENT {
         painter.rect(
@@ -518,8 +660,9 @@ pub fn button(ui: &mut egui::Ui, button: Button<'_>) -> ButtonResponse {
         !(button.dense && button.keystroke.is_some()),
         "a dense button has no room for a keycap"
     );
+    let candidate = motion_settings(ui.ctx()).is_candidate();
     let mut size = button_size(ui, &button, false);
-    size.x = size.x.min(ui.available_width().max(button.height()));
+    size.x = size.x.min(ui.available_width().max(button.height(candidate)));
     let off = button.reason.is_some();
     let sense = if off { Sense::hover() } else { Sense::click() };
     let (rect, response) = ui.allocate_exact_size(size, sense);
@@ -539,6 +682,7 @@ pub fn button(ui: &mut egui::Ui, button: Button<'_>) -> ButtonResponse {
                 hovered: response.hovered(),
                 pressed: response.is_pointer_button_down_on(),
                 focused: response.has_focus(),
+                id: Some(response.id),
                 ..ButtonPaint::REST
             },
         );

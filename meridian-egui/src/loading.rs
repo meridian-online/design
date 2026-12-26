@@ -35,6 +35,7 @@ use meridian_design::spacing::ROW_GRID;
 use meridian_design::typography::UI_SIZE;
 use serde_json::Value;
 
+use crate::motion::{lerp_color, motion_settings};
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, mode_of};
 use crate::MeridianUi;
@@ -94,15 +95,40 @@ impl<'a> Loading<'a> {
 pub fn loading(ui: &mut egui::Ui, cue: Loading<'_>) -> egui::Response {
     let t = ui.tokens();
     let dark = mode_of(ui).is_dark();
+    let settings = motion_settings(ui.ctx());
+    let effective_still = cue.still || settings.reduced_motion;
     let side = cue.side();
+    let sem = semantic(dark);
+    let secondary = to_color32(sem.text.secondary);
+    let primary = to_color32(sem.text.primary);
+    let now = ui.input(|i| i.time);
     let galley = (!cue.mark_only).then(|| {
-        let mut job = LayoutJob::single_section(
-            cue.label.to_owned(),
-            TextFormat::simple(
-                FontId::proportional(UI_SIZE),
-                to_color32(semantic(dark).text.secondary),
-            ),
-        );
+        let mut job = if settings.is_candidate() && !effective_still && !cue.label.is_empty() {
+            // Calm shimmer sweep over the waiting label on a 1.6 s cycle, tied
+            // to the cue's single animation clock so only one element moves.
+            let phase = ((now / 1.6) % 1.0) as f32;
+            let count = cue.label.chars().count().max(1) as f32;
+            let mut shimmer = LayoutJob::default();
+            for (idx, ch) in cue.label.chars().enumerate() {
+                let u = idx as f32 / count;
+                // Highlight wave sweeps smoothly across the label width.
+                let dist = (u - (phase * 1.6 - 0.3)).abs();
+                let glow = (1.0 - (dist / 0.28).min(1.0)).powi(2);
+                let colour = lerp_color(secondary, primary, glow);
+                let mut buf = [0u8; 4];
+                shimmer.append(
+                    ch.encode_utf8(&mut buf),
+                    0.0,
+                    TextFormat::simple(FontId::proportional(UI_SIZE), colour),
+                );
+            }
+            shimmer
+        } else {
+            LayoutJob::single_section(
+                cue.label.to_owned(),
+                TextFormat::simple(FontId::proportional(UI_SIZE), secondary),
+            )
+        };
         job.wrap.max_rows = 1;
         job.wrap.max_width = f32::INFINITY;
         ui.painter().layout_job(job)
@@ -118,12 +144,12 @@ pub fn loading(ui: &mut egui::Ui, cue: Loading<'_>) -> egui::Response {
     });
     if ui.is_rect_visible(rect) {
         let form = form(dark);
-        let frame = if cue.still {
+        let frame = if effective_still {
             form.rest
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f64(1.0 / form.rate));
-            (ui.input(|i| i.time) * form.rate) % form.length
+            (now * form.rate) % form.length
         };
         let mark = Rect::from_min_size(
             Pos2::new(rect.left(), rect.center().y - side / 2.0),

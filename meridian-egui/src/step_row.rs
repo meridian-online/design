@@ -73,6 +73,10 @@ pub use meridian_design::marks::StepMark;
 use crate::button::label_galley;
 use crate::icons::Icon;
 use crate::list_row::{list_row, paint_wash, ListRow, RowHeight};
+use crate::motion::{
+    animate_eased, motion_settings, scale_alpha, CANDIDATE_HAIRLINE, CANDIDATE_RADIUS_CHIP,
+    DURATION_MICRO_S, DURATION_MORPH_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, focus_ring_corners, mode_of};
 use crate::{MeridianUi, Mode, Tokens};
@@ -270,11 +274,15 @@ pub struct StepRowResponse {
 
 /// Draw a step row across the width `ui` has left and report what was clicked.
 pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
+    let settings = motion_settings(ui.ctx());
+    let candidate = settings.is_candidate();
     let mut list = ListRow::new(RowHeight::Grid)
         .selected(row.cursor)
-        .wash(row.focused);
+        .wash(row.focused && !candidate);
     if row.inert {
         list = list.inert();
+    } else if candidate {
+        list = list.no_pointer_fill();
     }
     let response = list_row(ui, list, |_, _| ()).response;
     let rect = response.rect;
@@ -321,11 +329,48 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     }
 
     if ui.is_rect_visible(rect) {
-        paint_row(ui, rect, &row, &cols, name.map(|g| (g, name_rect)));
+        if candidate {
+            let dark = mode_of(ui).is_dark();
+            let sem = semantic(dark);
+            let inset = rect.shrink2(Vec2::new(2.0, 1.0));
+            let corners = egui::CornerRadius::same(CANDIDATE_RADIUS_CHIP.round() as u8);
+            if row.focused {
+                ui.painter().rect(
+                    inset,
+                    corners,
+                    to_color32(sem.rows.selected_background),
+                    Stroke::new(CANDIDATE_HAIRLINE, to_color32(sem.rows.selected_border)),
+                    StrokeKind::Inside,
+                );
+            } else if !row.inert && !row.cursor {
+                let hovered = response.contains_pointer();
+                let hover_t = animate_eased(
+                    ui.ctx(),
+                    response.id.with("step_hover"),
+                    if hovered { 1.0 } else { 0.0 },
+                    DURATION_MICRO_S,
+                    settings.reduced_motion,
+                )
+                .0;
+                if hover_t > 0.001 {
+                    ui.painter().rect_filled(
+                        inset,
+                        corners,
+                        scale_alpha(to_color32(sem.rows.hover_background), hover_t),
+                    );
+                }
+            }
+        }
+        paint_row(ui, response.id, rect, &row, &cols, name.map(|g| (g, name_rect)));
         // The chevron reads as a control, so its ring takes the chip's corner,
         // as a vertical tab's close control does.
         if let Some(fold_rect) = fold_focus {
-            let r = focus::ring_radius(ui.tokens().radius_chip).round() as u8;
+            let r = focus::ring_radius(if candidate {
+                CANDIDATE_RADIUS_CHIP
+            } else {
+                ui.tokens().radius_chip
+            })
+            .round() as u8;
             focus_ring_corners(ui, fold_rect, egui::CornerRadius::same(r));
         }
     }
@@ -595,6 +640,7 @@ fn count_galley(ui: &egui::Ui, members: usize, ink: Color32) -> std::sync::Arc<e
 
 fn paint_row(
     ui: &egui::Ui,
+    id: egui::Id,
     rect: Rect,
     row: &StepRow<'_>,
     cols: &Columns,
@@ -605,6 +651,8 @@ fn paint_row(
     let dark = mode.is_dark();
     let sem = semantic(dark);
     let c = to_color32;
+    let settings = motion_settings(ui.ctx());
+    let candidate = settings.is_candidate();
     let painter = ui.painter_at(rect);
     let centre_y = rect.center().y;
 
@@ -631,12 +679,28 @@ fn paint_row(
             FoldPart::Count(members) => (None, Some(members)),
         };
         let mut x = left;
-        if let Some(icon) = chevron.and_then(Icon::by_name) {
+        if let Some(icon_name) = chevron {
             let at = Rect::from_center_size(
                 egui::pos2(left + ICON_XS / 2.0, centre_y),
                 Vec2::splat(ICON_XS),
             );
-            icon.paint(&painter, at, muted);
+            if candidate {
+                let target = if matches!(part, FoldPart::Control(Fold::Unfolded)) {
+                    1.0
+                } else {
+                    0.0
+                };
+                let (fold_t, _) = animate_eased(
+                    ui.ctx(),
+                    id.with("step_fold_rot"),
+                    target,
+                    DURATION_MORPH_S,
+                    settings.reduced_motion,
+                );
+                paint_rotating_chevron(&painter, at.center(), ICON_XS, fold_t, muted);
+            } else if let Some(icon) = Icon::by_name(icon_name) {
+                icon.paint(&painter, at, muted);
+            }
             x += ICON_XS + t.space[1];
         }
         if let Some(members) = count {
@@ -707,7 +771,11 @@ fn paint_row(
         let half = t.timeline_bar_height / 2.0;
         painter.rect(
             Rect::from_x_y_ranges(x0..=x1, centre_y - half..=centre_y + half),
-            radius::CHIP,
+            if candidate {
+                CANDIDATE_RADIUS_CHIP
+            } else {
+                radius::CHIP
+            },
             c(fill),
             Stroke::new(1.0, c(rule)),
             StrokeKind::Inside,
@@ -720,6 +788,27 @@ fn paint_row(
         galley,
         Color32::PLACEHOLDER,
     );
+}
+
+/// Paint a fold chevron rotated smoothly from right (`t = 0.0`) to down (`t = 1.0`).
+fn paint_rotating_chevron(
+    painter: &egui::Painter,
+    centre: Pos2,
+    size: f32,
+    t: f32,
+    ink: Color32,
+) {
+    let angle = t.clamp(0.0, 1.0) * std::f32::consts::FRAC_PI_2;
+    let (sin, cos) = angle.sin_cos();
+    let rot = |dx: f32, dy: f32| -> Pos2 {
+        Pos2::new(
+            centre.x + dx * cos - dy * sin,
+            centre.y + dx * sin + dy * cos,
+        )
+    };
+    let arm = size * 0.24;
+    let points = vec![rot(-arm * 0.5, -arm), rot(arm * 0.6, 0.0), rot(-arm * 0.5, arm)];
+    painter.add(Shape::line(points, Stroke::new(1.35, ink)));
 }
 
 /// The gutter: lanes passing, arriving and leaving, then the mark over them on

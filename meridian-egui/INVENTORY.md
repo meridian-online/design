@@ -47,6 +47,7 @@ The callers were searched in Brightfield at revision 7b6ddba1 (`crates/`, tests 
 | optically_centred_galley_top | helper | n/a | Centres a keystroke's glyphs in its keycap |
 | card_frame, overlay_frame | helper | n/a | The modal card frame (surface, border, panel radius, modal padding, window shadow) and the inline overlay frame around a body |
 | mode_of, Mode | helper | n/a | Light or dark chrome, the argument every token accessor takes |
+| TransitionState, PreviewPreset, MotionSettings, set_motion_settings, motion_settings, ease_out_cubic, animate_eased | helper | n/a | Bounded eased transitions that stop requesting repaints once settled (`t >= 1.0`), immediate reduced-motion snapping, and preview surface/motion preset settings on an `egui::Context` |
 | Tokens, TOKENS, MeridianUi | helper | n/a | The geometry tokens, reached as `ui.tokens()` |
 | Icon | helper | n/a | An icon glyph and the way it is drawn |
 | apply, install_fonts, meridian_style, meridian_visuals, to_color32 | helper | n/a | The theme: tokens installed onto an egui context |

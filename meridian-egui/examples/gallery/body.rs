@@ -17,19 +17,22 @@ use meridian_design::Role;
 use meridian_egui::{
     align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, loading,
     menu_item, menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs, run_status,
-    section, segmented, step_mark, step_row, teaching_message, text_field, theme,
-    tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone,
+    section, segmented, set_motion_settings, step_mark, step_row, teaching_message, text_field,
+    theme, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone,
     DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading, MenuItem, MeridianUi, ModalChrome,
-    ModalLayer, Mode, Notification, NotificationAction, NotificationId, NotificationLayer, Picker,
-    PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight,
-    RunStatus, Section, Segmented, SegmentedOption, Severity, StepEntry, StepMark, StepRow,
-    TabPick, TextField, ThinMark, Timeline, Toast, ToastLayer, VerticalTab, Weight,
+    ModalLayer, Mode, MotionSettings, Notification, NotificationAction, NotificationId,
+    NotificationLayer, Picker, PickerDelegate, PickerOutcome, PickerRow, Popover, PreviewPreset,
+    RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented, SegmentedOption,
+    Severity, StepEntry, StepMark, StepRow, TabPick, TextField, ThinMark, Timeline, Toast,
+    ToastLayer, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
 /// hold nothing; this is the caller's half.
 pub struct GalleryState {
     pub mode: Mode,
+    pub motion: MotionSettings,
+    live_popover: bool,
     name: String,
     filled: String,
     find: String,
@@ -65,6 +68,8 @@ impl Default for GalleryState {
         picker.move_selection(1);
         Self {
             mode: Mode::Light,
+            motion: MotionSettings::default(),
+            live_popover: false,
             name: String::new(),
             filled: "ranking".to_owned(),
             find: String::new(),
@@ -251,10 +256,11 @@ fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) 
 /// Draw the whole gallery into `ui`, applying the theme in `state.mode` first.
 pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     theme::apply(ui.ctx(), state.mode);
+    set_motion_settings(ui.ctx(), state.motion);
     let t = ui.tokens();
     ui.spacing_mut().item_spacing.y = t.space[2];
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Meridian components").strong());
         ui.add_space(t.section_gap);
         let other = match state.mode {
@@ -264,21 +270,64 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
         if button(ui, Button::new(other)).clicked {
             state.mode = state.mode.toggled();
         }
-        ui.label(
-            RichText::new(
-                "Selected, open, cursor, focused and unavailable are drawn fixed; \
-                 hover, pressed and keyboard focus are live.",
-            )
-            .small()
-            .color(muted(ui)),
-        );
+        ui.add_space(t.control_gap);
+        let presets = [
+            SegmentedOption::new("Current"),
+            SegmentedOption::new("Candidate"),
+        ];
+        let preset_idx = match state.motion.preset {
+            PreviewPreset::Current => 0,
+            PreviewPreset::Candidate => 1,
+        };
+        if let Some(i) = segmented(
+            ui,
+            Segmented::new(&presets, preset_idx).accessible_name("Surface and motion preset"),
+        )
+        .clicked
+        {
+            state.motion.preset = if i == 1 {
+                PreviewPreset::Candidate
+            } else {
+                PreviewPreset::Current
+            };
+        }
+        ui.add_space(t.control_gap);
+        let motion_opts = [
+            SegmentedOption::new("Motion on"),
+            SegmentedOption::new("Reduced motion"),
+        ];
+        let rm_idx = usize::from(state.motion.reduced_motion);
+        if let Some(i) = segmented(
+            ui,
+            Segmented::new(&motion_opts, rm_idx).accessible_name("Motion preference"),
+        )
+        .clicked
+        {
+            state.motion.reduced_motion = i == 1;
+        }
+        ui.add_space(t.control_gap);
+        let note = match (state.motion.preset, state.motion.reduced_motion) {
+            (PreviewPreset::Current, false) => {
+                "Current tokens (2/3/3 px, 20/24/30 px controls, instant switches)"
+            }
+            (PreviewPreset::Current, true) => {
+                "Current tokens · reduced motion on (still loading marks)"
+            }
+            (PreviewPreset::Candidate, false) => {
+                "Softened B (5/6/10 px, 0.5 px hairline + diffused shadows, 24/28/32 px controls) + Meridian Motion"
+            }
+            (PreviewPreset::Candidate, true) => {
+                "Softened B + Meridian Motion · reduced motion on (instant snap, zero idle repaints)"
+            }
+        };
+        ui.label(RichText::new(note).small().color(muted(ui)));
     });
 
     settled(ui, state);
     buttons(ui);
     text_fields(ui, state);
     ribbon(ui, state);
-    popovers(ui, state.modal);
+    popovers(ui, state);
     segmented_controls(ui, state);
     sections_and_bars(ui, state);
     menus(ui, state);
@@ -749,7 +798,8 @@ fn on_screen(ui: &egui::Ui, anchor: Rect) -> bool {
 
 /// 5 · Popover. Every popover here steps aside while the modal is open, so
 /// the modal is the topmost layer and gets its Esc.
-fn popovers(ui: &mut egui::Ui, modal: bool) {
+fn popovers(ui: &mut egui::Ui, state: &mut GalleryState) {
+    let modal = state.modal;
     heading(
         ui,
         "5 · Popover",
@@ -757,6 +807,51 @@ fn popovers(ui: &mut egui::Ui, modal: bool) {
     );
     let space = ui.tokens().space[9];
     figures(ui, |ui| {
+        figure(
+            ui,
+            240.0,
+            "live: click to test popover reveal and dismissal",
+            |ui| {
+                let r = button(
+                    ui,
+                    Button::new(if state.live_popover {
+                        "Close popover"
+                    } else {
+                        "Open popover"
+                    })
+                    .icon(&icons::FILTER),
+                );
+                if r.clicked {
+                    state.live_popover = !state.live_popover;
+                }
+                if state.live_popover && on_screen(ui, r.response.rect) && !modal {
+                    let pop = Popover::show_menu(
+                        ui.ctx(),
+                        "gallery-live-popover",
+                        r.response.rect,
+                        Anchor::Below,
+                        |ui| {
+                            if menu_item(ui, MenuItem::new("Filter rows").keystroke("F")).clicked {
+                                state.live_popover = false;
+                            }
+                            if menu_item(ui, MenuItem::new("Sort ascending").keystroke("S")).clicked
+                            {
+                                state.live_popover = false;
+                            }
+                            menu_separator(ui);
+                            menu_item(
+                                ui,
+                                MenuItem::new("Join table").unavailable("Needs a second table."),
+                            );
+                        },
+                    );
+                    if pop.dismissed {
+                        state.live_popover = false;
+                    }
+                }
+                ui.add_space(space * 2.0);
+            },
+        );
         figure(ui, 280.0, "reason, 240, below its anchor", |ui| {
             let r = button(
                 ui,
