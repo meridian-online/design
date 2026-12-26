@@ -226,8 +226,12 @@ fn paint(ui: &egui::Ui, id: egui::Id, rect: Rect, tab: &VerticalTab<'_>, p: &Pai
             0.0
         } else {
             let active_hl = has_active_row_highlight(ui.ctx());
-            if active_hl && (p.hovered || p.focused) {
-                let _ = register_row_highlight(ui.ctx(), rect);
+            if active_hl {
+                if p.hovered {
+                    let _ = register_row_highlight(ui.ctx(), rect, true);
+                } else if p.focused {
+                    let _ = register_row_highlight(ui.ctx(), rect, false);
+                }
             }
             let ht = animate_eased(
                 ui.ctx(),

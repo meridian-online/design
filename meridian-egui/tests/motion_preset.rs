@@ -563,7 +563,8 @@ fn candidate_popover_menu_glides_row_highlight_snaps_on_first_entry_and_resets_o
         "settled menu glow must stop requesting repaints"
     );
 
-    // Close popover, move pointer outside, reopen: zero stale highlight on reopen.
+    // Close popover, move pointer outside, reopen: zero stale highlight on every
+    // single frame during reopen (catches any unreset fade-out flash on step 1/2).
     h.state_mut().open = false;
     h.input_mut()
         .events
@@ -571,13 +572,13 @@ fn candidate_popover_menu_glides_row_highlight_snaps_on_first_entry_and_resets_o
     h.step();
     h.step();
     h.state_mut().open = true;
-    for _ in 0..8 {
+    for step in 0..8 {
         h.step();
+        assert!(
+            find_glow(&h).is_none(),
+            "reopened popover must reset row highlight with no stale hover on step {step}"
+        );
     }
-    assert!(
-        find_glow(&h).is_none(),
-        "reopened popover must reset row highlight with no stale hover"
-    );
 
     // Re-enter directly on row 0: snaps cleanly to row0.top() (not gliding up from row 2).
     h.input_mut()
@@ -699,5 +700,105 @@ fn candidate_vertical_tab_list_uses_28px_rows_6px_concentric_highlight_and_snaps
         "first entry after leave must snap to tab 1 ({}), got {}",
         rects[1].top(),
         snapped.rect.top()
+    );
+}
+
+#[test]
+fn row_highlight_glides_across_inter_row_gap_and_prefers_pointer_over_focus() {
+    let want_corner = CornerRadius::same(CANDIDATE_RADIUS_ROW_INSET as u8);
+    struct State {
+        rects: [Rect; 3],
+        ids: [egui::Id; 3],
+    }
+
+    let mut h = Harness::builder()
+        .with_size(vec2(260.0, 160.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, s: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                ui.spacing_mut().item_spacing.y = 1.0;
+                row_highlight_scope(ui, "gap-focus-test", CANDIDATE_RADIUS_ROW_INSET, |ui| {
+                    for (idx, (node, act)) in
+                        [("ranking", "Grid"), ("rising", "Chart"), ("installs", "Model")]
+                            .into_iter()
+                            .enumerate()
+                    {
+                        let r = vertical_tab(ui, VerticalTab::new(node, act)).response;
+                        s.rects[idx] = r.rect;
+                        s.ids[idx] = r.id;
+                    }
+                });
+            },
+            State {
+                rects: [Rect::NOTHING; 3],
+                ids: [egui::Id::NULL; 3],
+            },
+        );
+    for _ in 0..4 {
+        h.step();
+    }
+    let rects = h.state().rects;
+    let focus_id = h.state().ids[2];
+
+    let find_glow = |h: &Harness<'_, State>| {
+        painted(h, Mode::Light)
+            .into_iter()
+            .find(|r| {
+                r.radius == want_corner
+                    && r.fill.a() > 0
+                    && !r.is_stroked()
+                    && near(r.rect.height(), CANDIDATE_CONTROL_MD)
+            })
+    };
+
+    // Hover row 0 until settled, step into the 1 px gap between row 0 and row 1
+    // for one frame, then enter row 2: highlight must glide, not teleport.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(rects[0].center()));
+    for _ in 0..6 {
+        h.step();
+    }
+    let gap_y = (rects[0].bottom() + rects[1].top()) / 2.0;
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(pos2(rects[0].center().x, gap_y)));
+    h.step();
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(rects[2].center()));
+    h.step();
+    h.step();
+    let mid = find_glow(&h).expect("glow gliding across gap toward row 2");
+    assert!(
+        mid.rect.top() > rects[0].top() && mid.rect.top() < rects[2].top(),
+        "crossing 1 px gap must glide smoothly instead of snapping; got {} (row0={}, row2={})",
+        mid.rect.top(),
+        rects[0].top(),
+        rects[2].top()
+    );
+    for _ in 0..8 {
+        h.step();
+    }
+
+    // Give keyboard focus to row 2 (drawn last), then hover row 0 (drawn first):
+    // pointer hover must win over keyboard focus regardless of draw order.
+    h.ctx.memory_mut(|m| m.request_focus(focus_id));
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(rects[0].center()));
+    for _ in 0..8 {
+        h.step();
+    }
+    let over_row0 = find_glow(&h).expect("glow follows pointer hover onto row 0");
+    assert!(
+        near(over_row0.rect.top(), rects[0].top()),
+        "pointer hover on row 0 ({}) must beat keyboard focus on row 2 ({}); got {}",
+        rects[0].top(),
+        rects[2].top(),
+        over_row0.rect.top()
     );
 }

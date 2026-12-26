@@ -135,7 +135,9 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
         let corners = CornerRadius::same(CANDIDATE_RADIUS_ROW_INSET.round() as u8);
         let rect = response.rect;
         let pressed = !off && response.is_pointer_button_down_on();
-        let hovered = !off && (response.contains_pointer() || response.has_focus());
+        let pointer_hovered = !off && response.contains_pointer();
+        let key_focused = !off && response.has_focus();
+        let hovered = pointer_hovered || key_focused;
         let hover_id = response.id.with("menu_item_hover");
 
         if item.cursor {
@@ -171,8 +173,10 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
         } else if !off {
             if has_active_row_highlight(ui.ctx()) {
                 clear_transition(ui.ctx(), hover_id);
-                if hovered {
-                    let _ = register_row_highlight(ui.ctx(), rect);
+                if pointer_hovered {
+                    let _ = register_row_highlight(ui.ctx(), rect, true);
+                } else if key_focused {
+                    let _ = register_row_highlight(ui.ctx(), rect, false);
                 }
             } else {
                 let hover_t = animate_eased(

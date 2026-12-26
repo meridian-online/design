@@ -209,7 +209,8 @@ pub(crate) fn snap_transition(ctx: &egui::Context, id: Id, value: f32) {
 #[derive(Clone, Copy, Debug)]
 struct ActiveHighlightScope {
     origin_y: f32,
-    target: Option<(f32, f32, Rangef)>,
+    hover_target: Option<(f32, f32, Rangef)>,
+    focus_target: Option<(f32, f32, Rangef)>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -226,16 +227,23 @@ struct RowHighlightMem {
 
 const ACTIVE_HIGHLIGHT_KEY: &str = "meridian_row_highlight_active";
 
-/// Register a hovered or keyboard-focused row rect with the enclosing
-/// [`row_highlight_scope`], if any. Returns `true` when an enclosing scope
-/// claimed the highlight so the row should skip painting its own hover fill.
-pub(crate) fn register_row_highlight(ctx: &egui::Context, rect: Rect) -> bool {
+/// Register a hovered (`from_pointer = true`) or keyboard-focused
+/// (`from_pointer = false`) row rect with the enclosing [`row_highlight_scope`],
+/// if any. Pointer hover takes precedence over keyboard focus regardless of
+/// widget draw order. Returns `true` when an enclosing scope claimed the
+/// highlight so the row should skip painting its own hover fill.
+pub(crate) fn register_row_highlight(ctx: &egui::Context, rect: Rect, from_pointer: bool) -> bool {
     let key = Id::new(ACTIVE_HIGHLIGHT_KEY);
     ctx.data_mut(|d| {
         if let Some(ActiveHighlightSlot(Some(mut active))) =
             d.get_temp::<ActiveHighlightSlot>(key)
         {
-            active.target = Some((rect.top() - active.origin_y, rect.height(), rect.x_range()));
+            let target = Some((rect.top() - active.origin_y, rect.height(), rect.x_range()));
+            if from_pointer {
+                active.hover_target = target;
+            } else {
+                active.focus_target = target;
+            }
             d.insert_temp(key, ActiveHighlightSlot(Some(active)));
             true
         } else {
@@ -306,7 +314,8 @@ pub(crate) fn row_highlight_scope_id<R>(
             key,
             ActiveHighlightSlot(Some(ActiveHighlightScope {
                 origin_y,
-                target: None,
+                hover_target: None,
+                focus_target: None,
             })),
         );
         prev
@@ -318,7 +327,7 @@ pub(crate) fn row_highlight_scope_id<R>(
         let cur = d
             .get_temp::<ActiveHighlightSlot>(key)
             .and_then(|slot| slot.0)
-            .and_then(|s| s.target);
+            .and_then(|s| s.hover_target.or(s.focus_target));
         d.insert_temp(key, prev_slot);
         cur
     });
@@ -391,10 +400,6 @@ pub(crate) fn row_highlight_scope_id<R>(
             }
         }
         None => {
-            if mem.visible {
-                mem.visible = false;
-                ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
-            }
             let (alpha, _) = animate_eased(
                 ui.ctx(),
                 alpha_id,
@@ -403,6 +408,9 @@ pub(crate) fn row_highlight_scope_id<R>(
                 settings.reduced_motion,
             );
             if alpha > 0.001 && mem.last_h > 0.0 {
+                // Keep `mem.visible` true while visibly fading out so crossing
+                // a 1 px inter-row gap or separator glides smoothly instead of
+                // snapping; only mark hidden once the fade completes.
                 let rect = Rect::from_x_y_ranges(
                     mem.last_x_min..=mem.last_x_max,
                     (origin_y + mem.last_y)..=(origin_y + mem.last_y + mem.last_h),
@@ -411,6 +419,9 @@ pub(crate) fn row_highlight_scope_id<R>(
                     bg_idx,
                     Shape::rect_filled(rect, corners, scale_alpha(hover_fill, alpha)),
                 );
+            } else if mem.visible {
+                mem.visible = false;
+                ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
             }
         }
     }
