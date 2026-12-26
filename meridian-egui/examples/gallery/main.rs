@@ -12,7 +12,7 @@
 mod body;
 
 use body::GalleryState;
-use meridian_egui::{MotionSettings, PreviewPreset};
+use meridian_egui::{theme, MotionSettings, PreviewPreset};
 
 struct Gallery {
     state: GalleryState,
@@ -34,9 +34,22 @@ impl Default for Gallery {
 
 impl eframe::App for Gallery {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        egui::ScrollArea::vertical()
-            .auto_shrink(false)
-            .show(ui, |ui| body::show(ui, &mut self.state));
+        theme::apply(ui.ctx(), self.state.mode);
+        let style = theme::meridian_style(self.state.mode);
+        let panel = egui::Frame::central_panel(&style).inner_margin(egui::Margin::same(16));
+        egui::CentralPanel::default()
+            .frame(panel)
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .auto_shrink(false)
+                    .show(ui, |ui| body::show(ui, &mut self.state));
+            });
+    }
+
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        theme::meridian_visuals(self.state.mode)
+            .panel_fill
+            .to_normalized_gamma_f32()
     }
 }
 
@@ -44,6 +57,10 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "meridian-egui gallery",
         eframe::NativeOptions::default(),
-        Box::new(|_cc| Ok(Box::new(Gallery::default()))),
+        Box::new(|cc| {
+            let gallery = Gallery::default();
+            theme::apply(&cc.egui_ctx, gallery.state.mode);
+            Ok(Box::new(gallery))
+        }),
     )
 }
