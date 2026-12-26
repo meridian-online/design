@@ -258,9 +258,14 @@ fn chrome_contents<R>(
 
     let is_sheet = chrome.width == ModalWidth::Sheet;
     if is_sheet {
-        // Account for both the modal padding and the 1px frame stroke on each
+        // Account for both the modal padding and the frame stroke on each
         // edge so the painted sheet card matches `outer_w` × `outer_h`.
-        let frame_inset = 2.0 * (t.modal_padding + meridian_design::control::HAIRLINE);
+        let stroke_w = if motion_settings(ui.ctx()).is_candidate() {
+            CANDIDATE_HAIRLINE
+        } else {
+            meridian_design::control::HAIRLINE
+        };
+        let frame_inset = 2.0 * (t.modal_padding + stroke_w);
         let outer_h = ModalWidth::sheet_height_for(t, viewport.y);
         ui.set_width((outer_w - frame_inset).max(0.0));
         ui.set_height((outer_h - frame_inset).max(0.0));

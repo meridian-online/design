@@ -55,8 +55,8 @@ use crate::button::{
 };
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
 use crate::motion::{
-    motion_settings, CANDIDATE_BAND_HEIGHT, CANDIDATE_CONTROL_MD, CANDIDATE_RADIUS_CONTROL,
-    CANDIDATE_RADIUS_ROW_INSET,
+    candidate_ctrl_shadow, motion_settings, CANDIDATE_BAND_HEIGHT, CANDIDATE_CONTROL_MD,
+    CANDIDATE_RADIUS_CHIP, CANDIDATE_RADIUS_CONTROL, CANDIDATE_RADIUS_ROW_INSET,
 };
 use crate::theme::to_color32;
 use crate::widgets::{
@@ -353,14 +353,27 @@ fn paint(
             );
             if cell.contextual {
                 let top = rect.top() + 1.0;
-                painter.rect_filled(
-                    Rect::from_min_max(
-                        egui::pos2(rect.left() + 1.0, top),
-                        egui::pos2(rect.right() - 1.0, top + TAB_BAR_WIDTH),
-                    ),
-                    CornerRadius::ZERO,
-                    maritime(dark, 9),
+                let band = Rect::from_min_max(
+                    egui::pos2(rect.left() + 1.0, top),
+                    egui::pos2(rect.right() - 1.0, top + TAB_BAR_WIDTH),
                 );
+                if candidate {
+                    // Clip the 2 px accent bar to the rounded interior of the
+                    // tab cell so it follows the 6 px top corners without
+                    // protruding outside the tab outline.
+                    let inner = Rect::from_min_max(
+                        egui::pos2(rect.left() + 1.0, top),
+                        egui::pos2(rect.right() - 1.0, rect.bottom()),
+                    );
+                    let clip = painter.clip_rect().intersect(band);
+                    painter.with_clip_rect(clip).rect_filled(
+                        inner,
+                        top_corners(corner.saturating_sub(1)),
+                        maritime(dark, 9),
+                    );
+                } else {
+                    painter.rect_filled(band, CornerRadius::ZERO, maritime(dark, 9));
+                }
             }
         } else if pressed {
             painter.rect_filled(rect, top_corners(corner), c(sem.surfaces.frame_active));
@@ -429,8 +442,17 @@ pub(crate) fn key_tip_inked(ui: &egui::Ui, target: Rect, keystroke: &str, ink: K
     tip.set_clip_rect(ctx.content_rect());
     let (rect, response) = tip.allocate_exact_size(size, Sense::empty());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, keystroke));
-    let shadow = tip.visuals().popup_shadow;
-    let chip = CornerRadius::same(radius::CHIP.round() as u8);
+    let (shadow, chip) = if motion_settings(ctx).is_candidate() {
+        (
+            candidate_ctrl_shadow(tip.visuals().dark_mode, 0.5),
+            CornerRadius::same(CANDIDATE_RADIUS_CHIP.round() as u8),
+        )
+    } else {
+        (
+            tip.visuals().popup_shadow,
+            CornerRadius::same(radius::CHIP.round() as u8),
+        )
+    };
     tip.painter().add(shadow.as_shape(rect, chip));
     paint_key(&tip, rect, keystroke, KeySize::Row, ink);
 }

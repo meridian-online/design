@@ -35,12 +35,11 @@ impl Default for Gallery {
 impl eframe::App for Gallery {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         theme::apply(ui.ctx(), self.state.mode);
-        let style = theme::meridian_style(self.state.mode);
-        let panel = egui::Frame::central_panel(&style).inner_margin(egui::Margin::same(16));
+        ui.reset_style();
+        let panel = egui::Frame::central_panel(ui.style()).inner_margin(egui::Margin::same(16));
         egui::CentralPanel::default()
             .frame(panel)
             .show(ui, |ui| {
-                ui.set_style(style);
                 egui::ScrollArea::vertical()
                     .auto_shrink(false)
                     .show(ui, |ui| body::show(ui, &mut self.state));

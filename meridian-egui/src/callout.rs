@@ -62,10 +62,16 @@ impl<'a> Callout<'a> {
         let dark = ui.visuals().dark_mode;
         let sem = semantic(dark);
         let t = ui.tokens();
+        let candidate = motion_settings(ui.ctx()).is_candidate();
+        let stroke_w = if candidate {
+            CANDIDATE_HAIRLINE
+        } else {
+            HAIRLINE
+        };
         let width = ui.available_width();
         let pad_x = t.space[5];
         let pad_y = t.space[4];
-        let inner_width = (width - 2.0 * pad_x - 2.0 * HAIRLINE).max(0.0);
+        let inner_width = (width - 2.0 * pad_x - 2.0 * stroke_w).max(0.0);
         let text_width = (inner_width - ICON_SM - t.control_gap).max(0.0);
 
         let (fill, border, icon, icon_ink): (_, _, &Icon, _) = match self.tone {
@@ -87,17 +93,9 @@ impl<'a> Callout<'a> {
             ),
         };
 
-        let candidate = motion_settings(ui.ctx()).is_candidate();
         let frame = egui::Frame::new()
             .fill(to_color32(fill))
-            .stroke(egui::Stroke::new(
-                if candidate {
-                    CANDIDATE_HAIRLINE
-                } else {
-                    HAIRLINE
-                },
-                to_color32(border),
-            ))
+            .stroke(egui::Stroke::new(stroke_w, to_color32(border)))
             .corner_radius(if candidate {
                 CANDIDATE_RADIUS_PANEL
             } else {

@@ -14,14 +14,17 @@ use meridian_design::marks::StepMark;
 use meridian_design::semantic::{semantic, Role};
 use meridian_design::spacing::ROW_GRID;
 use meridian_egui::motion::{
-    CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM, CANDIDATE_RADIUS_CONTROL, CANDIDATE_RADIUS_PANEL,
-    CANDIDATE_RADIUS_ROW_INSET,
+    CANDIDATE_BAND_HEIGHT, CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM, CANDIDATE_RADIUS_CHIP,
+    CANDIDATE_RADIUS_CONTROL, CANDIDATE_RADIUS_PANEL, CANDIDATE_RADIUS_ROW_INSET,
 };
 use meridian_egui::{
-    button, line_tabs, loading, menu_item, row_highlight_scope, segmented, set_motion_settings,
-    step_row, theme, vertical_tab, Anchor, Button, Fold, Gutter, LineTabs, Loading, MenuItem, Mode,
-    MotionSettings, Popover, PreviewPreset, Segmented, SegmentedOption, StepEntry, StepRow,
-    VerticalTab,
+    button, icons, key_chip, key_tip, line_tabs, loading, menu_item, overlay_frame, ribbon_row,
+    ribbon_tabs, row_highlight_scope, run_status, section, segmented, set_motion_settings,
+    step_mark, step_row, text_field, theme, vertical_tab, widgets, Anchor, Button, Callout,
+    CalloutTone, Fold, Gutter, LineTabs, Loading, MenuItem, ModalChrome, ModalLayer, ModalWidth,
+    Mode, MotionSettings, Notification, NotificationId, NotificationLayer, Popover, PreviewPreset,
+    RibbonRow, RibbonTab, RibbonTabs, RunStatus, Section, Segmented, SegmentedOption, Severity,
+    StepEntry, StepRow, TabPick, TextField, Toast, ToastLayer, VerticalTab, TOKENS,
 };
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -801,4 +804,336 @@ fn row_highlight_glides_across_inter_row_gap_and_prefers_pointer_over_focus() {
         rects[2].top(),
         over_row0.rect.top()
     );
+}
+
+#[test]
+fn candidate_section_run_status_and_text_field_transitions_settle_and_clear_on_blur() {
+    // 1. Section: 28 px header, fold chevron + hover settle to zero idle repaints,
+    //    and reduced motion snaps on frame 0.
+    for reduced in [false, true] {
+        let mut h = Harness::builder()
+            .with_size(vec2(300.0, 140.0))
+            .with_step_dt(0.05)
+            .with_max_steps(1)
+            .build_ui_state(
+                move |ui, s: &mut (bool, Rect)| {
+                    theme::apply(ui.ctx(), Mode::Light);
+                    set_motion_settings(ui.ctx(), candidate_settings(reduced));
+                    let r = section(ui, Section::new("Column", s.0).count(4), |ui| {
+                        ui.label("body");
+                    });
+                    s.1 = r.response.rect;
+                },
+                (false, Rect::NOTHING),
+            );
+        for _ in 0..4 {
+            h.step();
+        }
+        assert!(near(h.state().1.height(), CANDIDATE_CONTROL_MD));
+        assert!(next_frame(&h) > Duration::from_secs(1));
+
+        h.state_mut().0 = true;
+        h.step();
+        if reduced {
+            assert!(next_frame(&h) > Duration::from_secs(1));
+        } else {
+            assert_eq!(next_frame(&h), Duration::ZERO);
+            for _ in 0..8 {
+                h.step();
+            }
+            assert!(next_frame(&h) > Duration::from_secs(1));
+        }
+    }
+
+    // 2. RunStatus: 28 px height, 6 px hover corners, settles to zero idle repaints.
+    for reduced in [false, true] {
+        let mut h = Harness::builder()
+            .with_size(vec2(320.0, 80.0))
+            .with_step_dt(0.05)
+            .with_max_steps(1)
+            .build_ui_state(
+                move |ui, rect: &mut Rect| {
+                    theme::apply(ui.ctx(), Mode::Light);
+                    set_motion_settings(ui.ctx(), candidate_settings(reduced));
+                    *rect = run_status(
+                        ui,
+                        RunStatus::Ran {
+                            when: "Ran 22 Nov",
+                            age: "3 hours ago",
+                            mark: StepMark::Ok,
+                        },
+                    )
+                    .rect;
+                },
+                Rect::NOTHING,
+            );
+        for _ in 0..4 {
+            h.step();
+        }
+        let rect = *h.state();
+        assert!(near(rect.height(), CANDIDATE_CONTROL_MD));
+        h.input_mut()
+            .events
+            .push(egui::Event::PointerMoved(rect.center()));
+        h.step();
+        let hover_fill = ink(semantic(false).surfaces.frame_hover);
+        if reduced {
+            // Reduced motion snaps immediately to full hover fill on frame 0
+            // without scheduling an animation transition.
+            assert!(
+                painted(&h, Mode::Light)
+                    .iter()
+                    .any(|r| r.fill == hover_fill),
+                "reduced-motion run_status must snap to full hover fill on frame 0"
+            );
+            h.step();
+            h.step();
+            assert!(next_frame(&h) > Duration::from_secs(1));
+        } else {
+            assert_eq!(next_frame(&h), Duration::ZERO);
+            for _ in 0..6 {
+                h.step();
+            }
+            assert!(
+                painted(&h, Mode::Light)
+                    .iter()
+                    .any(|r| r.fill == hover_fill),
+                "animated run_status must settle to full hover fill"
+            );
+            assert!(next_frame(&h) > Duration::from_secs(1));
+        }
+    }
+
+    // 3. TextField: 28 / 24 px heights, 6 px top corners, hover settles, and
+    //    blurring after hover starts cleanly at rest border with zero repaint.
+    let sem = semantic(false);
+    struct TfState {
+        a: String,
+        b: String,
+        rect_md: Rect,
+        rect_sm: Rect,
+        id_md: egui::Id,
+    }
+    let mut h = Harness::builder()
+        .with_size(vec2(260.0, 120.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, s: &mut TfState| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                let r1 = text_field(ui, TextField::new(&mut s.a).placeholder("Name"));
+                let r2 = text_field(ui, TextField::new(&mut s.b).dense());
+                s.rect_md = r1.response.rect;
+                s.rect_sm = r2.response.rect;
+                s.id_md = r1.response.id;
+            },
+            TfState {
+                a: String::new(),
+                b: String::new(),
+                rect_md: Rect::NOTHING,
+                rect_sm: Rect::NOTHING,
+                id_md: egui::Id::NULL,
+            },
+        );
+    for _ in 0..4 {
+        h.step();
+    }
+    assert!(near(h.state().rect_md.height(), CANDIDATE_CONTROL_MD));
+    assert!(near(h.state().rect_sm.height(), CANDIDATE_CONTROL_SM));
+
+    let tf_rect = h.state().rect_md;
+    let tf_id = h.state().id_md;
+    // Hover until settled at 1.0, then focus, move pointer away, and blur.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(tf_rect.center()));
+    for _ in 0..6 {
+        h.step();
+    }
+    h.ctx.memory_mut(|m| m.request_focus(tf_id));
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(pos2(250.0, 110.0)));
+    h.step();
+    h.step();
+    h.ctx.memory_mut(|m| m.surrender_focus(tf_id));
+    h.step();
+    h.step();
+    assert!(
+        next_frame(&h) > Duration::from_secs(1),
+        "blurring a previously hovered text field must not animate stale hover state"
+    );
+    let rest_rule = ink(sem.borders.control);
+    let rects = painted(&h, Mode::Light);
+    assert!(
+        rects.iter().any(|r| r.fill == rest_rule && near(r.rect.bottom(), tf_rect.bottom())),
+        "blurred text field should immediately show rest control border colour"
+    );
+}
+
+#[test]
+fn candidate_toast_skips_fade_repaints_under_reduced_motion() {
+    let mut toasts = ToastLayer::new();
+    toasts.push(Toast::new(Severity::Info, "Saved"));
+    let mut h = Harness::builder()
+        .with_size(vec2(640.0, 200.0))
+        .with_step_dt(0.05)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, layer: &mut ToastLayer| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(true));
+                layer.tick(ui.input(|i| i.time));
+                layer.show(ui.ctx());
+            },
+            toasts,
+        );
+    for _ in 0..4 {
+        h.step();
+    }
+    // Under reduced motion, ToastLayer never asks for an immediate fade-in repaint
+    // (only the ~4 s expiry timer remains).
+    assert!(
+        next_frame(&h) > Duration::from_millis(500),
+        "reduced-motion toast must skip fade-in immediate repaints; got {:?}",
+        next_frame(&h)
+    );
+}
+
+#[test]
+fn candidate_surfaces_align_with_softened_b_geometry_and_elevation() {
+    let viewport = vec2(900.0, 620.0);
+
+    // 1. Callout fills available_width exactly with 10 px panel corners.
+    let mut h_callout = Harness::builder()
+        .with_size(vec2(400.0, 140.0))
+        .build_ui_state(
+            |ui, out: &mut (f32, f32)| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                ui.allocate_ui(vec2(320.0, 120.0), |ui| {
+                    out.0 = ui.available_width();
+                    out.1 = Callout::new(CalloutTone::Info, "Heads up")
+                        .body("Details")
+                        .show(ui)
+                        .rect
+                        .width();
+                });
+            },
+            (0.0, 0.0),
+        );
+    h_callout.run();
+    assert!(
+        near(h_callout.state().1, h_callout.state().0),
+        "candidate Callout width {} must match available_width {}",
+        h_callout.state().1,
+        h_callout.state().0
+    );
+    let callout_rects = painted(&h_callout, Mode::Light);
+    assert!(callout_rects
+        .iter()
+        .any(|r| r.radius == CornerRadius::same(CANDIDATE_RADIUS_PANEL as u8)));
+
+    // 2. ModalWidth::Sheet and overlay_frame match exact width_for x sheet_height_for
+    //    with 10 px corners and diffused shadow.
+    let want_sheet_w = ModalWidth::Sheet.width_for(&TOKENS, viewport.x);
+    let want_sheet_h = ModalWidth::sheet_height_for(&TOKENS, viewport.y);
+    let mut h_modal = Harness::builder().with_size(viewport).build_ui(|ui| {
+        theme::apply(ui.ctx(), Mode::Dark);
+        set_motion_settings(ui.ctx(), candidate_settings(false));
+        ModalLayer::show(ui.ctx(), "sheet-cand", &ModalChrome::new().sheet(), |ui| {
+            ui.label("Sheet body");
+        });
+    });
+    h_modal.run();
+    let modal_rects = painted(&h_modal, Mode::Dark);
+    let panel_corner = CornerRadius::same(CANDIDATE_RADIUS_PANEL as u8);
+    assert!(
+        modal_rects.iter().any(|r| {
+            r.radius == panel_corner
+                && r.is_stroked()
+                && near(r.outer().width(), want_sheet_w)
+                && near(r.outer().height(), want_sheet_h)
+        }),
+        "candidate sheet modal must match {want_sheet_w}x{want_sheet_h} with 10 px corners"
+    );
+    assert!(
+        modal_rects.iter().any(|r| r.blur >= 30.0),
+        "candidate modal must paint a wide diffused shadow"
+    );
+
+    // 3. overlay_frame, NotificationLayer, pane_header_with, status_pill, key_chip,
+    //    key_tip, ribbon_tabs (open contextual), ribbon_row, and step_mark.
+    let mut notifications = NotificationLayer::new();
+    notifications.raise(Notification::new(
+        NotificationId::new("sync"),
+        Severity::Info,
+        "Ready",
+    ));
+    let mut h_all = Harness::builder()
+        .with_size(vec2(720.0, 360.0))
+        .build_ui_state(
+            |ui, s: &mut (NotificationLayer, f32, f32, f32)| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), candidate_settings(false));
+                s.1 = widgets::pane_header_with(ui, Some(&icons::TABLE), "ranking", |_| {})
+                    .rect
+                    .height();
+                widgets::status_pill(ui, &icons::CHECK, "ok", Role::Success);
+                let kc = key_chip(ui, "⌘K");
+                key_tip(ui, kc.rect, "K");
+                let stages = [RibbonTab::new("Shape"), RibbonTab::new("Model")];
+                let rt = ribbon_tabs(
+                    ui,
+                    RibbonTabs::new(&stages, Some(TabPick::Contextual))
+                        .contextual(RibbonTab::new("Grid")),
+                );
+                s.2 = rt.response.rect.height();
+                let cmds = [Button::new("Filter").icon(&icons::FILTER)];
+                let rr = ribbon_row(ui, RibbonRow::new(&[cmds.as_slice()]));
+                s.3 = rr.response.rect.height();
+                step_mark(ui, StepMark::Ok, true);
+                overlay_frame(ui, &ModalChrome::new().narrow().title("Card"), |ui| {
+                    ui.label("Body");
+                });
+                s.0.show(ui.ctx());
+            },
+            (notifications, 0.0, 0.0, 0.0),
+        );
+    h_all.run();
+    assert!(near(h_all.state().1, CANDIDATE_BAND_HEIGHT));
+    assert!(near(h_all.state().2, CANDIDATE_CONTROL_MD));
+    assert!(near(h_all.state().3, CANDIDATE_BAND_HEIGHT));
+
+    let all_rects = painted(&h_all, Mode::Light);
+    let chip_corner = CornerRadius::same(CANDIDATE_RADIUS_CHIP as u8);
+    let ctrl_corner = CornerRadius::same(CANDIDATE_RADIUS_CONTROL as u8);
+    assert!(
+        all_rects.iter().any(|r| r.radius == chip_corner && r.blur > 0.0),
+        "candidate key_tip must cast a diffused shadow at 5 px chip radius"
+    );
+    assert!(
+        all_rects.iter().any(|r| {
+            r.radius
+                == CornerRadius {
+                    nw: CANDIDATE_RADIUS_CONTROL as u8 - 1,
+                    ne: CANDIDATE_RADIUS_CONTROL as u8 - 1,
+                    sw: 0,
+                    se: 0,
+                }
+        }),
+        "open contextual ribbon tab Maritime accent bar must follow rounded inner top corners"
+    );
+    assert!(all_rects.iter().any(|r| r.radius == panel_corner));
+    assert!(all_rects.iter().any(|r| {
+        r.radius == ctrl_corner
+            || r.radius
+                == CornerRadius {
+                    nw: CANDIDATE_RADIUS_CONTROL as u8,
+                    ne: CANDIDATE_RADIUS_CONTROL as u8,
+                    sw: 0,
+                    se: 0,
+                }
+    }));
 }

@@ -33,8 +33,8 @@ use meridian_design::typography::UI_SIZE;
 
 use crate::icons::Icon;
 use crate::motion::{
-    animate_eased, lerp_color, motion_settings, CANDIDATE_CONTROL_MD, CANDIDATE_CONTROL_SM,
-    CANDIDATE_RADIUS_CONTROL, DURATION_MICRO_S,
+    animate_eased, clear_transition, lerp_color, motion_settings, CANDIDATE_CONTROL_MD,
+    CANDIDATE_CONTROL_SM, CANDIDATE_RADIUS_CONTROL, DURATION_MICRO_S,
 };
 use crate::theme::to_color32;
 use crate::widgets::ring_corners_in;
@@ -285,6 +285,11 @@ pub fn text_field(ui: &mut egui::Ui, field: TextField<'_>) -> TextFieldResponse 
 
     let focused = !off && response.has_focus();
     let danger = field.error.is_some();
+    if candidate && (off || danger || focused) {
+        // Clear stored hover state whenever a higher-precedence state owns the
+        // field so blurring with the pointer outside starts cleanly at rest.
+        clear_transition(ui.ctx(), id.with("tf_hover"));
+    }
     let (rule, thickness) = if off {
         (c(sem.role(Role::Neutral).border.disabled), 1.0)
     } else if danger {
