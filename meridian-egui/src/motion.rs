@@ -184,6 +184,7 @@ struct RowHighlightMem {
     last_h: f32,
     last_x_min: f32,
     last_x_max: f32,
+    last_pass: u64,
 }
 
 const ACTIVE_HIGHLIGHT_KEY: &str = "meridian_row_highlight_active";
@@ -291,10 +292,16 @@ pub(crate) fn row_highlight_scope_id<R>(
     let y_id = id.with("row_hl_y");
     let h_id = id.with("row_hl_h");
     let alpha_id = id.with("row_hl_alpha");
+    let pass = ui.ctx().cumulative_pass_nr();
     let mut mem = ui
         .ctx()
         .data(|d| d.get_temp::<RowHighlightMem>(mem_key))
         .unwrap_or_default();
+    if mem.visible && pass > mem.last_pass.saturating_add(1) {
+        // Scope was unmounted for at least one pass: drop stale geometry so
+        // remounting snaps cleanly to the first hovered/focused row.
+        mem.visible = false;
+    }
 
     let hover_fill = to_color32(semantic(ui.visuals().dark_mode).rows.hover_background);
     let corners = CornerRadius::same(radius.round() as u8);
@@ -341,6 +348,7 @@ pub(crate) fn row_highlight_scope_id<R>(
                 last_h: cur_h,
                 last_x_min: x_range.min,
                 last_x_max: x_range.max,
+                last_pass: pass,
             };
             ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
             if alpha > 0.001 && cur_h > 0.0 {
@@ -361,9 +369,14 @@ pub(crate) fn row_highlight_scope_id<R>(
                 settings.reduced_motion,
             );
             if alpha > 0.001 && mem.last_h > 0.0 {
-                // Keep `mem.visible` true while visibly fading out so crossing
-                // a 1 px inter-row gap or separator glides smoothly instead of
-                // snapping; only mark hidden once the fade completes.
+                // Keep `mem.visible` and the y/h transitions fresh while visibly
+                // fading out (zero extra repaints) so crossing a `menu_separator`,
+                // unavailable row, or current vertical tab glides smoothly instead
+                // of snapping; only mark hidden once the fade completes.
+                snap_transition(ui.ctx(), y_id, mem.last_y);
+                snap_transition(ui.ctx(), h_id, mem.last_h);
+                mem.last_pass = pass;
+                ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
                 let rect = Rect::from_x_y_ranges(
                     mem.last_x_min..=mem.last_x_max,
                     (origin_y + mem.last_y)..=(origin_y + mem.last_y + mem.last_h),
@@ -374,6 +387,7 @@ pub(crate) fn row_highlight_scope_id<R>(
                 );
             } else if mem.visible {
                 mem.visible = false;
+                mem.last_pass = pass;
                 ui.ctx().data_mut(|d| d.insert_temp(mem_key, mem));
             }
         }

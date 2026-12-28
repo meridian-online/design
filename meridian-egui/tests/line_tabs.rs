@@ -266,7 +266,7 @@ fn three_names_with_the_second_open_are_words_over_one_rule_and_the_second_has_a
                 "{mode:?}: a tab is {tab:?} in a strip {strip:?}"
             );
             assert!(
-                near(word.left, tab.left() + TOKENS.chrome_pad_x),
+                near(word.left, tab.left() + TOKENS.space[4]),
                 "{mode:?}: {:?} starts at {} in a tab starting at {}",
                 word.text,
                 word.left,

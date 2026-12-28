@@ -117,7 +117,7 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
     });
 
     let font = TextStyle::Button.resolve(ui.style());
-    let pad = t.chrome_pad_x;
+    let pad = t.space[4];
     let mut x = strip.left();
     let words: Vec<Word> = tabs
         .names

@@ -1256,3 +1256,90 @@ fn popover_modal_and_banner_skip_fade_in_under_reduced_motion() {
         next_frame(&h_banner)
     );
 }
+
+#[test]
+fn row_highlight_glides_across_separator_instead_of_teleporting() {
+    let mut h = Harness::builder()
+        .with_size(vec2(260.0, 160.0))
+        .with_step_dt(0.03)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, state: &mut (Vec<Rect>, Rect)| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), settings(false));
+                state.0.clear();
+                row_highlight_scope(ui, "sep_glide", CONTROL, |ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    state
+                        .0
+                        .push(menu_item(ui, MenuItem::new("Filter")).response.rect);
+                    let sep_top = ui.cursor().top();
+                    meridian_egui::menu_separator(ui);
+                    let sep_bottom = ui.cursor().top();
+                    state.1 = Rect::from_x_y_ranges(state.0[0].x_range(), sep_top..=sep_bottom);
+                    state
+                        .0
+                        .push(menu_item(ui, MenuItem::new("Sort")).response.rect);
+                });
+            },
+            (Vec::new(), Rect::NOTHING),
+        );
+    for _ in 0..4 {
+        h.step();
+    }
+    let row0 = h.state().0[0];
+    let sep = h.state().1;
+    let row1 = h.state().0[1];
+    assert!(
+        sep.height() >= 8.0,
+        "separator must be tall enough to enter None branch"
+    );
+
+    let glow_rect = |h: &Harness<'_, (Vec<Rect>, Rect)>| {
+        let hover_rgb = ink(semantic(false).rows.hover_background);
+        painted(h, Mode::Light)
+            .into_iter()
+            .find(|r| {
+                r.radius == CornerRadius::same(CONTROL as u8)
+                    && r.fill.a() > 0
+                    && r.fill.r() <= hover_rgb.r()
+                    && near(r.rect.height(), CHROME_MD)
+            })
+            .map(|r| r.rect)
+    };
+
+    // Hover row 0 until settled.
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(row0.center()));
+    for _ in 0..8 {
+        h.step();
+    }
+    assert!(near(
+        glow_rect(&h).expect("settled glow on row 0").top(),
+        row0.top()
+    ));
+
+    // Move onto the 9 px menu separator for 2 passes (None branch, alpha still > 0.001).
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(sep.center()));
+    h.step();
+    h.step();
+
+    // Enter row 1 before the 120 ms fade finishes: must glide through an
+    // intermediate y rather than snapping directly to row1.top().
+    h.input_mut()
+        .events
+        .push(egui::Event::PointerMoved(row1.center()));
+    h.step();
+    h.step();
+    let mid = glow_rect(&h).expect("gliding glow after crossing separator");
+    assert!(
+        mid.top() > row0.top() && mid.top() < row1.top(),
+        "highlight must glide across separator instead of teleporting; got {} (row0={}, row1={})",
+        mid.top(),
+        row0.top(),
+        row1.top()
+    );
+}
