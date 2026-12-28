@@ -182,8 +182,10 @@ figure.wide { width: 100%; align-items: stretch; }
 .anchor.up { flex-direction: column-reverse; }
 .pop.menu { width: var(--m-popover-width); padding: var(--m-list-inset); }
 .pop.menu .mi { border-radius: var(--m-radius-control); overflow: hidden; }
+.pop.menu .mi.is-hover { background: var(--m-surface-overlay-hover); }
 .pop.menu .msep { margin: var(--m-space-2) var(--m-space-3); }
 .pop.body { padding: 0; }
+.pop.body .btn.quiet:not(.is-off):not(.still):hover { background: var(--m-surface-overlay-hover); }
 
 /* ---------- 6. segmented control ---------- */
 .seg { display: inline-flex; height: var(--m-control-md); }
@@ -1040,7 +1042,7 @@ html:not([data-reduced-motion="on"]) .work-pill[data-state="running"] .work-labe
   left: var(--m-list-inset);
   right: var(--m-list-inset);
   border-radius: var(--m-radius-control);
-  background: var(--m-rows-hover-bg);
+  background: var(--m-surface-overlay-hover);
   opacity: 0;
   pointer-events: none;
   z-index: 0;

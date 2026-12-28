@@ -288,6 +288,58 @@ fn a_dropped_ribbon_row_inside_a_general_popover_leaves_card_corners_clean() {
 }
 
 #[test]
+fn hovering_a_dropped_ribbon_command_paints_distinct_overlay_hover_in_both_modes() {
+    use meridian_egui::{ribbon_row, Button, RibbonRow};
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut h = Harness::builder()
+            .with_size(vec2(400.0, 200.0))
+            .build_ui_state(
+                move |ui, out: &mut Rect| {
+                    theme::apply(ui.ctx(), mode);
+                    let anchor = rect_at(20.0, 20.0);
+                    Popover::show(
+                        ui.ctx(),
+                        "dropped-ribbon-hover",
+                        anchor,
+                        Anchor::Below,
+                        |ui| {
+                            ui.set_width(240.0);
+                            let group = [Button::new("Filter"), Button::new("Sort")];
+                            let groups: [&[Button<'_>]; 1] = [&group];
+                            let resp = ribbon_row(ui, RibbonRow::new(&groups));
+                            if let Some((_, r)) = resp.rects.first() {
+                                *out = *r;
+                            }
+                        },
+                    );
+                },
+                Rect::NOTHING,
+            );
+        h.run();
+        let cmd_rect = *h.state();
+        assert!(cmd_rect.width() > 0.0, "{mode:?}: command rect measured");
+
+        h.event(egui::Event::PointerMoved(cmd_rect.center()));
+        h.run();
+
+        let overlay = ink(sem.surfaces.overlay);
+        let overlay_hover = ink(sem.surfaces.overlay_hover);
+        assert_ne!(
+            overlay_hover, overlay,
+            "{mode:?}: overlay hover must differ from overlay surface"
+        );
+        let rects = painted(&h, mode);
+        assert!(
+            rects
+                .iter()
+                .any(|r| near_rect(r.rect, cmd_rect) && r.fill == overlay_hover),
+            "{mode:?}: hovered dropped ribbon command should paint overlay_hover ({overlay_hover:?}); painted {rects:?}"
+        );
+    }
+}
+
+#[test]
 fn a_menu_is_two_hundred_and_forty_wide_with_concentric_list_inset_padding() {
     let mut s = state(rect_at(50.0, 50.0), Anchor::Below);
     s.form = Form::Menu;

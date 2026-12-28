@@ -18,7 +18,10 @@
 //!
 //! [`ribbon_row`] is the command row beneath it: a `36px` (`BAND_HEIGHT`)
 //! square band on the raised surface with a 1px rule along its foot, holding
-//! groups of quiet buttons divided by a 1px rule. When the row is narrower than
+//! groups of quiet buttons divided by a 1px rule. Inside a general
+//! [`crate::Popover::show`] (the collapsed ribbon's dropped row), it omits its
+//! square band fill and foot rule so the commands sit directly on the rounded
+//! overlay card and use the overlay hover/active fills. When the row is narrower than
 //! its commands it drops their labels from the trailing end, one command at a
 //! time, until it fits; the icon and the key remain. Narrower than that, it
 //! clips at its trailing edge and what is clipped takes no pointer. With its
@@ -556,7 +559,9 @@ fn lay_out<'a>(
 ///
 /// It fills `ui.available_width()`, so it belongs in a bounded layout: in an
 /// unbounded one (a horizontal scroll area) it takes whatever width that
-/// reports. It is `BAND_HEIGHT` tall. While its
+/// reports. It is `BAND_HEIGHT` tall. Inside a general [`crate::Popover::show`]
+/// it omits its square band fill and foot rule so the commands sit directly on
+/// the rounded overlay card. While its
 /// commands are wider than that it drops the label of the last command that
 /// still has one (a command with an icon; one without keeps its label), and
 /// what still does not fit is clipped at its trailing edge.

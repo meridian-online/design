@@ -450,8 +450,6 @@ fn step_row_draws_cursor_bar_over_focused_wash_and_keeps_pressed_fill() {
 #[test]
 fn popover_menu_glides_row_highlight_snaps_on_first_entry_and_resets_on_reopen() {
     let anchor = Rect::from_min_size(pos2(20.0, 12.0), vec2(100.0, 28.0));
-    let sem = semantic(false);
-    let hover_rgb = ink(sem.rows.hover_background);
     let want_corner = CornerRadius::same(CONTROL as u8);
 
     struct State {
@@ -459,127 +457,146 @@ fn popover_menu_glides_row_highlight_snaps_on_first_entry_and_resets_on_reopen()
         rects: [Rect; 3],
     }
 
-    let mut h = Harness::builder()
-        .with_size(vec2(360.0, 260.0))
-        .with_step_dt(0.05)
-        .with_max_steps(1)
-        .build_ui_state(
-            move |ui, s: &mut State| {
-                theme::apply(ui.ctx(), Mode::Light);
-                if s.open {
-                    Popover::show_menu(ui.ctx(), "menu-glow-test", anchor, Anchor::Below, |ui| {
-                        s.rects[0] = menu_item(ui, MenuItem::new("Filter rows")).response.rect;
-                        s.rects[1] = menu_item(ui, MenuItem::new("Sort ascending")).response.rect;
-                        s.rects[2] = menu_item(ui, MenuItem::new("Hide column")).response.rect;
-                    });
-                }
-            },
-            State {
-                open: true,
-                rects: [Rect::NOTHING; 3],
-            },
+    for mode in [Mode::Light, Mode::Dark] {
+        let sem = semantic(mode.is_dark());
+        let overlay_rgb = ink(sem.surfaces.overlay);
+        let hover_rgb = ink(sem.surfaces.overlay_hover);
+        assert_ne!(
+            hover_rgb, overlay_rgb,
+            "{mode:?}: overlay hover must differ from overlay surface"
         );
-    // Let popover reveal settle.
-    for _ in 0..8 {
-        h.step();
-    }
-    let row0 = h.state().rects[0];
-    let row2 = h.state().rects[2];
-    assert!(
-        near(row0.height(), CHROME_MD),
-        "menu_item height should be {CHROME_MD}, got {}",
-        row0.height()
-    );
 
-    let find_glow = |h: &Harness<'_, State>| {
-        painted(h, Mode::Light).into_iter().find(|r| {
-            r.radius == want_corner
-                && r.fill.a() > 0
-                && !r.is_stroked()
-                && near(r.rect.height(), CHROME_MD)
-        })
-    };
-    assert!(
-        find_glow(&h).is_none(),
-        "no menu row highlight should paint before pointer enters"
-    );
+        let mut h = Harness::builder()
+            .with_size(vec2(360.0, 260.0))
+            .with_step_dt(0.05)
+            .with_max_steps(1)
+            .build_ui_state(
+                move |ui, s: &mut State| {
+                    theme::apply(ui.ctx(), mode);
+                    if s.open {
+                        Popover::show_menu(
+                            ui.ctx(),
+                            "menu-glow-test",
+                            anchor,
+                            Anchor::Below,
+                            |ui| {
+                                s.rects[0] =
+                                    menu_item(ui, MenuItem::new("Filter rows")).response.rect;
+                                s.rects[1] =
+                                    menu_item(ui, MenuItem::new("Sort ascending")).response.rect;
+                                s.rects[2] =
+                                    menu_item(ui, MenuItem::new("Hide column")).response.rect;
+                            },
+                        );
+                    }
+                },
+                State {
+                    open: true,
+                    rects: [Rect::NOTHING; 3],
+                },
+            );
+        // Let popover reveal settle.
+        for _ in 0..8 {
+            h.step();
+        }
+        let row0 = h.state().rects[0];
+        let row2 = h.state().rects[2];
+        assert!(
+            near(row0.height(), CHROME_MD),
+            "{mode:?}: menu_item height should be {CHROME_MD}, got {}",
+            row0.height()
+        );
 
-    // First entry on row 0: snaps immediately to row0.top() and fades in.
-    h.input_mut()
-        .events
-        .push(egui::Event::PointerMoved(row0.center()));
-    h.step();
-    h.step();
-    let glow0 = find_glow(&h).expect("glow visible over row 0");
-    assert!(
-        near(glow0.rect.top(), row0.top()),
-        "first entry should snap to row 0 top {}, got {}",
-        row0.top(),
-        glow0.rect.top()
-    );
-    for _ in 0..5 {
-        h.step();
-    }
-    assert_eq!(
-        find_glow(&h).expect("settled glow").fill,
-        hover_rgb,
-        "settled glow reaches hover_background colour"
-    );
-
-    // Move directly to row 2: glides smoothly (intermediate top between row0 and row2) and settles.
-    h.input_mut()
-        .events
-        .push(egui::Event::PointerMoved(row2.center()));
-    h.step();
-    h.step();
-    let mid = find_glow(&h).expect("glow gliding toward row 2");
-    assert!(
-        mid.rect.top() > row0.top() && mid.rect.top() < row2.top(),
-        "moving between rows should glide smoothly; got top {} (row0={}, row2={})",
-        mid.rect.top(),
-        row0.top(),
-        row2.top()
-    );
-    for _ in 0..8 {
-        h.step();
-    }
-    let settled = find_glow(&h).expect("glow settled on row 2");
-    assert!(near(settled.rect.top(), row2.top()));
-    assert!(
-        next_frame(&h) > Duration::from_secs(1),
-        "settled menu glow must stop requesting repaints"
-    );
-
-    // Close popover, move pointer outside, reopen: zero stale highlight on every
-    // single frame during reopen.
-    h.state_mut().open = false;
-    h.input_mut()
-        .events
-        .push(egui::Event::PointerMoved(pos2(340.0, 240.0)));
-    h.step();
-    h.step();
-    h.state_mut().open = true;
-    for step in 0..8 {
-        h.step();
+        let find_glow = |h: &Harness<'_, State>| {
+            painted(h, mode).into_iter().find(|r| {
+                r.radius == want_corner
+                    && r.fill.a() > 0
+                    && !r.is_stroked()
+                    && near(r.rect.height(), CHROME_MD)
+            })
+        };
         assert!(
             find_glow(&h).is_none(),
-            "reopened popover must reset row highlight with no stale hover on step {step}"
+            "{mode:?}: no menu row highlight should paint before pointer enters"
+        );
+
+        // First entry on row 0: snaps immediately to row0.top() and fades in.
+        h.input_mut()
+            .events
+            .push(egui::Event::PointerMoved(row0.center()));
+        h.step();
+        h.step();
+        let glow0 = find_glow(&h).expect("glow visible over row 0");
+        assert!(
+            near(glow0.rect.top(), row0.top()),
+            "{mode:?}: first entry should snap to row 0 top {}, got {}",
+            row0.top(),
+            glow0.rect.top()
+        );
+        for _ in 0..5 {
+            h.step();
+        }
+        assert_eq!(
+            find_glow(&h).expect("settled glow").fill,
+            hover_rgb,
+            "{mode:?}: settled glow reaches overlay_hover colour"
+        );
+
+        // Move directly to row 2: glides smoothly (intermediate top between row0 and row2) and settles.
+        h.input_mut()
+            .events
+            .push(egui::Event::PointerMoved(row2.center()));
+        h.step();
+        h.step();
+        let mid = find_glow(&h).expect("glow gliding toward row 2");
+        assert!(
+            mid.rect.top() > row0.top() && mid.rect.top() < row2.top(),
+            "{mode:?}: moving between rows should glide smoothly; got top {} (row0={}, row2={})",
+            mid.rect.top(),
+            row0.top(),
+            row2.top()
+        );
+        for _ in 0..8 {
+            h.step();
+        }
+        let settled = find_glow(&h).expect("glow settled on row 2");
+        assert!(near(settled.rect.top(), row2.top()));
+        assert!(
+            next_frame(&h) > Duration::from_secs(1),
+            "{mode:?}: settled menu glow must stop requesting repaints"
+        );
+
+        // Close popover, move pointer outside, reopen: zero stale highlight on every
+        // single frame during reopen.
+        h.state_mut().open = false;
+        h.input_mut()
+            .events
+            .push(egui::Event::PointerMoved(pos2(340.0, 240.0)));
+        h.step();
+        h.step();
+        h.state_mut().open = true;
+        for step in 0..8 {
+            h.step();
+            assert!(
+                find_glow(&h).is_none(),
+                "{mode:?}: reopened popover must reset row highlight with no stale hover on step {step}"
+            );
+        }
+
+        // Re-enter directly on row 0: snaps cleanly to row0.top() (not gliding up from row 2).
+        h.input_mut()
+            .events
+            .push(egui::Event::PointerMoved(row0.center()));
+        h.step();
+        h.step();
+        let reentered = find_glow(&h).expect("glow visible after re-entry");
+        assert!(
+            near(reentered.rect.top(), row0.top()),
+            "{mode:?}: first entry after reopen must snap directly to row 0 top {}, got {}",
+            row0.top(),
+            reentered.rect.top()
         );
     }
-
-    // Re-enter directly on row 0: snaps cleanly to row0.top() (not gliding up from row 2).
-    h.input_mut()
-        .events
-        .push(egui::Event::PointerMoved(row0.center()));
-    h.step();
-    h.step();
-    let reentered = find_glow(&h).expect("glow visible after re-entry");
-    assert!(
-        near(reentered.rect.top(), row0.top()),
-        "first entry after reopen must snap directly to row 0 top {}, got {}",
-        row0.top(),
-        reentered.rect.top()
-    );
 }
 
 #[test]

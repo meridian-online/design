@@ -139,6 +139,18 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
         let hovered = pointer_hovered || key_focused;
         let hover_id = response.id.with("menu_item_hover");
 
+        let on_overlay = crate::popover::in_popover(ui.ctx());
+        let hover_bg = if on_overlay {
+            sem.surfaces.overlay_hover
+        } else {
+            sem.rows.hover_background
+        };
+        let active_bg = if on_overlay {
+            sem.surfaces.overlay_active
+        } else {
+            sem.role(Role::Neutral).background.active
+        };
+
         if item.cursor {
             clear_transition(ui.ctx(), hover_id);
             ui.painter().set(
@@ -157,11 +169,7 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
             clear_transition(ui.ctx(), hover_id);
             ui.painter().set(
                 bg_idx,
-                Shape::rect_filled(
-                    rect,
-                    corners,
-                    to_color32(sem.role(Role::Neutral).background.active),
-                ),
+                Shape::rect_filled(rect, corners, to_color32(active_bg)),
             );
         } else if !off {
             if has_active_row_highlight(ui.ctx()) {
@@ -186,7 +194,7 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
                         Shape::rect_filled(
                             rect,
                             corners,
-                            scale_alpha(to_color32(sem.rows.hover_background), hover_t),
+                            scale_alpha(to_color32(hover_bg), hover_t),
                         ),
                     );
                 }

@@ -121,6 +121,16 @@ pub struct Surfaces {
     /// its warm surface ring and diffused shadow. It is the only thing
     /// distinguishing it. Asserted in `tests/chrome_gate.rs`.
     pub overlay: Rgba,
+    /// The hover fill for rows and quiet controls drawn directly on
+    /// [`Self::overlay`] (menu items inside a popover, dropped ribbon commands).
+    /// Equals [`Rows::hover_background`] in light, and steps one rung above
+    /// [`Self::overlay`] in dark (`GRAY_DARK[3]`) where `rows.hover_background`
+    /// (`GRAY_DARK[2]`) equals the overlay ground (1.00:1).
+    pub overlay_hover: Rgba,
+    /// The pressed/active fill for rows and quiet controls drawn directly on
+    /// [`Self::overlay`]. Equals `neutral.background.active` in light, and
+    /// steps one rung above [`Self::overlay_hover`] in dark (`GRAY_DARK[4]`).
+    pub overlay_active: Rgba,
     /// Navigation rail / sidebar plane.
     pub sidebar: Rgba,
     /// Title bar, tab bar, status bar — the chrome bands.
@@ -764,6 +774,8 @@ pub const LIGHT: Semantic = {
         raised: INK_LIGHT.surface,
         sunken: g[1],
         overlay: INK_LIGHT.surface,
+        overlay_hover: g[2],
+        overlay_active: g[3],
         sidebar: g[0],
         header: g[1],
         // The primary ink at 20% — a scrim is the page's own ink dimming the
@@ -1071,6 +1083,8 @@ pub const DARK: Semantic = {
         // Step 1, not 2 — see `Surfaces::sunken`.
         sunken: g[0],
         overlay: g[2],
+        overlay_hover: g[3],
+        overlay_active: g[4],
         sidebar: g[0],
         header: g[1],
         // True black at 40%, and this one is *not* the primary ink: dimming

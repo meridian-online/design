@@ -303,7 +303,12 @@ pub(crate) fn row_highlight_scope_id<R>(
         mem.visible = false;
     }
 
-    let hover_fill = to_color32(semantic(ui.visuals().dark_mode).rows.hover_background);
+    let sem = semantic(ui.visuals().dark_mode);
+    let hover_fill = to_color32(if crate::popover::in_popover(ui.ctx()) {
+        sem.surfaces.overlay_hover
+    } else {
+        sem.rows.hover_background
+    });
     let corners = CornerRadius::same(radius.round() as u8);
 
     match target {

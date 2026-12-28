@@ -173,6 +173,18 @@ pub(crate) fn in_general_popover(ctx: &egui::Context) -> bool {
     })
 }
 
+/// True while executing the body of a popover card (`Popover::show` or
+/// `Popover::show_menu`), so hover and pressed fills on items and quiet buttons
+/// read [`meridian_design::semantic::Surfaces::overlay_hover`] and
+/// [`meridian_design::semantic::Surfaces::overlay_active`] instead of fills
+/// that match dark mode's overlay ground.
+pub(crate) fn in_popover(ctx: &egui::Context) -> bool {
+    ctx.data(|d| {
+        d.get_temp::<bool>(Id::new("meridian_in_popover"))
+            .unwrap_or(false)
+    })
+}
+
 fn show_card<R>(
     ctx: &egui::Context,
     id_salt: impl Hash + std::fmt::Debug,
@@ -263,13 +275,35 @@ fn show_card<R>(
                         // Concentric inset menu rows carry a 1 px gap inside
                         // the 4 px inset frame so highlights never clip.
                         ui.spacing_mut().item_spacing.y = 1.0;
-                        row_highlight_scope_id(ui, menu_glow_id, t.radius_control, body)
+                        let pop_key = Id::new("meridian_in_popover");
+                        let prev_pop = ui
+                            .ctx()
+                            .data(|d| d.get_temp::<bool>(pop_key))
+                            .unwrap_or(false);
+                        ui.ctx().data_mut(|d| d.insert_temp(pop_key, true));
+                        let out = row_highlight_scope_id(ui, menu_glow_id, t.radius_control, body);
+                        ui.ctx().data_mut(|d| d.insert_temp(pop_key, prev_pop));
+                        out
                     } else if matches!(form, Form::General) {
-                        let key = Id::new("meridian_in_general_popover");
-                        let prev = ui.ctx().data(|d| d.get_temp::<bool>(key)).unwrap_or(false);
-                        ui.ctx().data_mut(|d| d.insert_temp(key, true));
+                        let pop_key = Id::new("meridian_in_popover");
+                        let gen_key = Id::new("meridian_in_general_popover");
+                        let prev_pop = ui
+                            .ctx()
+                            .data(|d| d.get_temp::<bool>(pop_key))
+                            .unwrap_or(false);
+                        let prev_gen = ui
+                            .ctx()
+                            .data(|d| d.get_temp::<bool>(gen_key))
+                            .unwrap_or(false);
+                        ui.ctx().data_mut(|d| {
+                            d.insert_temp(pop_key, true);
+                            d.insert_temp(gen_key, true);
+                        });
                         let out = body(ui);
-                        ui.ctx().data_mut(|d| d.insert_temp(key, prev));
+                        ui.ctx().data_mut(|d| {
+                            d.insert_temp(pop_key, prev_pop);
+                            d.insert_temp(gen_key, prev_gen);
+                        });
                         out
                     } else {
                         body(ui)

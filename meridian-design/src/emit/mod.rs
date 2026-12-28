@@ -274,6 +274,16 @@ fn semantic_block(css: &mut String, dark: bool) {
     decl(css, "surface-raised", &s.surfaces.raised.hex());
     decl(css, "surface-sunken", &s.surfaces.sunken.hex());
     decl(css, "surface-overlay", &s.surfaces.overlay.hex());
+    decl(
+        css,
+        "surface-overlay-hover",
+        &s.surfaces.overlay_hover.hex(),
+    );
+    decl(
+        css,
+        "surface-overlay-active",
+        &s.surfaces.overlay_active.hex(),
+    );
     decl(css, "surface-sidebar", &s.surfaces.sidebar.hex());
     decl(css, "surface-header", &s.surfaces.header.hex());
     decl(css, "surface-scrim", &s.surfaces.scrim.hex());

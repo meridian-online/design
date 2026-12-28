@@ -305,6 +305,8 @@ fn inks(ui: &egui::Ui, button: &Button<'_>, p: &ButtonPaint) -> Inks {
         (Weight::Quiet, false) => {
             let (hover, active) = if button.on_frame {
                 (sem.surfaces.frame_hover, sem.surfaces.frame_active)
+            } else if crate::popover::in_popover(ui.ctx()) {
+                (sem.surfaces.overlay_hover, sem.surfaces.overlay_active)
             } else {
                 (neutral.background.hover, neutral.background.active)
             };

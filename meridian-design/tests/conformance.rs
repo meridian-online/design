@@ -271,6 +271,8 @@ fn tokens_css_carries_the_semantic_layer_in_both_modes() {
             "--m-column-shading-source-wash",
             "--m-surface-frame",
             "--m-surface-frame-hover",
+            "--m-surface-overlay-hover",
+            "--m-surface-overlay-active",
             "--m-column-shading-sentinel-fill",
             "--m-stage-acquire-fg",
             "--m-stage-shape-bg",

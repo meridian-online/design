@@ -45,7 +45,7 @@ pub struct Tokens {
     pub chrome_heights: [f32; 3],
     /// Horizontal padding inside a standard chrome control (`10 px`).
     pub chrome_pad_x: f32,
-    /// Concentric inset padding inside menus, popovers, and vertical lists (`4 px`).
+    /// Concentric inset padding inside menus (`Popover::show_menu`) and vertical lists (`4 px`).
     pub list_inset: f32,
     /// Warm surface ring stroke width (`0.5 px`), separate from `1 px` hairlines.
     pub surface_ring: f32,

@@ -132,6 +132,8 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 | `--m-surface-raised` | `#fcfcfb` | `#161413` |
 | `--m-surface-sunken` | `#f4f3f2` | `#0d0c0c` |
 | `--m-surface-overlay` | `#fcfcfb` | `#232221` |
+| `--m-surface-overlay-hover` | `#ebeae9` | `#2a2928` |
+| `--m-surface-overlay-active` | `#e4e2e0` | `#32302f` |
 | `--m-surface-sidebar` | `#f8f7f7` | `#0d0c0c` |
 | `--m-surface-header` | `#f4f3f2` | `#191817` |
 | `--m-surface-scrim` | `#231f1c33` | `#00000066` |
