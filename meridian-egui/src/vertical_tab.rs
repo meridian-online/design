@@ -232,11 +232,9 @@ fn paint(ui: &egui::Ui, id: egui::Id, rect: Rect, tab: &VerticalTab<'_>, p: &Pai
         )
         .0;
         if !active_hl && ht > 0.001 {
-            ui.painter().rect_filled(
-                rect,
-                inner_corners,
-                scale_alpha(c(sem.rows.hover_background), ht),
-            );
+            let hover_bg = crate::overlay::row_hover_active(ui.ctx(), dark).0;
+            ui.painter()
+                .rect_filled(rect, inner_corners, scale_alpha(c(hover_bg), ht));
         }
         ht
     };

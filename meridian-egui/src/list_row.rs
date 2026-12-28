@@ -24,7 +24,7 @@
 
 use egui::{Color32, Rect, Sense, UiBuilder};
 use meridian_design::control::ROW_BAR_WIDTH;
-use meridian_design::{radius, semantic, Role};
+use meridian_design::{radius, semantic};
 
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
@@ -212,23 +212,13 @@ pub fn list_row<R>(
 
     if !row.no_background && ui.is_rect_visible(rect) {
         let rows = &sem.rows;
-        let on_overlay = crate::overlay::on_overlay_ground(ui.ctx());
+        let (hover_bg, active_bg) = crate::overlay::row_hover_active(ui.ctx(), dark);
         let fill = if state.selected {
             Some(rows.cursor_background)
         } else if state.pressed {
-            // On an overlay card use the lifted overlay active step; on sheets
-            // the neutral role's active state is the token for a held row.
-            Some(if on_overlay {
-                sem.surfaces.overlay_active
-            } else {
-                sem.role(Role::Neutral).background.active
-            })
+            Some(active_bg)
         } else if state.hovered {
-            Some(if on_overlay {
-                sem.surfaces.overlay_hover
-            } else {
-                rows.hover_background
-            })
+            Some(hover_bg)
         } else {
             None
         };

@@ -23,7 +23,7 @@
 
 use egui::{Color32, CornerRadius, Rect, Sense, Shape, Vec2};
 use meridian_design::control::{CHROME_MD, ICON_SM, ROW_BAR_WIDTH};
-use meridian_design::{semantic, Role};
+use meridian_design::semantic;
 
 use crate::button::label_galley;
 use crate::icons::Icon;
@@ -138,17 +138,8 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
         let hovered = pointer_hovered || key_focused;
         let hover_id = response.id.with("menu_item_hover");
 
-        let on_overlay = crate::overlay::on_overlay_ground(ui.ctx());
-        let hover_bg = if on_overlay {
-            sem.surfaces.overlay_hover
-        } else {
-            sem.rows.hover_background
-        };
-        let active_bg = if on_overlay {
-            sem.surfaces.overlay_active
-        } else {
-            sem.role(Role::Neutral).background.active
-        };
+        let (hover_bg, active_bg) =
+            crate::overlay::row_hover_active(ui.ctx(), ui.visuals().dark_mode);
 
         if item.cursor {
             clear_transition(ui.ctx(), hover_id);

@@ -319,15 +319,34 @@ fn chrome_contents<R>(
 }
 
 /// True while executing inside an overlay-filled card (`ModalLayer::show`,
-/// `overlay_frame`, `Popover::show`, `Popover::show_menu`), so rows and quiet
-/// controls painted directly on `surfaces.overlay` use `surfaces.overlay_hover`
-/// and `surfaces.overlay_active` instead of fills that match dark mode's
-/// overlay ground.
+/// `overlay_frame`, `Popover::show`, `Popover::show_menu`,
+/// `NotificationLayer::show`), so rows and quiet controls painted directly on
+/// `surfaces.overlay` use `surfaces.overlay_hover` and `surfaces.overlay_active`
+/// instead of fills that match dark mode's overlay ground.
 pub(crate) fn on_overlay_ground(ctx: &egui::Context) -> bool {
     ctx.data(|d| {
         d.get_temp::<bool>(egui::Id::new("meridian_on_overlay_ground"))
             .unwrap_or(false)
     })
+}
+
+/// Hover and active/pressed fills for rows and quiet controls on the current
+/// ground: `surfaces.overlay_hover` / `surfaces.overlay_active` inside an
+/// overlay card, and `rows.hover_background` / `neutral.background.active` on
+/// sheets.
+pub(crate) fn row_hover_active(
+    ctx: &egui::Context,
+    dark: bool,
+) -> (meridian_design::colour::Rgba, meridian_design::colour::Rgba) {
+    let sem = semantic(dark);
+    if on_overlay_ground(ctx) {
+        (sem.surfaces.overlay_hover, sem.surfaces.overlay_active)
+    } else {
+        (
+            sem.rows.hover_background,
+            sem.role(meridian_design::Role::Neutral).background.active,
+        )
+    }
 }
 
 /// Run `f` with [`on_overlay_ground`] set to `true`, restoring the previous

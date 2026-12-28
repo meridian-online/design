@@ -156,10 +156,15 @@ fn paint_header(ui: &egui::Ui, rect: Rect, response: &egui::Response, section: &
     )
     .0;
     if hover_t > 0.001 {
+        let hover_bg = if crate::overlay::on_overlay_ground(ui.ctx()) {
+            sem.surfaces.overlay_hover
+        } else {
+            sem.containers.accordion_hover_background
+        };
         painter.rect_filled(
             rect,
             meridian_design::radius::NONE,
-            scale_alpha(c(sem.containers.accordion_hover_background), hover_t),
+            scale_alpha(c(hover_bg), hover_t),
         );
     }
     painter.rect_filled(

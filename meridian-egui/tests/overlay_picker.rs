@@ -1339,6 +1339,85 @@ fn dark_modal_picker_rows_and_quiet_buttons_paint_distinct_overlay_hover_and_act
         .any(|r| r.contains(btn_rect.center()) && r.width() <= btn_rect.width() + 0.5),
         "pressed quiet button on dark modal must paint overlay_active ({overlay_active:?})"
     );
+
+    // 3. Quiet NotificationAction inside a dark NotificationLayer paints
+    //    overlay_hover on hover and overlay_active on press.
+    let mut layer = NotificationLayer::new();
+    layer.raise(
+        Notification::new(NotificationId::new("saved"), Severity::Info, "Saved")
+            .action(NotificationAction::new("undo", "Undo").weight(Weight::Quiet)),
+    );
+    let mut notify_harness = Harness::builder()
+        .with_size(egui::vec2(640.0, 240.0))
+        .build_ui_state(
+            |ui, layer: &mut NotificationLayer| {
+                theme::apply(ui.ctx(), Mode::Dark);
+                let _ = layer.show(ui.ctx());
+            },
+            layer,
+        );
+    notify_harness.run();
+    let undo_rect = notify_harness.get_by_label("Undo").rect();
+    notify_harness.event(egui::Event::PointerMoved(undo_rect.center()));
+    notify_harness.run();
+    assert!(
+        boxes_of(
+            &notify_harness,
+            overlay_hover,
+            meridian_design::radius::CONTROL
+        )
+        .iter()
+        .any(|r| r.contains(undo_rect.center())),
+        "hovered quiet banner action on dark overlay must paint overlay_hover ({overlay_hover:?})"
+    );
+    notify_harness.event(egui::Event::PointerButton {
+        pos: undo_rect.center(),
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    notify_harness.run();
+    assert!(
+        boxes_of(
+            &notify_harness,
+            overlay_active,
+            meridian_design::radius::CONTROL
+        )
+        .iter()
+        .any(|r| r.contains(undo_rect.center())),
+        "pressed quiet banner action on dark overlay must paint overlay_active ({overlay_active:?})"
+    );
+
+    // 4. Section header inside a dark ModalLayer paints overlay_hover on hover.
+    use meridian_egui::{section, Section};
+    let mut sec_harness = Harness::builder()
+        .with_size(egui::vec2(640.0, 320.0))
+        .build_ui_state(
+            |ui, out: &mut egui::Rect| {
+                theme::apply(ui.ctx(), Mode::Dark);
+                ModalLayer::show(
+                    ui.ctx(),
+                    "dark-modal-sec",
+                    &ModalChrome::new().title("Details"),
+                    |ui| {
+                        *out = section(ui, Section::new("Columns", false), |_| {})
+                            .response
+                            .rect;
+                    },
+                );
+            },
+            egui::Rect::NOTHING,
+        );
+    sec_harness.run();
+    let sec_rect = *sec_harness.state();
+    sec_harness.event(egui::Event::PointerMoved(sec_rect.center()));
+    sec_harness.run();
+    assert!(
+        boxes_of(&sec_harness, overlay_hover, 0.0)
+            .iter()
+            .any(|r| r.contains(sec_rect.center())),
+        "hovered section header on dark modal must paint overlay_hover ({overlay_hover:?})"
+    );
 }
 
 // ─── sheet modal rung & card_frame ───────────────────────────────────────────

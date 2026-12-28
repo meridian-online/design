@@ -68,7 +68,7 @@ use meridian_design::focus;
 use meridian_design::marks::{glyph, word, MarkShape};
 use meridian_design::typography::UI_SIZE;
 use meridian_design::viz::STATUS;
-use meridian_design::{radius, semantic, Role};
+use meridian_design::{radius, semantic};
 
 pub use meridian_design::marks::StepMark;
 
@@ -339,17 +339,15 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
             // deselecting later never flashes a stale hover fill.
             clear_transition(ui.ctx(), hover_id);
         }
+        let (hover_bg, active_bg) = crate::overlay::row_hover_active(ui.ctx(), dark);
         if row.focused {
             paint_selection_wash(ui.painter(), inset, t, dark);
         } else if row.cursor {
             ui.painter()
                 .rect_filled(inset, corners, to_color32(sem.rows.cursor_background));
         } else if pressed {
-            ui.painter().rect_filled(
-                inset,
-                corners,
-                to_color32(sem.role(Role::Neutral).background.active),
-            );
+            ui.painter()
+                .rect_filled(inset, corners, to_color32(active_bg));
         } else if !row.inert {
             let hovered = response.contains_pointer();
             let hover_t = animate_eased(
@@ -364,7 +362,7 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
                 ui.painter().rect_filled(
                     inset,
                     corners,
-                    scale_alpha(to_color32(sem.rows.hover_background), hover_t),
+                    scale_alpha(to_color32(hover_bg), hover_t),
                 );
             }
         }
@@ -469,7 +467,7 @@ pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) ->
         let hover = if on_frame {
             sem.surfaces.frame_hover
         } else {
-            sem.rows.hover_background
+            crate::overlay::row_hover_active(ui.ctx(), dark).0
         };
         let painter = ui.painter();
         if focused {

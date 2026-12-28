@@ -281,68 +281,73 @@ impl NotificationLayer {
                 for n in &self.items {
                     ui.push_id(n.id, |ui| {
                         card_frame(&style, t).show(ui, |ui| {
-                            let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
-                            ui.set_width(inner_w);
-                            let card_left = ui.cursor().left();
-                            let card_right = card_left + inner_w;
-                            let mut text_left = card_left;
-                            ui.horizontal(|ui| {
-                                severity_dot(ui, sem, n.severity);
-                                ui.add_space(t.icon_label_gap);
-                                text_left = ui.cursor().left();
-                                let dismiss_reserve = if n.dismissible {
-                                    t.control_heights[1] + t.control_gap
-                                } else {
-                                    0.0
-                                };
-                                let text_w = (card_right - text_left - dismiss_reserve).max(0.0);
-                                ui.vertical(|ui| {
-                                    ui.set_max_width(text_w);
-                                    ui.label(RichText::new(&n.title).strong());
-                                    if let Some(body) = &n.body {
-                                        ui.label(
-                                            RichText::new(body).color(to_color32(sem.text.muted)),
-                                        );
+                            crate::overlay::with_overlay_ground(ctx, || {
+                                let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
+                                ui.set_width(inner_w);
+                                let card_left = ui.cursor().left();
+                                let card_right = card_left + inner_w;
+                                let mut text_left = card_left;
+                                ui.horizontal(|ui| {
+                                    severity_dot(ui, sem, n.severity);
+                                    ui.add_space(t.icon_label_gap);
+                                    text_left = ui.cursor().left();
+                                    let dismiss_reserve = if n.dismissible {
+                                        t.control_heights[1] + t.control_gap
+                                    } else {
+                                        0.0
+                                    };
+                                    let text_w =
+                                        (card_right - text_left - dismiss_reserve).max(0.0);
+                                    ui.vertical(|ui| {
+                                        ui.set_max_width(text_w);
+                                        ui.label(RichText::new(&n.title).strong());
+                                        if let Some(body) = &n.body {
+                                            ui.label(
+                                                RichText::new(body)
+                                                    .color(to_color32(sem.text.muted)),
+                                            );
+                                        }
+                                    });
+                                    if n.dismissible {
+                                        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                                            if ui.small_button("×").clicked() {
+                                                dismissed.push(n.id);
+                                            }
+                                        });
                                     }
                                 });
-                                if n.dismissible {
-                                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                                        if ui.small_button("×").clicked() {
-                                            dismissed.push(n.id);
-                                        }
+                                if !n.actions.is_empty() {
+                                    ui.add_space(t.control_gap);
+                                    let lead = (text_left - card_left).max(0.0);
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 0.0;
+                                        ui.add_space(lead);
+                                        ui.horizontal_wrapped(|ui| {
+                                            ui.spacing_mut().item_spacing =
+                                                egui::vec2(t.control_gap, t.space[2]);
+                                            for action in &n.actions {
+                                                let btn = button(
+                                                    ui,
+                                                    Button::new(&action.label)
+                                                        .weight(action.weight),
+                                                );
+                                                let rect = btn.response.rect;
+                                                let clicked = btn.clicked;
+                                                if let Some(tip) = &action.hover_text {
+                                                    btn.response.on_hover_text(tip);
+                                                }
+                                                if clicked {
+                                                    activated = Some(NotificationActionClick {
+                                                        notification: n.id,
+                                                        action: action.id.clone(),
+                                                        rect,
+                                                    });
+                                                }
+                                            }
+                                        });
                                     });
                                 }
                             });
-                            if !n.actions.is_empty() {
-                                ui.add_space(t.control_gap);
-                                let lead = (text_left - card_left).max(0.0);
-                                ui.horizontal(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 0.0;
-                                    ui.add_space(lead);
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.spacing_mut().item_spacing =
-                                            egui::vec2(t.control_gap, t.space[2]);
-                                        for action in &n.actions {
-                                            let btn = button(
-                                                ui,
-                                                Button::new(&action.label).weight(action.weight),
-                                            );
-                                            let rect = btn.response.rect;
-                                            let clicked = btn.clicked;
-                                            if let Some(tip) = &action.hover_text {
-                                                btn.response.on_hover_text(tip);
-                                            }
-                                            if clicked {
-                                                activated = Some(NotificationActionClick {
-                                                    notification: n.id,
-                                                    action: action.id.clone(),
-                                                    rect,
-                                                });
-                                            }
-                                        }
-                                    });
-                                });
-                            }
                         });
                     });
                     ui.add_space(t.control_gap);
