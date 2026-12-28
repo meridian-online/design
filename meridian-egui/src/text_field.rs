@@ -3,16 +3,17 @@
 //!
 //! The editing is egui's own `TextEdit` with its frame off, so text editing,
 //! selection and input methods are not reimplemented. This draws what is
-//! around it. The field fills the width it is given: 24 tall, or 20 with
-//! [`TextField::dense`]. Its top corners are rounded at the control radius and
-//! its bottom corners are square, over a rule along the foot: 1px in the
-//! control border at rest and in the primary ink under the pointer; 2px in the
-//! focus ink while it has the keys, and 2px in the danger border when it has an
-//! error. An error keeps its rule while the field has the keys, and the same
-//! danger ink closes into a 2px ring on all four sides, inside the edge and
-//! following the top corners: the focus sign for a field whose rule is already
-//! spoken for. The rule and the ring are drawn inside the box, so neither
-//! moves anything.
+//! around it. The field fills the width it is given: `28px` (`CHROME_MD`) tall,
+//! or `24px` (`CHROME_SM`) with [`TextField::dense`]. Its top corners are
+//! rounded at the control radius (`6px`) and its bottom corners are square,
+//! over a rule along the foot: 1px in the control border at rest and in the
+//! primary ink under the pointer; 2px in the focus ink while it has the keys,
+//! and 2px in the danger border when it has an error. Hover border colour eases
+//! over `DURATION_MICRO_S` and snaps under reduced motion. An error keeps its
+//! rule while the field has the keys, and the same danger ink closes into a 2px
+//! ring on all four sides, inside the edge and following the top corners: the
+//! focus sign for a field whose rule is already spoken for. The rule and the
+//! ring are drawn inside the box, so neither moves anything.
 //!
 //! Beneath the field is one message line at label size: the help in the muted
 //! ink, or the error in the red scale's step 11 when one is passed, which
@@ -53,7 +54,7 @@ pub struct TextField<'a> {
 }
 
 impl<'a> TextField<'a> {
-    /// A field editing `text`, 24 tall.
+    /// A field editing `text`, `28px` (`CHROME_MD`) tall.
     pub fn new(text: &'a mut String) -> Self {
         Self {
             text,
@@ -98,7 +99,7 @@ impl<'a> TextField<'a> {
         self
     }
 
-    /// The dense rung: 20 tall.
+    /// The dense rung: `24px` (`CHROME_SM`) tall.
     pub fn dense(mut self) -> Self {
         self.dense = true;
         self

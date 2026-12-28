@@ -11,7 +11,7 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
-use meridian_design::elevation::SURFACE_RING;
+use meridian_design::control::HAIRLINE;
 use meridian_design::radius;
 use meridian_design::scales::{AMBER_DARK, AMBER_LIGHT, BLUE_DARK, BLUE_LIGHT};
 use meridian_design::semantic::{semantic, Role};
@@ -145,8 +145,8 @@ fn the_callout_box_wears_its_step_2_wash_tone_rule_panel_corner_and_no_shadow() 
                 "{mode:?} {tone:?}: border ink mismatch"
             );
             assert!(
-                near(b.stroke.width, SURFACE_RING),
-                "{mode:?} {tone:?}: border width {}, expected {SURFACE_RING}",
+                near(b.stroke.width, HAIRLINE),
+                "{mode:?} {tone:?}: border width {}, expected {HAIRLINE}",
                 b.stroke.width
             );
             assert_corner(&boxes, radius::PANEL, "callout box");

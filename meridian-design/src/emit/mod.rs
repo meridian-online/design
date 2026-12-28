@@ -218,7 +218,7 @@ fn geometry(css: &mut String) {
     decl(css, "duration-width", &px(DURATION_WIDTH));
     decl(css, "dot", &px(DOT));
 
-    decl(css, "ease-out", motion::EASE_OUT_CUBIC_CSS);
+    decl(css, "ease-out", motion::EASE_OUT_CSS);
     decl(css, "motion-micro", &format!("{}ms", motion::MICRO_MS));
     decl(css, "motion-lead", &format!("{}ms", motion::LEAD_MS));
     decl(css, "motion-spatial", &format!("{}ms", motion::SPATIAL_MS));

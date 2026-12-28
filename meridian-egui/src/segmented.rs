@@ -1,10 +1,12 @@
-//! The segmented control: mutually exclusive options in one ruled box.
+//! The segmented control: mutually exclusive options inside a sunken track.
 //!
-//! Each option is a label and, optionally, a keycap. The box is ruled 1px in the
-//! neutral border, with its options divided by 1px rules; the selected option
-//! takes the selection wash and its own rule. Only the box's outer corners
-//! round: an inner edge, fill and ring are square. 24 tall when any option has
-//! a keystroke (the keycap needs the room), otherwise 20.
+//! Each option is a label and, optionally, a keycap. The track wears a `0.5px`
+//! warm surface ring (`elevation::SURFACE_RING`) at the control corner
+//! (`radius::CONTROL`), and the selected option draws as a rounded pill that
+//! glides smoothly across options using bounded transitions (`DURATION_LEAD_S`
+//! / `DURATION_TRAIL_S`, snapping immediately under reduced motion). `28px`
+//! (`CHROME_MD`) tall when any option has a keystroke (the keycap needs the
+//! room), otherwise `24px` (`CHROME_SM`).
 //!
 //! The caller holds which option is selected. [`Segmented::new`] takes its
 //! index; one past the end selects nothing, and no options at all draws
@@ -20,7 +22,8 @@
 //!
 //! The text is the caller's: labels, keystrokes (`"G"`), reasons and the
 //! group's accessible name ([`Segmented::accessible_name`], read out and not
-//! drawn) are strings it passes. Nothing here animates.
+//! drawn) are strings it passes. Indicator glide and hover/press transitions
+//! honour [`crate::MotionSettings`] and stop requesting repaints at `t >= 1.0`.
 //!
 //! Too narrow for its options, a control gives up label width first: each
 //! option keeps its padding and keycap and only the labels shrink, the longest
@@ -130,11 +133,10 @@ pub struct SegmentedResponse {
     pub pointed_unavailable: Option<(usize, Rect)>,
 }
 
-/// An option's fixed width (its padding, its 1px border either side and its keycap) and
-/// its label's natural width. The sheet draws each option with a transparent 1px
-/// border inside `SPACE_4` of leading padding, so a label starts `SPACE_4 + 1` in;
-/// a keycap takes the inset from the option's edge, and a keyless option pads its
-/// trailing edge as it does its leading one.
+/// An option's fixed width (its `CHROME_PAD_X` lead, trailing inset, and
+/// optional keycap) and its label's natural width. A keycap takes
+/// `KEYCAP_INSET_IN_CONTROL` from the option's trailing edge, and a keyless
+/// option pads its trailing edge symmetrically with `CHROME_PAD_X`.
 fn parts(ui: &egui::Ui, o: &SegmentedOption<'_>) -> (f32, f32) {
     let t = ui.tokens();
     let key = o.keystroke.map(|k| key_size(ui, k, KeySize::Control).x);

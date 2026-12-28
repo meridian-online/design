@@ -1,29 +1,32 @@
 //! The vertical tab: one open place in the rail beside the canvas.
 //!
-//! [`vertical_tab`] is a 24 row filling its width, with `SPACE_4` before its
-//! label and `SPACE_2` after its last part, and `SPACE_2` between parts. The
-//! label is the node, then " · " and the activity in the muted ink, on one line
-//! and cut with "…" when the room runs out; the node is in the secondary ink at
-//! rest and the primary one under the pointer. A dot (`DOT` across, secondary)
-//! stands before the close control while the place holds an unsaved draft. The
-//! close control is an 18 square holding a 12 "x" in the muted ink; it is drawn
-//! only under the pointer, on the current place, or while the row or the control
-//! has keyboard focus (so a keyboard or screen-reader user can close any place),
-//! and never on a tab the caller marks as not closable, such as the only place
-//! open; a tab that cannot be closed keeps the control's room, so nothing moves
-//! when it becomes closable. The control takes the active wash and the primary
-//! ink when the pointer is on it or it has focus, with a focus ring at the chip
-//! radius while it has focus.
+//! [`vertical_tab`] is a `28px` (`CHROME_MD`) row filling its width, with
+//! `CHROME_PAD_X` (`10px`) before its label, `SPACE_2` after its last part,
+//! and `SPACE_2` between parts. The label is the node, then " · " and the
+//! activity in the muted ink, on one line and cut with "…" when the room runs
+//! out; the node is in the secondary ink at rest and the primary one under the
+//! pointer. A dot (`DOT` across, secondary) stands before the close control
+//! while the place holds an unsaved draft. The close control is an 18 square
+//! holding a 12 "x" in the muted ink; it is drawn only under the pointer, on
+//! the current place, or while the row or the control has keyboard focus (so a
+//! keyboard or screen-reader user can close any place), and never on a tab the
+//! caller marks as not closable, such as the only place open; a tab that cannot
+//! be closed keeps the control's room, so nothing moves when it becomes
+//! closable. The control takes the active wash and the primary ink when the
+//! pointer is on it or it has focus, with a focus ring at the chip radius while
+//! it has focus.
 //!
-//! The current place is a cell joined to the canvas: the raised surface with a
-//! 1px rule on its top, bottom and leading side, the leading corners at the
-//! control radius, and no rule on the trailing side. The cell reaches 1px past
-//! the row's trailing edge, so it covers the rule the rail ends in. Its node is
-//! Medium in the primary ink and its activity is secondary.
+//! The current place wears a concentric selected pill at the control radius
+//! (`radius::CONTROL`, `6px`) inside the rail's `LIST_INSET` (`4px`) padding,
+//! filled with the neutral selected wash and a subtle `0.5px` ring; its node
+//! is Medium in the primary ink and its activity is secondary. Hover fills
+//! glide inside a parent [`crate::row_highlight_scope`] or ease over
+//! `DURATION_MICRO_S` when standing alone.
 //!
-//! The caller holds which place is current and which holds a draft; nothing is
-//! kept between frames. A click on the close control reports `close_clicked`
-//! and not `clicked`. The node and activity are the caller's strings.
+//! The caller holds which place is current and which holds a draft; transient
+//! hover transitions are bounded and honour [`crate::MotionSettings`]. A click
+//! on the close control reports `close_clicked` and not `clicked`. The node
+//! and activity are the caller's strings.
 
 use egui::text::LayoutJob;
 use egui::{

@@ -67,8 +67,9 @@ const SHAPE_FILL_DARK: f32 = 0.16;
 const SHAPE_RULE_DARK: f32 = 0.75;
 
 /// The planes. "Raised" here is [`crate::elevation::Elevation::Raised`]: a
-/// distinct region on the working plane, separated by a hairline and casting
-/// nothing.
+/// distinct card or sheet on the working plane, wearing the `0.5 px` warm
+/// surface ring ([`crate::elevation::SURFACE_RING`]) and a subtle diffused
+/// shadow; only [`crate::elevation::Elevation::Flat`] casts nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surfaces {
     /// The window's frame: the title band, the foot, and the ground showing
@@ -105,21 +106,20 @@ pub struct Surfaces {
     ///
     /// **Asymmetric by mode, deliberately.** In light this equals
     /// [`Self::raised`]: a popover over a panel has *zero* surface contrast
-    /// and is separated by its hairline and its shadow alone. In dark it
-    /// takes its own lighter step. That is not an oversight and not a
-    /// missing light-mode step — it is the quiet-chrome rule
-    /// (`guidelines/identity.md`) applied per mode. Light chrome separates
-    /// by edge: the light scale's steps 1–3 span a few percent of luminance,
-    /// so a distinct overlay tint reads as a dirty panel rather than as
-    /// depth, while the shadow ([`crate::elevation::Elevation::Overlay`])
-    /// already carries "floating". Dark chrome cannot separate by shadow —
-    /// a dark shadow on a dark plane is invisible — so lightening the
-    /// surface is the only signal left, and dark's steps climb fast enough
-    /// for one step to read.
+    /// and is separated by its `0.5 px` warm surface ring and diffused shadow
+    /// alone. In dark it takes its own lighter step. That is not an oversight
+    /// and not a missing light-mode step - it is the quiet-chrome rule
+    /// (`guidelines/identity.md`) applied per mode. Light chrome separates by
+    /// edge: the light scale's steps 1 to 3 span a few percent of luminance,
+    /// so a distinct overlay tint reads as a dirty panel rather than as depth,
+    /// while the diffused shadow ([`crate::elevation::Elevation::Overlay`])
+    /// already carries "floating". Dark chrome cannot separate by shadow alone,
+    /// so lightening the surface is the primary signal, and dark's steps climb
+    /// fast enough for one step to read.
     ///
     /// Consequence for consumers: in light mode an overlay **must** paint
-    /// its hairline and its shadow. It is the only thing distinguishing it.
-    /// Asserted in `tests/chrome_gate.rs`.
+    /// its warm surface ring and diffused shadow. It is the only thing
+    /// distinguishing it. Asserted in `tests/chrome_gate.rs`.
     pub overlay: Rgba,
     /// Navigation rail / sidebar plane.
     pub sidebar: Rgba,

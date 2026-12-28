@@ -1,8 +1,9 @@
 //! Run status: the title band's activity area, and the teaching message.
 //!
-//! [`run_status`] is a 24 tall area, as wide as its contents, with `SPACE_4`
-//! before its first part and after its last and `SPACE_3` between parts. Its
-//! contents are the state mark in an `ICON_SM` slot and then, by case:
+//! [`run_status`] is a `28px` (`CHROME_MD`) tall area, as wide as its contents,
+//! with `CHROME_PAD_X` (`10px`) before its first part and after its last and
+//! `SPACE_3` between parts. Its contents are the state mark in an `ICON_SM`
+//! slot and then, by case:
 //!
 //! - running: the step in Medium primary (when given), then `"{done} of
 //!   {total}"` in secondary. Along its foot lies a `TAB_BAR_WIDTH` bar the

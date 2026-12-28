@@ -1,10 +1,12 @@
-//! Motion grammar - one deceleration curve and bounded timing tiers.
+//! Motion grammar - paired fast-out deceleration curves and bounded timing tiers.
 //!
-//! `guidelines/speed.md` (ADR 0010) defines one bounded motion grammar shared
+//! `guidelines/speed.md` (ADR 0010) defines the bounded motion grammar shared
 //! across web and desktop:
 //!
-//! - Deceleration curve: [`EASE_OUT_CUBIC_CSS`] (`cubic-bezier(0.22, 1, 0.36, 1)`)
-//!   on CSS and [`ease_out_cubic`] in Rust.
+//! - Fast-out deceleration curves: [`EASE_OUT_CSS`]
+//!   (`cubic-bezier(0.22, 1, 0.36, 1)`, brisk quint-like deceleration) on CSS
+//!   and [`ease_out_cubic`] (`1 - (1 - t)^3`, a gentler fast-out approximation
+//!   for immediate-mode desktop rendering) in Rust.
 //! - Six timing tiers: [`MICRO_MS`] (`120 ms`, with [`PRESS_SCALE`] `0.975`),
 //!   [`LEAD_MS`] (`160 ms`) and [`TRAIL_MS`] (`215 ms`) for active-indicator
 //!   glide, [`SPATIAL_MS`] (`180 ms`) for standard spatial transitions and
@@ -19,9 +21,9 @@
 //! animation duration explicitly so its stock `0.2` s value cannot overrun the
 //! micro-feedback tier.
 
-/// CSS deceleration curve (`cubic-bezier(0.22, 1, 0.36, 1)`), matching
-/// [`ease_out_cubic`] on desktop.
-pub const EASE_OUT_CUBIC_CSS: &str = "cubic-bezier(0.22, 1, 0.36, 1)";
+/// CSS fast-out deceleration curve (`cubic-bezier(0.22, 1, 0.36, 1)`), a brisk
+/// quint-like deceleration paired with desktop's gentler [`ease_out_cubic`].
+pub const EASE_OUT_CSS: &str = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /// `120` ms - tactile hover and colour micro-feedback.
 pub const MICRO_MS: u32 = 120;
@@ -54,8 +56,8 @@ pub const PRESS_SCALE: f32 = 0.975;
 /// Seconds, not milliseconds, because that is the unit such fields use.
 pub const ANIMATION_TIME: f32 = 0.12;
 
-/// Deceleration curve matching `cubic-bezier(0.22, 1, 0.36, 1)` intent on
-/// desktop: `1 - (1 - t)^3`, clamped to `0.0..=1.0`.
+/// Fast-out cubic deceleration curve (`1 - (1 - t)^3`, clamped to `0.0..=1.0`),
+/// a gentler immediate-mode desktop counterpart to [`EASE_OUT_CSS`].
 #[must_use]
 pub fn ease_out_cubic(t: f32) -> f32 {
     if t.is_nan() || t <= 0.0 {
@@ -83,7 +85,7 @@ mod tests {
 
     #[test]
     fn motion_tiers_match_the_settled_grammar() {
-        assert_eq!(EASE_OUT_CUBIC_CSS, "cubic-bezier(0.22, 1, 0.36, 1)");
+        assert_eq!(EASE_OUT_CSS, "cubic-bezier(0.22, 1, 0.36, 1)");
         assert_eq!(SHIMMER_DELAY_MS, 100);
         assert_eq!(MICRO_MS, 120);
         assert_eq!(LEAD_MS, 160);

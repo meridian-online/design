@@ -1,10 +1,13 @@
 //! The popover: an overlay card anchored to a rect.
 //!
-//! It is the card [`crate::overlay`] draws for a modal (overlay surface, 1px
-//! rule, panel corner) minus the scrim, floated at `SPACE_2` from the rect it
-//! belongs to and cast with the overlay's hard shadow. There is no arrow.
-//! Menus are a popover whose body is menu items ([`Popover::show_menu`]); a
-//! greyed command's reason is its one-sentence form ([`Popover::show_reason`]).
+//! It is the card [`crate::overlay`] draws for a modal (overlay surface, `0.5px`
+//! warm surface ring, `10px` panel corner) minus the scrim, floated at `SPACE_2`
+//! from the rect it belongs to and cast with the diffused overlay shadow. There
+//! is no arrow. Reveal transitions ease over `DURATION_SPATIAL_S` and snap
+//! immediately under reduced motion. Menus are a popover whose body is menu
+//! items ([`Popover::show_menu`]) inside a concentric `LIST_INSET` (`4px`)
+//! frame with a gliding highlight scope; a greyed command's reason is its
+//! one-sentence form ([`Popover::show_reason`]).
 //!
 //! Stateless, like [`crate::ModalLayer`]: whether a popover is open is the
 //! caller's state, and it reports `dismissed` so the caller can close it. The
@@ -104,9 +107,9 @@ fn place(anchor: Rect, size: Vec2, side: Anchor, screen: Rect, gap: f32) -> Pos2
 /// How the card's body is padded and sized.
 #[derive(Clone, Copy)]
 enum Form {
-    /// As wide as the body, no padding.
+    /// As wide as the body, concentric `LIST_INSET` (`4px`) padding.
     General,
-    /// 240 wide, vertical padding only.
+    /// 240 wide, concentric `LIST_INSET` (`4px`) padding on all sides.
     Menu,
     /// 240 wide, padded on all sides.
     Reason,
@@ -338,7 +341,7 @@ fn show_card<R>(
 }
 
 impl Popover {
-    /// Show a card as wide as its body, no padding.
+    /// Show a card as wide as its body, with concentric `LIST_INSET` (`4px`) padding.
     pub fn show<R>(
         ctx: &egui::Context,
         id_salt: impl Hash + std::fmt::Debug,
@@ -351,8 +354,9 @@ impl Popover {
         PopoverResponse { inner, dismissed }
     }
 
-    /// Show a menu card: 240 wide, `SPACE_2` above and below, no side padding.
-    /// The body's vertical item spacing is zero, so rows and separators abut.
+    /// Show a menu card: 240 wide, `LIST_INSET` (`4px`) concentric padding on
+    /// all sides with `1px` vertical item spacing and a shared gliding row
+    /// highlight scope.
     pub fn show_menu<R>(
         ctx: &egui::Context,
         id_salt: impl Hash + std::fmt::Debug,

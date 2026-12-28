@@ -2,11 +2,12 @@
 //!
 //! A menu is a [`crate::Popover::show_menu`] whose body is [`menu_item`]s with a
 //! [`menu_separator`] between groups; there is no menu component. An item is
-//! the list row at 24 ([`crate::list_row()`]) and takes its three states and the
-//! cursor's bar from it: a check column when [`MenuItem::checked`] was called,
-//! the label, a right-aligned 21 keycap and, for a submenu, a chevron. It fills
-//! the width it is given, and a label too long for it is cut with an ellipsis
-//! while the key keeps its place.
+//! `28px` (`CHROME_MD`) tall inside a concentric `LIST_INSET` (`4px`) menu card
+//! with a gliding `6px`-rounded highlight pill, and still carries the cursor's
+//! leading bar: a check column when [`MenuItem::checked`] was called, the label,
+//! a right-aligned 21 keycap and, for a submenu, a chevron. It fills the width
+//! it is given, and a label too long for it is cut with an ellipsis while the
+//! key keeps its place.
 //!
 //! The caller holds everything: where the cursor is ([`MenuItem::cursor`]),
 //! whether a submenu is open. The item reports that it was clicked, and a

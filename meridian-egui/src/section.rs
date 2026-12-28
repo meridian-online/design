@@ -1,10 +1,11 @@
 //! The section: a labelled, countable, collapsible group.
 //!
-//! A header row at 24 (a 1px `borders.divider` rule on its top edge, a 14
-//! chevron, the title in the label style and, at the trailing edge, an optional
-//! count) over a body that is laid out only while the section is open. The
-//! header is square and fills the width it is given; hovering it fills it with
-//! the accordion hover fill, and keyboard focus rings it.
+//! A header row at `28px` (`CHROME_MD`) with a 1px `borders.divider` rule on
+//! its top edge, a rotating 14px chevron (`DURATION_MORPH_S`, snapping under
+//! reduced motion), the title in the label style and, at the trailing edge, an
+//! optional count, over a body that is laid out only while the section is open.
+//! The header is square and fills the width it is given; hovering it fills it
+//! with the accordion hover fill, and keyboard focus rings it.
 //!
 //! The caller holds whether the section is open ([`Section::new`]). The header
 //! is one interactive element: a click, or Space or Enter with focus, reports

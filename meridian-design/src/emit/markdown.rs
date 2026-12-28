@@ -866,8 +866,8 @@ pub fn tokens_md() -> String {
     sheet.line(
         "Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, \
          and the display face is deliberately absent from the app artefact. The motion \
-         grammar defines one deceleration curve and six bounded timing tiers with \
-         reduced-motion snap parity and zero idle repaints (`guidelines/speed.md`).",
+         grammar pairs fast-out deceleration curves with six bounded timing tiers, \
+         reduced-motion snap parity, and zero idle repaints (`guidelines/speed.md`).",
     );
     sheet.line("");
     let rows = sheet.prefix(&[

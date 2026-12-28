@@ -35,7 +35,7 @@ use meridian_design::spacing::ROW_GRID;
 use meridian_design::typography::UI_SIZE;
 use serde_json::Value;
 
-use crate::motion::{lerp_color, motion_settings};
+use crate::motion::motion_settings;
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, mode_of};
 use crate::MeridianUi;
@@ -100,35 +100,14 @@ pub fn loading(ui: &mut egui::Ui, cue: Loading<'_>) -> egui::Response {
     let side = cue.side();
     let sem = semantic(dark);
     let secondary = to_color32(sem.text.secondary);
-    let primary = to_color32(sem.text.primary);
     let now = ui.input(|i| i.time);
     let galley = (!cue.mark_only).then(|| {
-        let mut job = if !effective_still && !cue.label.is_empty() {
-            // Calm shimmer sweep over the waiting label on a 1.6 s cycle, tied
-            // to the cue's single animation clock so only one element moves.
-            let phase = ((now / 1.6) % 1.0) as f32;
-            let count = cue.label.chars().count().max(1) as f32;
-            let mut shimmer = LayoutJob::default();
-            for (idx, ch) in cue.label.chars().enumerate() {
-                let u = idx as f32 / count;
-                // Highlight wave sweeps smoothly across the label width.
-                let dist = (u - (phase * 1.6 - 0.3)).abs();
-                let glow = (1.0 - (dist / 0.28).min(1.0)).powi(2);
-                let colour = lerp_color(secondary, primary, glow);
-                let mut buf = [0u8; 4];
-                shimmer.append(
-                    ch.encode_utf8(&mut buf),
-                    0.0,
-                    TextFormat::simple(FontId::proportional(UI_SIZE), colour),
-                );
-            }
-            shimmer
-        } else {
-            LayoutJob::single_section(
-                cue.label.to_owned(),
-                TextFormat::simple(FontId::proportional(UI_SIZE), secondary),
-            )
-        };
+        // Keep the label static so only one element (the forming mark) animates
+        // inside the loading cue (`guidelines/speed.md`).
+        let mut job = LayoutJob::single_section(
+            cue.label.to_owned(),
+            TextFormat::simple(FontId::proportional(UI_SIZE), secondary),
+        );
         job.wrap.max_rows = 1;
         job.wrap.max_width = f32::INFINITY;
         ui.painter().layout_job(job)

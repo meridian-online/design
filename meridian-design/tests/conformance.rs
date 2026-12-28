@@ -42,7 +42,7 @@ fn tokens_css_carries_the_geometry_layer() {
         ),
         ("--m-hairline", format!("{}px", control::HAIRLINE as u32)),
         ("--m-surface-ring", format!("{}px", elevation::SURFACE_RING)),
-        ("--m-ease-out", motion::EASE_OUT_CUBIC_CSS.to_string()),
+        ("--m-ease-out", motion::EASE_OUT_CSS.to_string()),
         ("--m-motion-micro", format!("{}ms", motion::MICRO_MS)),
         ("--m-motion-lead", format!("{}ms", motion::LEAD_MS)),
         ("--m-motion-spatial", format!("{}ms", motion::SPATIAL_MS)),

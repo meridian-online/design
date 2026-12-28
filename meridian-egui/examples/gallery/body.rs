@@ -481,7 +481,7 @@ fn buttons(ui: &mut egui::Ui) {
         figure(ui, 80.0, "icon only", |ui| {
             button(ui, Button::icon_only(&icons::REFRESH, "Refresh"));
         });
-        figure(ui, 110.0, "20 rung, no keycap", |ui| {
+        figure(ui, 110.0, "24 rung, no keycap", |ui| {
             button(ui, Button::new("Rename").dense());
         });
     });
@@ -548,7 +548,7 @@ fn text_fields(ui: &mut egui::Ui, state: &mut GalleryState) {
         figure(ui, 200.0, "unavailable", |ui| {
             text_field(ui, TextField::new(&mut state.locked).unavailable());
         });
-        figure(ui, 200.0, "20 rung", |ui| {
+        figure(ui, 200.0, "24 rung", |ui| {
             text_field(ui, TextField::new(&mut state.dense).dense());
         });
     });
@@ -941,7 +941,7 @@ fn segmented_controls(ui: &mut egui::Ui, state: &mut GalleryState) {
                 Segmented::new(&with_unavailable, 0).accessible_name("View"),
             );
         });
-        figure(ui, 160.0, "20 rung, no keycaps", |ui| {
+        figure(ui, 160.0, "24 rung, no keycaps", |ui| {
             segmented(ui, Segmented::new(&plain, 0).accessible_name("View"));
         });
     });

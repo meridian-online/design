@@ -25,10 +25,12 @@
 //! is left. No two parts are drawn over each other or over the gutter.
 //!
 //! The row has two marks of place. The cursor ([`StepRow::cursor`]) is the list
-//! row's: where the keys act, a fill and a bar. Focused ([`StepRow::focused`])
-//! is the node the canvas shows: the selection wash with a 1px inside rule.
-//! A row with both takes the wash, the rule and the bar. Hover and pressed are
-//! the list row's. An inert row ([`StepRow::inert`]) is a readout: it takes no
+//! row's: where the keys act, a chip-rounded inset fill and a square bar on its
+//! leading edge. Focused ([`StepRow::focused`]) is the node the canvas shows:
+//! the selection wash in a chip-rounded inset pill with a `0.5px` inside surface
+//! ring (`elevation::SURFACE_RING`). A row with both takes the wash, the ring
+//! and the bar. Hover fills ease over `DURATION_MICRO_S` (snapping under
+//! reduced motion). An inert row ([`StepRow::inert`]) is a readout: it takes no
 //! click, no hover or pressed fill and no keyboard focus, while its cursor,
 //! its wash and its fold control stay. A struck row ([`StepRow::struck`]) is
 //! one that is going: its name in the secondary ink with a rule through it in
@@ -49,9 +51,9 @@
 //! focus ring at the chip radius, as a vertical tab's close control does.
 //!
 //! [`step_mark`] is the thin form: the mark alone in a `STEP_MARK_CELL` square,
-//! with the focused treatment and the hover fill, and a square focus ring on
-//! its cell while it has keyboard focus. A cell standing straight on the
-//! window's frame takes the frame's hover fill ([`ThinMark::on_frame`]).
+//! with the chip-rounded focused wash and hover fill, and a chip-rounded focus
+//! ring on its cell while it has keyboard focus. A cell standing straight on
+//! the window's frame takes the frame's hover fill ([`ThinMark::on_frame`]).
 //!
 //! Not drawn: the sheet's output, count and duration use tabular figures, but
 //! egui 0.35's `TextFormat` has no OpenType feature switch, so their digits
@@ -276,7 +278,6 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     let settings = motion_settings(ui.ctx());
     let mut list = ListRow::new(RowHeight::Grid)
         .selected(row.cursor)
-        .wash(row.focused)
         .no_background();
     if row.inert {
         list = list.inert();
@@ -339,13 +340,7 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
             clear_transition(ui.ctx(), hover_id);
         }
         if row.focused {
-            ui.painter().rect(
-                inset,
-                corners,
-                to_color32(sem.rows.selected_background),
-                Stroke::new(t.surface_ring, to_color32(sem.rows.selected_border)),
-                StrokeKind::Inside,
-            );
+            paint_selection_wash(ui.painter(), inset, t, dark);
         } else if row.cursor {
             ui.painter()
                 .rect_filled(inset, corners, to_color32(sem.rows.cursor_background));
@@ -437,11 +432,25 @@ impl From<StepMark> for ThinMark {
     }
 }
 
+/// Paint the chip-cornered focused selection wash with an inside `0.5 px`
+/// surface ring (`elevation::SURFACE_RING`), shared by [`step_row`] and
+/// [`step_mark`].
+fn paint_selection_wash(painter: &egui::Painter, rect: Rect, t: &Tokens, dark: bool) {
+    let rows = &semantic(dark).rows;
+    painter.rect(
+        rect,
+        egui::CornerRadius::same(t.radius_chip.round() as u8),
+        to_color32(rows.selected_background),
+        Stroke::new(t.surface_ring, to_color32(rows.selected_border)),
+        StrokeKind::Inside,
+    );
+}
+
 /// The thin form: `mark` alone in a `STEP_MARK_CELL` square cell, in the
-/// selection wash with its rule while `focused`, and in the hover fill under the
-/// pointer otherwise. While it has keyboard focus its cell carries a square
-/// focus ring. Its accessibility node is named by the state word and selected
-/// while focused.
+/// chip-rounded selection wash with its `0.5 px` ring while `focused`, and in
+/// the chip-rounded hover fill under the pointer otherwise. While it has
+/// keyboard focus its cell carries a chip-rounded focus ring. Its accessibility
+/// node is named by the state word and selected while focused.
 pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) -> egui::Response {
     let ThinMark { mark, on_frame } = mark.into();
     let t = ui.tokens();
@@ -455,7 +464,8 @@ pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) ->
 
     if ui.is_rect_visible(rect) {
         let mode = mode_of(ui);
-        let sem = semantic(mode.is_dark());
+        let dark = mode.is_dark();
+        let sem = semantic(dark);
         let hover = if on_frame {
             sem.surfaces.frame_hover
         } else {
@@ -463,13 +473,7 @@ pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) ->
         };
         let painter = ui.painter();
         if focused {
-            painter.rect(
-                rect.shrink(1.0),
-                egui::CornerRadius::same(t.radius_chip.round() as u8),
-                to_color32(sem.rows.selected_background),
-                Stroke::new(t.surface_ring, to_color32(sem.rows.selected_border)),
-                StrokeKind::Inside,
-            );
+            paint_selection_wash(painter, rect.shrink(1.0), t, dark);
         } else if response.hovered() {
             painter.rect_filled(rect, t.radius_chip, to_color32(hover));
         }

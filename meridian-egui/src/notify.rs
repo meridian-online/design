@@ -12,10 +12,10 @@
 //! - [`ToastLayer`] holds **transient, self-expiring toasts**. No identity,
 //!   no dedup — a toast is a moment, and stacking moments is correct.
 //!
-//! Both draw from the semantic tokens only: overlay surface, a 1px rule in the
-//! default border ink, panel radius, a hard overlay shadow, a severity dot from
-//! the matching interaction role. Severity maps to a token [`Role`] ([`Severity::role`]) rather than
-//! to any colour named here.
+//! Both draw from the semantic tokens only: overlay surface, a 0.5px warm
+//! surface ring (`elevation::SURFACE_RING`), panel radius, a diffused overlay
+//! shadow, and a severity dot from the matching interaction role. Severity maps
+//! to a token [`Role`] ([`Severity::role`]) rather than to any colour named here.
 
 use egui::{Align, Align2, Layout, Margin, RichText};
 use meridian_design::{semantic, Role, Semantic};
@@ -522,12 +522,13 @@ impl ToastLayer {
         let window = ctx.content_rect();
         let frame = card_frame(&style, t)
             .inner_margin(Margin::symmetric(t.space[4] as i8, t.space[2] as i8));
-        let stroke = frame.stroke.width;
         let dot = t.space[4];
         let lead = dot + style.spacing.item_spacing.x + t.icon_label_gap;
         // No wider than a banner, nor than the window leaves.
+        // `Frame::total_margin()` already includes `frame.stroke.width`.
+        let margin = frame.total_margin();
         let card_width = t.modal_width_narrow.min(window.width() - 2.0 * t.pane_gap);
-        let text_width = (card_width - frame.total_margin().sum().x - 2.0 * stroke - lead).max(0.0);
+        let text_width = (card_width - margin.sum().x - lead).max(0.0);
         let font = egui::TextStyle::Body.resolve(&style);
         let ink = style.visuals.text_color();
         let galleys: Vec<_> = self
@@ -538,21 +539,19 @@ impl ToastLayer {
 
         // The stack shares one left edge, its widest card's, and is drawn from the
         // top so assistive technology reads it in arrival order.
-        let margin = frame.total_margin();
         let gap = style.spacing.item_spacing.y + t.control_gap;
         let row_height = |g: &egui::Galley| g.size().y.max(style.spacing.interact_size.y);
         let widest = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max);
         let stack: f32 = galleys
             .iter()
-            .map(|g| row_height(g) + margin.sum().y + 2.0 * stroke + gap)
+            .map(|g| row_height(g) + margin.sum().y + gap)
             .sum();
         // On a whole pixel, rounded away from the corner so the gap is never
         // cut, while clamping the leading edge inside `pane_gap` on narrow windows.
         let ppp = ctx.pixels_per_point();
         let snap = |v: f32| (v * ppp).floor() / ppp;
-        let min_left = window.left() + t.pane_gap + margin.left + stroke;
-        let left =
-            snap(window.right() - t.pane_gap - margin.right - stroke - widest - lead).max(min_left);
+        let min_left = window.left() + t.pane_gap + margin.left;
+        let left = snap(window.right() - t.pane_gap - margin.right - widest - lead).max(min_left);
         let mut top = snap(window.bottom() - t.pane_gap - stack);
         for (i, (entry, galley)) in self.items.iter().zip(galleys).enumerate() {
             let content = egui::Rect::from_min_size(

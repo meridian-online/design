@@ -410,7 +410,7 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 
 ## Type and motion
 
-Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, and the display face is deliberately absent from the app artefact. The motion grammar defines one deceleration curve and six bounded timing tiers with reduced-motion snap parity and zero idle repaints (`guidelines/speed.md`).
+Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, and the display face is deliberately absent from the app artefact. The motion grammar pairs fast-out deceleration curves with six bounded timing tiers, reduced-motion snap parity, and zero idle repaints (`guidelines/speed.md`).
 
 | Token | Value |
 |---|---|

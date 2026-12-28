@@ -1,15 +1,17 @@
 //! The button: an optional icon, a label, an optional keycap.
 //!
-//! Three weights — [`Weight::Default`] (the neutral role's fill in its rule),
-//! [`Weight::Primary`] (the accent's solid) and [`Weight::Quiet`] (no fill and
-//! no rule until the pointer is over it). 24 tall, or 20 with
+//! Three weights - [`Weight::Default`] (the neutral role's fill with a `0.5px`
+//! warm surface ring and diffused control lift), [`Weight::Primary`] (the
+//! accent's solid) and [`Weight::Quiet`] (no fill and no ring until the pointer
+//! is over it). `28px` (`CHROME_MD`) tall, or `24px` (`CHROME_SM`) with
 //! [`Button::dense`]; an icon-only button is square. A button is as wide as its
 //! contents, never wider than the space it is given: a label too long for that
 //! is cut with an ellipsis and the keycap keeps its place.
 //!
 //! The text is the caller's: the label, the keystroke (`"⌘↩"`) and the reason
-//! an unavailable button gives are strings it passes. Nothing here animates;
-//! every state shows on the next frame.
+//! an unavailable button gives are strings it passes. Hover colour and tactile
+//! press-scale (`0.975`) transitions are bounded (`DURATION_MICRO_S`), honour
+//! [`crate::MotionSettings`], and stop requesting repaints at `t >= 1.0`.
 //!
 //! An unavailable button ([`Button::unavailable`]) keeps its place, senses the
 //! pointer, reports no click and reports its rect when pointed at
@@ -69,7 +71,7 @@ pub struct Button<'a> {
 }
 
 impl<'a> Button<'a> {
-    /// A button labelled `label`, default weight, 24 tall.
+    /// A button labelled `label`, default weight, `28px` (`CHROME_MD`) tall.
     pub fn new(label: &'a str) -> Self {
         Self {
             icon: None,
@@ -115,7 +117,7 @@ impl<'a> Button<'a> {
         self
     }
 
-    /// The dense rung: 20 tall, `SPACE_3` of padding, no keycap.
+    /// The dense rung: `24px` (`CHROME_SM`) tall, `SPACE_3` of padding, no keycap.
     pub fn dense(mut self) -> Self {
         self.dense = true;
         self

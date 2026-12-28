@@ -1,13 +1,13 @@
 //! The ribbon's tab strip, and the key tip that names a key over a target.
 //!
-//! [`ribbon_tabs`] is a 24 strip on the title-bar surface with one 1px rule
-//! along its foot. A tab is its label with `SPACE_5` either side. The open tab
-//! is a cell: the raised surface with a 1px rule on its top and sides, its top
-//! corners round and no rule below, so it covers the strip's rule and joins the
-//! row beneath it. A contextual tab follows a divider and wears the Maritime
-//! wash; open, it is the same cell with a 2px Maritime bar on its top edge. The
-//! strip can be collapsed, and then no tab is open and the selected one is
-//! marked by its label alone: Medium, in the primary ink.
+//! [`ribbon_tabs`] is a `28px` (`CHROME_MD`) strip on the title-bar surface
+//! with one 1px rule along its foot. A tab is its label with `SPACE_5` either
+//! side. The open tab is a cell: the raised surface with a 1px rule on its top
+//! and sides, its top corners round and no rule below, so it covers the strip's
+//! rule and joins the row beneath it. A contextual tab follows a divider and
+//! wears the Maritime wash; open, it is the same cell with a 2px Maritime bar
+//! on its top edge. The strip can be collapsed, and then no tab is open and the
+//! selected one is marked by its label alone: Medium, in the primary ink.
 //!
 //! The contextual tab is the one place this module reads a raw scale: its wash,
 //! bar and inks are Maritime steps 3, 9, 11 and 12, as the sheet draws them. No
@@ -16,24 +16,25 @@
 //! wash, so a change to one would silently move the other. If a second surface
 //! needs the same tint, it earns a semantic name and this reads it.
 //!
-//! [`ribbon_row`] is the command row beneath it: a 32 band on the raised
-//! surface with a 1px rule along its foot, holding groups of quiet buttons
-//! divided by a 1px rule. When the row is narrower than its commands it drops
-//! their labels from the trailing end, one command at a time, until it fits;
-//! the icon and the key remain. Narrower than that, it clips at its trailing
-//! edge and what is clipped takes no pointer. With its key tips on, no command
-//! moves: each hides its own keycap and leaves the slot empty, and its tip sits
-//! at the trailing bottom corner of its label, or of its icon when the label is
-//! dropped, so the tip stays beside the word it names rather than a slot past
-//! it, nearer the next command.
+//! [`ribbon_row`] is the command row beneath it: a `36px` (`BAND_HEIGHT`)
+//! square band on the raised surface with a 1px rule along its foot, holding
+//! groups of quiet buttons divided by a 1px rule. When the row is narrower than
+//! its commands it drops their labels from the trailing end, one command at a
+//! time, until it fits; the icon and the key remain. Narrower than that, it
+//! clips at its trailing edge and what is clipped takes no pointer. With its
+//! key tips on, no command moves: each hides its own keycap and leaves the slot
+//! empty, and its tip sits at the trailing bottom corner of its label, or of
+//! its icon when the label is dropped, so the tip stays beside the word it
+//! names rather than a slot past it, nearer the next command.
 //!
 //! The caller holds which tab is selected and whether the strip is collapsed;
-//! nothing is kept between frames. A click on any tab, the selected one
-//! included, and a double click are reported. The labels and keystrokes are the
-//! caller's strings.
+//! transient hover and active-tab transitions are bounded and honour
+//! [`crate::MotionSettings`]. A click on any tab, the selected one included,
+//! and a double click are reported. The labels and keystrokes are the caller's
+//! strings.
 //!
 //! [`key_tip`] draws a 21 keycap at a target's trailing bottom corner, on a
-//! layer above everything else and casting the overlay's hard shadow. A strip
+//! layer above everything else and casting the diffused overlay shadow. A strip
 //! draws one over each tab with a keystroke when its key tips are on, and the
 //! tabs do not move when they are.
 
@@ -183,8 +184,8 @@ fn maritime(dark: bool, step: usize) -> Color32 {
 
 /// Draw the strip and report what was done to it.
 ///
-/// It is as wide as the room `ui` has left, 24 tall. Tabs past its trailing
-/// edge are clipped and take no pointer.
+/// It is as wide as the room `ui` has left, `28px` (`CHROME_MD`) tall. Tabs
+/// past its trailing edge are clipped and take no pointer.
 pub fn ribbon_tabs(ui: &mut egui::Ui, tabs: RibbonTabs<'_>) -> RibbonTabsResponse {
     let t = ui.tokens();
     let (strip, response) = ui.allocate_exact_size(
@@ -391,7 +392,7 @@ fn paint(
 
 /// Draw a keycap of the row size (21 tall) at `target`'s trailing bottom
 /// corner, offset from it by a quarter of its width and half its height, on a
-/// layer above the rest and casting the overlay's hard shadow. It senses
+/// layer above the rest and casting the diffused overlay shadow. It senses
 /// nothing and is read as a label carrying the keystroke.
 pub fn key_tip(ui: &egui::Ui, target: Rect, keystroke: &str) {
     key_tip_inked(ui, target, keystroke, KeyInk::Plain);

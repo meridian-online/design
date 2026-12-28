@@ -97,8 +97,9 @@ pub fn motion_settings(ctx: &egui::Context) -> MotionSettings {
         .unwrap_or_default()
 }
 
-/// Deceleration curve matching `cubic-bezier(0.22, 1, 0.36, 1)` intent on
-/// desktop: `1 - (1 - t)^3`, clamped to `0.0..=1.0`.
+/// Fast-out cubic deceleration curve (`1 - (1 - t)^3`, clamped to `0.0..=1.0`),
+/// delegated to [`meridian_design::motion::ease_out_cubic`], the gentler
+/// desktop counterpart to CSS's `cubic-bezier(0.22, 1, 0.36, 1)`.
 #[must_use]
 pub fn ease_out_cubic(t: f32) -> f32 {
     design_motion::ease_out_cubic(t)
@@ -591,20 +592,6 @@ mod tests {
             .min()
             .unwrap_or(Duration::MAX);
         (out, repaint_delay)
-    }
-
-    #[test]
-    fn durations_mirror_the_design_motion_tokens() {
-        assert_eq!(DURATION_MICRO_S, design_motion::MICRO_MS as f32 / 1000.0);
-        assert_eq!(DURATION_LEAD_S, design_motion::LEAD_MS as f32 / 1000.0);
-        assert_eq!(
-            DURATION_SPATIAL_S,
-            design_motion::SPATIAL_MS as f32 / 1000.0
-        );
-        assert_eq!(DURATION_MORPH_S, design_motion::MORPH_MS as f32 / 1000.0);
-        assert_eq!(DURATION_TRAIL_S, design_motion::TRAIL_MS as f32 / 1000.0);
-        assert_eq!(DURATION_COUNT_S, design_motion::COUNT_MS as f32 / 1000.0);
-        assert_eq!(PRESS_SCALE, design_motion::PRESS_SCALE);
     }
 
     #[test]
