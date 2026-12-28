@@ -166,7 +166,7 @@ figure.wide { width: 100%; align-items: stretch; }
 
 /* composed: the key tip, a keycap on the target's bottom edge */
 .tipped { position: relative; }
-.tipped > .kc.tip { position: absolute; right: 0; bottom: 0; transform: translate(25%, 50%); z-index: 3; box-shadow: var(--m-shadow-overlay); }
+.tipped > .kc.tip { position: absolute; right: 0; bottom: 0; transform: translate(25%, 50%); z-index: 3; box-shadow: var(--m-shadow-control-hover); }
 /* a command's tip sits at the end of its label, which stands the button's full
    height so its bottom corner is the button's; the own keycap is hidden and
    keeps its slot, so nothing moves when tips come on */
@@ -406,41 +406,6 @@ html[data-reduced-motion="on"] .load .d { display: none !important; }
 html[data-reduced-motion="on"] .load .still-l { display: block; }
 html[data-reduced-motion="on"] .dark .load .still-l { display: none; }
 html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
-
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="off"]) *,
-  html:not([data-reduced-motion="off"]) *::before,
-  html:not([data-reduced-motion="off"]) *::after {
-    transition-duration: 0ms !important;
-    transition-delay: 0ms !important;
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
-  }
-  html:not([data-reduced-motion="off"]) .ibtn:active:not(:disabled),
-  html:not([data-reduced-motion="off"]) .lseg.is-pressing .lseg-pill {
-    transform: none;
-  }
-  html:not([data-reduced-motion="off"]) .work-pill[data-state="running"] .work-label {
-    background-image: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    -webkit-text-fill-color: currentColor;
-    animation: none;
-  }
-  html:not([data-reduced-motion="off"]) .gcard[data-gstate="active"] .gcard-foot i {
-    background: var(--m-progress-bar);
-    animation: none;
-  }
-  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
-    stroke-dasharray: none;
-    animation: none;
-  }
-  html:not([data-reduced-motion="off"]) .load .l,
-  html:not([data-reduced-motion="off"]) .load .d { display: none !important; }
-  html:not([data-reduced-motion="off"]) .load .still-l { display: block; }
-  html:not([data-reduced-motion="off"]) .dark .load .still-l { display: none; }
-  html:not([data-reduced-motion="off"]) .dark .load .still-d { display: block; }
-}
 
 /* ---------- Sticky Reference Control Bar ---------- */
 .wb-bar {
@@ -1332,6 +1297,41 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   justify-content: space-between;
   gap: var(--m-space-4);
 }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="off"]) *,
+  html:not([data-reduced-motion="off"]) *::before,
+  html:not([data-reduced-motion="off"]) *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  html:not([data-reduced-motion="off"]) .ibtn:active:not(:disabled),
+  html:not([data-reduced-motion="off"]) .lseg.is-pressing .lseg-pill {
+    transform: none;
+  }
+  html:not([data-reduced-motion="off"]) .work-pill[data-state="running"] .work-label {
+    color: var(--m-text-primary);
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .gcard[data-gstate="active"] .gcard-foot i {
+    background: var(--m-progress-bar);
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
+    stroke-dasharray: none;
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .load .l,
+  html:not([data-reduced-motion="off"]) .load .d { display: none !important; }
+  html:not([data-reduced-motion="off"]) .load .still-l { display: block; }
+  html:not([data-reduced-motion="off"]) .dark .load .still-l { display: none; }
+  html:not([data-reduced-motion="off"]) .dark .load .still-d { display: block; }
+}
 @media (forced-colors: active) {
   .wb-card, .gcard, .lpop, .insp, .steps, .pop, .mcard { border: 1px solid CanvasText !important; }
 }
@@ -1610,7 +1610,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <table class="open">
 <tr><th>Choice</th><th>Candidates</th><th>Ruled, 22 November 2026</th></tr>
-<tr><td>1 · a key inside a control</td><td>A a 16 cap · B the key as the last cell · C a 30 button</td><td>A</td></tr>
+<tr><td>1 · a key inside a control</td><td>A a 16 cap · B the key as the last cell · C a 32 button</td><td>A</td></tr>
 <tr><td>1 · keycap on a primary button</td><td>A keeps the chip · B draws it in the on-solid ink</td><td>B</td></tr>
 <tr><td>1 · keycap on an unavailable command</td><td>A unchanged · B dimmed with its label</td><td>B</td></tr>
 <tr><td>2 · text field's edge</td><td>A a rule under the fill · B a box with a heavier foot</td><td>A</td></tr>

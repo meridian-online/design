@@ -1,7 +1,7 @@
 //! The vertical tab: one open place in the rail beside the canvas.
 //!
 //! [`vertical_tab`] is a `28px` (`CHROME_MD`) row filling its width, with
-//! `CHROME_PAD_X` (`10px`) before its label, `SPACE_2` after its last part,
+//! `SPACE_3` (`6px`) before its label, `SPACE_2` after its last part,
 //! and `SPACE_2` between parts. The label is the node, then " · " and the
 //! activity in the muted ink, on one line and cut with "…" when the room runs
 //! out; the node is in the secondary ink at rest and the primary one under the
@@ -18,8 +18,8 @@
 //!
 //! The current place wears a concentric selected pill at the control radius
 //! (`radius::CONTROL`, `6px`) inside the rail's `LIST_INSET` (`4px`) padding,
-//! filled with the neutral selected wash and a subtle `0.5px` ring; its node
-//! is Medium in the primary ink and its activity is secondary. Hover fills
+//! filled with the neutral selected wash and a `1px` (`HAIRLINE`) border; its
+//! node is Medium in the primary ink and its activity is secondary. Hover fills
 //! glide inside a parent [`crate::row_highlight_scope`] or ease over
 //! `DURATION_MICRO_S` when standing alone.
 //!

@@ -27,16 +27,16 @@
 //! its icon when the label is dropped, so the tip stays beside the word it
 //! names rather than a slot past it, nearer the next command.
 //!
-//! The caller holds which tab is selected and whether the strip is collapsed;
-//! transient hover and active-tab transitions are bounded and honour
-//! [`crate::MotionSettings`]. A click on any tab, the selected one included,
-//! and a double click are reported. The labels and keystrokes are the caller's
-//! strings.
+//! The caller holds which tab is selected and whether the strip is collapsed.
+//! Only the command row's buttons ease on hover and press (`paint_button`,
+//! honouring [`crate::MotionSettings`]); ribbon tabs switch on the next frame.
+//! A click on any tab, the selected one included, and a double click are
+//! reported. The labels and keystrokes are the caller's strings.
 //!
 //! [`key_tip`] draws a 21 keycap at a target's trailing bottom corner, on a
-//! layer above everything else and casting the diffused overlay shadow. A strip
-//! draws one over each tab with a keystroke when its key tips are on, and the
-//! tabs do not move when they are.
+//! layer above everything else and casting a subtle diffused control shadow. A
+//! strip draws one over each tab with a keystroke when its key tips are on, and
+//! the tabs do not move when they are.
 
 use std::sync::Arc;
 
@@ -392,7 +392,7 @@ fn paint(
 
 /// Draw a keycap of the row size (21 tall) at `target`'s trailing bottom
 /// corner, offset from it by a quarter of its width and half its height, on a
-/// layer above the rest and casting the diffused overlay shadow. It senses
+/// layer above the rest and casting a subtle diffused control shadow. It senses
 /// nothing and is read as a label carrying the keystroke.
 pub fn key_tip(ui: &egui::Ui, target: Rect, keystroke: &str) {
     key_tip_inked(ui, target, keystroke, KeyInk::Plain);

@@ -42,36 +42,6 @@ html[data-reduced-motion="on"] .frame-btn:active,
 html[data-reduced-motion="on"] .ibtn:active {
   transform: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="off"]) *,
-  html:not([data-reduced-motion="off"]) *::before,
-  html:not([data-reduced-motion="off"]) *::after {
-    transition-duration: 0ms !important;
-    transition-delay: 0ms !important;
-    animation-duration: 0ms !important;
-    animation-iteration-count: 1 !important;
-  }
-  html:not([data-reduced-motion="off"]) .frame-btn:active,
-  html:not([data-reduced-motion="off"]) .ibtn:active {
-    transform: none;
-  }
-  html:not([data-reduced-motion="off"]) .foot .run-area[data-running="true"] .run-txt {
-    background-image: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    -webkit-text-fill-color: currentColor;
-    animation: none;
-  }
-  html:not([data-reduced-motion="off"]) .gcard[data-gstate="active"] .gcard-foot i {
-    background: var(--m-progress-bar);
-    animation: none;
-  }
-  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
-    stroke-dasharray: none;
-    animation: none;
-  }
-}
-
 html[data-theme-view="light"] .theme-block.is-dark { display: none; }
 html[data-theme-view="dark"] .theme-block.is-light { display: none; }
 
@@ -694,6 +664,35 @@ html:not([data-reduced-motion="on"]) .foot .run-area[data-running="true"] .run-t
 .filled { background: var(--m-accent-bg); color: var(--m-text-on-solid); border-radius: var(--m-radius-control); padding: var(--m-space-2) var(--m-space-5); }
 .mk { width: 14px; height: 14px; display: inline-block; flex: none; }
 .mk svg { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="off"]) *,
+  html:not([data-reduced-motion="off"]) *::before,
+  html:not([data-reduced-motion="off"]) *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  html:not([data-reduced-motion="off"]) .frame-btn:active,
+  html:not([data-reduced-motion="off"]) .ibtn:active {
+    transform: none;
+  }
+  html:not([data-reduced-motion="off"]) .foot .run-area[data-running="true"] .run-txt {
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .gcard[data-gstate="active"] .gcard-foot i {
+    background: var(--m-progress-bar);
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
+    stroke-dasharray: none;
+    animation: none;
+  }
+}
 </style>
 </head>
 <body>

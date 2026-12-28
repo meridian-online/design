@@ -1,10 +1,11 @@
 //! The segmented control: mutually exclusive options inside a sunken track.
 //!
 //! Each option is a label and, optionally, a keycap. The track wears a `0.5px`
-//! warm surface ring (`elevation::SURFACE_RING`) at the control corner
-//! (`radius::CONTROL`), and the selected option draws as a rounded pill that
-//! glides smoothly across options using bounded transitions (`DURATION_LEAD_S`
-//! / `DURATION_TRAIL_S`, snapping immediately under reduced motion). `28px`
+//! warm surface ring (`elevation::SURFACE_RING`) at `radius::CONTROL + 1`
+//! (`7px`), and the selected option draws as a concentric inset pill at
+//! `radius::CONTROL - 1` (`5px`, matching `radius::CHIP`) that glides smoothly
+//! across options using bounded transitions (`DURATION_LEAD_S` /
+//! `DURATION_TRAIL_S`, snapping immediately under reduced motion). `28px`
 //! (`CHROME_MD`) tall when any option has a keystroke (the keycap needs the
 //! room), otherwise `24px` (`CHROME_SM`).
 //!

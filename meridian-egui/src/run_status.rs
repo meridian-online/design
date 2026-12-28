@@ -1,7 +1,7 @@
 //! Run status: the title band's activity area, and the teaching message.
 //!
 //! [`run_status`] is a `28px` (`CHROME_MD`) tall area, as wide as its contents,
-//! with `CHROME_PAD_X` (`10px`) before its first part and after its last and
+//! with `SPACE_4` (`8px`) before its first part and after its last and
 //! `SPACE_3` between parts. Its contents are the state mark in an `ICON_SM`
 //! slot and then, by case:
 //!
