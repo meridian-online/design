@@ -112,9 +112,10 @@ fn decl(css: &mut String, name: &str, value: &str) {
 }
 
 /// Mode-invariant, non-colour tokens: the box model, the type sizes, the
-/// motion budget. Emitted once in `:root` — none of them changes with theme.
+/// motion grammar. Emitted once in `:root` - none of them changes with theme.
 fn geometry(css: &mut String) {
     use crate::control::*;
+    use crate::elevation;
     use crate::focus;
     use crate::motion;
     use crate::radius;
@@ -162,6 +163,7 @@ fn geometry(css: &mut String) {
     decl(css, "modal-height-sheet-max", &px(MODAL_HEIGHT_SHEET_MAX));
     decl(css, "popover-width", &px(POPOVER_WIDTH));
     decl(css, "band-height", &px(BAND_HEIGHT));
+    decl(css, "list-inset", &px(LIST_INSET));
 
     decl(css, "row-dense", &px(ROW_DENSE));
     decl(css, "row-grid", &px(ROW_GRID));
@@ -169,9 +171,10 @@ fn geometry(css: &mut String) {
     decl(css, "row-comfortable", &px(ROW_COMFORTABLE));
 
     decl(css, "control-xs", &px(HEIGHT_XS));
-    decl(css, "control-sm", &px(HEIGHT_SM));
-    decl(css, "control-md", &px(HEIGHT_MD));
-    decl(css, "control-lg", &px(HEIGHT_LG));
+    decl(css, "control-sm", &px(CHROME_SM));
+    decl(css, "control-md", &px(CHROME_MD));
+    decl(css, "control-lg", &px(CHROME_LG));
+    decl(css, "chrome-pad-x", &px(CHROME_PAD_X));
 
     decl(css, "icon-xs", &px(ICON_XS));
     decl(css, "icon-sm", &px(ICON_SM));
@@ -190,6 +193,7 @@ fn geometry(css: &mut String) {
     );
 
     decl(css, "hairline", &px(HAIRLINE));
+    decl(css, "surface-ring", &px(elevation::SURFACE_RING));
     decl(css, "row-bar-width", &px(ROW_BAR_WIDTH));
     decl(css, "tab-bar-width", &px(TAB_BAR_WIDTH));
     decl(css, "keycap-foot-width", &px(KEYCAP_FOOT_WIDTH));
@@ -214,7 +218,23 @@ fn geometry(css: &mut String) {
     decl(css, "duration-width", &px(DURATION_WIDTH));
     decl(css, "dot", &px(DOT));
 
+    decl(css, "ease-out", motion::EASE_OUT_CUBIC_CSS);
+    decl(css, "motion-micro", &format!("{}ms", motion::MICRO_MS));
+    decl(css, "motion-lead", &format!("{}ms", motion::LEAD_MS));
     decl(css, "motion-spatial", &format!("{}ms", motion::SPATIAL_MS));
+    decl(css, "motion-morph", &format!("{}ms", motion::MORPH_MS));
+    decl(css, "motion-trail", &format!("{}ms", motion::TRAIL_MS));
+    decl(css, "motion-count", &format!("{}ms", motion::COUNT_MS));
+    decl(
+        css,
+        "motion-shimmer-delay",
+        &format!("{}ms", motion::SHIMMER_DELAY_MS),
+    );
+    decl(
+        css,
+        "motion-press-scale",
+        &format!("{}", motion::PRESS_SCALE),
+    );
     decl(
         css,
         "motion-animation-time",
@@ -222,10 +242,27 @@ fn geometry(css: &mut String) {
     );
 }
 
+fn format_shadow_layers(layers: &[crate::elevation::Shadow]) -> String {
+    layers
+        .iter()
+        .map(|sh| {
+            format!(
+                "{} {} {} {} {}",
+                px(sh.x),
+                px(sh.y),
+                px(sh.blur),
+                px(sh.spread),
+                sh.colour.hex()
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// The semantic layer, per mode. Names mirror the Rust field paths so a
 /// reviewer can move between the two without a lookup table.
 fn semantic_block(css: &mut String, dark: bool) {
-    use crate::elevation::Elevation;
+    use crate::elevation::{self, Elevation};
     use crate::semantic::{semantic, Role};
 
     let s = semantic(dark);
@@ -421,25 +458,21 @@ fn semantic_block(css: &mut String, dark: bool) {
     decl(css, "popover-bg", &c.popover_background.hex());
     decl(css, "window-border", &c.window_border.hex());
 
-    // Elevation: only the two planes above the working plane cast anything,
-    // so only two shadow tokens exist. `Flat` and `Raised` are absent on
-    // purpose — see `elevation.rs`.
-    for (name, elevation) in [
-        ("shadow-overlay", Elevation::Overlay),
-        ("shadow-modal", Elevation::Modal),
+    // Elevation: cards, controls, overlays, and modals each emit a 0.5 px warm
+    // surface ring paired with diffused shadows; flat rows, cells, bands, and
+    // docked sheets (`Elevation::Flat`) cast nothing and emit no shadow token.
+    for (name, layers) in [
+        ("shadow-card", Elevation::Raised.css_layers(dark)),
+        ("shadow-card-hover", elevation::card_hover(dark).css_layers),
+        ("shadow-control", elevation::control(dark).css_layers),
+        (
+            "shadow-control-hover",
+            elevation::control_hover(dark).css_layers,
+        ),
+        ("shadow-overlay", Elevation::Overlay.css_layers(dark)),
+        ("shadow-modal", Elevation::Modal.css_layers(dark)),
     ] {
-        let sh = elevation.shadow(dark).expect("overlay planes cast");
-        decl(
-            css,
-            name,
-            &format!(
-                "{} {} {} {}",
-                px(sh.x),
-                px(sh.y),
-                px(sh.blur),
-                sh.colour.hex()
-            ),
-        );
+        decl(css, name, &format_shadow_layers(layers));
     }
 }
 

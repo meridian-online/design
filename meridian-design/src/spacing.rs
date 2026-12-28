@@ -139,11 +139,16 @@ pub const MODAL_HEIGHT_SHEET_MIN: f32 = 360.0;
 /// Maximum height of a viewport-sized modal sheet.
 pub const MODAL_HEIGHT_SHEET_MAX: f32 = 820.0;
 
-/// `32` — the height of a band: one grid row with [`SPACE_2`] above and below
-/// it, as a section header or a column-header strip.
-pub const BAND_HEIGHT: f32 = ROW_GRID + 2.0 * SPACE_2;
+/// `36` - the height of a header, ribbon, or status band: one standard chrome
+/// control ([`crate::control::CHROME_MD`]) with [`SPACE_2`] above and below it.
+pub const BAND_HEIGHT: f32 = crate::control::CHROME_MD + 2.0 * SPACE_2;
 
-/// `240` — the width of a popover.
+/// `4` - concentric inset padding inside menus, popovers, and vertical lists,
+/// giving inner highlights a `6 px` radius inside a `10 px` panel
+/// (`radius::PANEL - LIST_INSET == radius::CONTROL`).
+pub const LIST_INSET: f32 = SPACE_2;
+
+/// `240` - the width of a popover.
 pub const POPOVER_WIDTH: f32 = 240.0;
 
 #[cfg(test)]
@@ -176,9 +181,16 @@ mod tests {
             CONTROL_GAP,
             MODAL_PADDING,
             CHIP_PADDING_X,
+            LIST_INSET,
         ] {
             assert!(SPACE.contains(&v), "{v} is not a ladder step");
         }
+    }
+
+    #[test]
+    fn concentric_list_inset_matches_panel_minus_control() {
+        assert_eq!(crate::radius::PANEL - LIST_INSET, crate::radius::CONTROL);
+        assert_eq!(BAND_HEIGHT, 36.0);
     }
 
     /// A chip is never tighter at its edge than it is in its middle.

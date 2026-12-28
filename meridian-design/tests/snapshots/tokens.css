@@ -322,8 +322,12 @@
   --m-accordion-hover-bg: #ebeae9;
   --m-popover-bg: #fcfcfb;
   --m-window-border: #d4d2cf;
-  --m-shadow-overlay: 3px 3px 0px #231f1c1f;
-  --m-shadow-modal: 6px 6px 0px #231f1c29;
+  --m-shadow-card: 0px 0px 0px 0.5px #231f1c17, 0px 1px 1px -1px #231f1c1c, 0px 2px 4px 0px #231f1c0d;
+  --m-shadow-card-hover: 0px 0px 0px 0.5px #231f1c24, 0px 4px 10px -2px #231f1c1c, 0px 1px 2px 0px #231f1c0d;
+  --m-shadow-control: 0px 0px 0px 0.5px #231f1c1a, 0px 1px 1px -1px #231f1c17, 0px 1px 2px 0px #231f1c0a;
+  --m-shadow-control-hover: 0px 0px 0px 0.5px #231f1c29, 0px 2px 4px 0px #231f1c14;
+  --m-shadow-overlay: 0px 0px 0px 0.5px #231f1c1c, 0px 12px 32px -8px #231f1c2b, 0px 2px 6px -2px #231f1c0f;
+  --m-shadow-modal: 0px 0px 0px 0.5px #231f1c1f, 0px 24px 52px -12px #231f1c3d, 0px 4px 12px -2px #231f1c14;
   --m-seq-100: #c6e4fb;
   --m-seq-150: #a6d7fa;
   --m-seq-200: #87c8f6;
@@ -363,9 +367,9 @@
   --m-label-tracking: 0.06em;
   --m-label-transform: uppercase;
   --m-radius-none: 0px;
-  --m-radius-chip: 2px;
-  --m-radius-control: 3px;
-  --m-radius-panel: 3px;
+  --m-radius-chip: 5px;
+  --m-radius-control: 6px;
+  --m-radius-panel: 10px;
   --m-radius-full: 9999px;
   --m-space-0: 0px;
   --m-space-1: 2px;
@@ -389,15 +393,17 @@
   --m-modal-height-sheet-min: 360px;
   --m-modal-height-sheet-max: 820px;
   --m-popover-width: 240px;
-  --m-band-height: 32px;
+  --m-band-height: 36px;
+  --m-list-inset: 4px;
   --m-row-dense: 20px;
   --m-row-grid: 24px;
   --m-row-preview: 36px;
   --m-row-comfortable: 46px;
   --m-control-xs: 18px;
-  --m-control-sm: 20px;
-  --m-control-md: 24px;
-  --m-control-lg: 30px;
+  --m-control-sm: 24px;
+  --m-control-md: 28px;
+  --m-control-lg: 32px;
+  --m-chrome-pad-x: 10px;
   --m-icon-xs: 12px;
   --m-icon-sm: 14px;
   --m-icon-md: 16px;
@@ -409,12 +415,13 @@
   --m-focus-ring-bleed: 0px;
   --m-focus-ring-width-on-solid: 1px;
   --m-hairline: 1px;
+  --m-surface-ring: 0.5px;
   --m-row-bar-width: 3px;
   --m-tab-bar-width: 2px;
   --m-keycap-foot-width: 2px;
   --m-keycap-height: 21px;
   --m-keycap-height-in-control: 16px;
-  --m-keycap-inset-in-control: 4px;
+  --m-keycap-inset-in-control: 6px;
   --m-gutter-lane: 12px;
   --m-gutter-pad: 5px;
   --m-gutter-edge-stroke: 1.25px;
@@ -428,7 +435,15 @@
   --m-timeline-bar-height: 12px;
   --m-duration-width: 40px;
   --m-dot: 6px;
-  --m-motion-spatial: 150ms;
+  --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-motion-micro: 120ms;
+  --m-motion-lead: 160ms;
+  --m-motion-spatial: 180ms;
+  --m-motion-morph: 200ms;
+  --m-motion-trail: 215ms;
+  --m-motion-count: 320ms;
+  --m-motion-shimmer-delay: 100ms;
+  --m-motion-press-scale: 0.975;
   --m-motion-animation-time: 0.12s;
 }
 .dark {
@@ -753,6 +768,10 @@
   --m-accordion-hover-bg: #232221;
   --m-popover-bg: #232221;
   --m-window-border: #3c3a38;
-  --m-shadow-overlay: 3px 3px 0px #00000066;
-  --m-shadow-modal: 6px 6px 0px #0000008c;
+  --m-shadow-card: 0px 0px 0px 0.5px #efeeec1c, 0px 1px 2px 0px #00000070;
+  --m-shadow-card-hover: 0px 0px 0px 0.5px #efeeec2b, 0px 3px 8px 0px #00000085;
+  --m-shadow-control: 0px 0px 0px 0.5px #efeeec1c, 0px 1px 2px 0px #00000066;
+  --m-shadow-control-hover: 0px 0px 0px 0.5px #efeeec2e, 0px 1px 3px 0px #00000075;
+  --m-shadow-overlay: 0px 0px 0px 0.5px #efeeec24, 0px 12px 32px -8px #000000a3;
+  --m-shadow-modal: 0px 0px 0px 0.5px #efeeec29, 0px 24px 56px -12px #000000bd;
 }

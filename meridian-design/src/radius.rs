@@ -1,33 +1,36 @@
-//! Corner radii — one definition, every consumer.
+//! Corner radii - one definition, every consumer.
 //!
-//! **A small corner returns** (`guidelines/chrome.md`, ADR 0013). A chip
-//! rounds by [`CHIP`] (2), a control by [`CONTROL`] (3), a card by [`PANEL`]
-//! (3). What stays square is a row and its fills, every bar, every hairline,
-//! data marks, and a band that runs edge to edge, and it reads [`NONE`], never
-//! a rounding rung: a square shape that reads a rung rounds the day the rung
-//! changes. What stays round is a mark that holds no icon and no word — a
-//! dot, a ring, a spinner, a slider's thumb — and it reads [`FULL`].
+//! Softened chrome corners (`guidelines/chrome.md`, ADR 0013): a chip rounds
+//! by [`CHIP`] (5), a control by [`CONTROL`] (6), a panel or card by
+//! [`PANEL`] (10). What stays square is a data-grid row and its fills, table
+//! cells, every bar, every hairline, data marks, full-width bands, and
+//! viewport-docked sheets, and it reads [`NONE`], never a rounding rung: a
+//! square shape that reads a rung rounds the day the rung changes. What stays
+//! round is a mark that holds no icon and no word (a dot, a ring, a spinner, a
+//! slider's thumb) and it reads [`FULL`].
 
-/// `0` — square. Rows and their hover, cursor and selection fills, bars,
-/// hairlines, table cells, grid rules, bands that run edge to edge, anything
-/// that tiles.
+/// `0` - square. Data-grid rows and their hover, cursor and selection fills,
+/// table cells, bars, hairlines, grid rules, full-width bands, viewport-docked
+/// sheets, and anything that tiles.
 pub const NONE: f32 = 0.0;
 
-/// `2` — the small things: a keycap, a status pill, a timeline bar, a tab's
+/// `5` - the small things: a keycap, a status pill, a timeline bar, a tab's
 /// close control. A keycap still reads as one by its foot
 /// ([`crate::control::KEYCAP_FOOT_WIDTH`]) as well as by its corner.
-pub const CHIP: f32 = 2.0;
+pub const CHIP: f32 = 5.0;
 
-/// `3` — buttons, text fields, segmented controls, and the focus ring that
-/// follows them. The desktop theme's widget states read this value.
-pub const CONTROL: f32 = 3.0;
+/// `6` - buttons, text fields, segmented controls, focus rings, concentric
+/// inset list/menu row highlights inside a `10 px` panel (`PANEL - LIST_INSET`),
+/// and rounded orthogonal graph fork bends. The desktop theme's widget states
+/// read this value.
+pub const CONTROL: f32 = 6.0;
 
-/// `3` — popovers, menus, modal cards, banners, toasts, an inspector or step
-/// list drawn as a card. A floating card is also told from the plane by its
-/// rule and its hard shadow ([`crate::elevation`]).
-pub const PANEL: f32 = 3.0;
+/// `10` - popovers, menus, modal cards, banners, toasts, cards, floating
+/// sheets, and inspectors or step lists drawn as cards. Paired with a warm
+/// `0.5 px` surface ring and diffused elevation ([`crate::elevation`]).
+pub const PANEL: f32 = 10.0;
 
-/// A radius large enough to fully round anything on the control ladder — a
+/// A radius large enough to fully round anything on the control ladder - a
 /// dot, a ring, a spinner, a slider's thumb. Consumers clamp to half the
 /// shorter side.
 pub const FULL: f32 = 9999.0;
@@ -58,11 +61,11 @@ mod tests {
     /// back from the constants. A rung that moves is a change of look, and it
     /// has to come through this test and the decision record that says so.
     #[test]
-    fn the_chrome_rungs_are_two_three_and_three() {
+    fn the_chrome_rungs_are_five_six_and_ten() {
         assert_eq!(NONE, 0.0);
-        assert_eq!(CHIP, 2.0);
-        assert_eq!(CONTROL, 3.0);
-        assert_eq!(PANEL, 3.0);
+        assert_eq!(CHIP, 5.0);
+        assert_eq!(CONTROL, 6.0);
+        assert_eq!(PANEL, 10.0);
         assert_eq!(RADII, [NONE, CHIP, CONTROL, PANEL]);
     }
 
@@ -72,6 +75,7 @@ mod tests {
     #[test]
     fn only_a_round_mark_is_round_and_it_rounds_the_tallest_control() {
         const { assert!(FULL >= crate::control::HEIGHT_LG / 2.0) };
+        const { assert!(FULL >= crate::control::CHROME_LG / 2.0) };
         assert!(RADII.iter().all(|&r| r < FULL));
     }
 

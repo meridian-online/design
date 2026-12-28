@@ -6,10 +6,11 @@
 /// re-declaring its own radius and spacing scales.
 #[test]
 fn tokens_css_carries_the_geometry_layer() {
-    use meridian_design::{control, focus, motion, radius, spacing, typography};
+    use meridian_design::{control, elevation, focus, motion, radius, spacing, typography};
 
     let css = meridian_design::emit::tokens_css();
     for (name, value) in [
+        ("--m-radius-chip", format!("{}px", radius::CHIP as u32)),
         (
             "--m-radius-control",
             format!("{}px", radius::CONTROL as u32),
@@ -17,13 +18,42 @@ fn tokens_css_carries_the_geometry_layer() {
         ("--m-radius-panel", format!("{}px", radius::PANEL as u32)),
         ("--m-space-4", format!("{}px", spacing::SPACE_4 as u32)),
         ("--m-row-dense", format!("{}px", spacing::ROW_DENSE as u32)),
-        ("--m-control-sm", format!("{}px", control::HEIGHT_SM as u32)),
+        ("--m-row-grid", format!("{}px", spacing::ROW_GRID as u32)),
+        (
+            "--m-row-preview",
+            format!("{}px", spacing::ROW_PREVIEW as u32),
+        ),
+        (
+            "--m-row-comfortable",
+            format!("{}px", spacing::ROW_COMFORTABLE as u32),
+        ),
+        ("--m-control-xs", format!("{}px", control::HEIGHT_XS as u32)),
+        ("--m-control-sm", format!("{}px", control::CHROME_SM as u32)),
+        ("--m-control-md", format!("{}px", control::CHROME_MD as u32)),
+        ("--m-control-lg", format!("{}px", control::CHROME_LG as u32)),
+        (
+            "--m-chrome-pad-x",
+            format!("{}px", control::CHROME_PAD_X as u32),
+        ),
         ("--m-icon-sm", format!("{}px", control::ICON_SM as u32)),
         (
             "--m-focus-ring-width",
             format!("{}px", focus::RING_WIDTH as u32),
         ),
+        ("--m-hairline", format!("{}px", control::HAIRLINE as u32)),
+        ("--m-surface-ring", format!("{}px", elevation::SURFACE_RING)),
+        ("--m-ease-out", motion::EASE_OUT_CUBIC_CSS.to_string()),
+        ("--m-motion-micro", format!("{}ms", motion::MICRO_MS)),
+        ("--m-motion-lead", format!("{}ms", motion::LEAD_MS)),
         ("--m-motion-spatial", format!("{}ms", motion::SPATIAL_MS)),
+        ("--m-motion-morph", format!("{}ms", motion::MORPH_MS)),
+        ("--m-motion-trail", format!("{}ms", motion::TRAIL_MS)),
+        ("--m-motion-count", format!("{}ms", motion::COUNT_MS)),
+        (
+            "--m-motion-shimmer-delay",
+            format!("{}ms", motion::SHIMMER_DELAY_MS),
+        ),
+        ("--m-motion-press-scale", format!("{}", motion::PRESS_SCALE)),
         (
             "--m-motion-animation-time",
             format!("{}s", motion::ANIMATION_TIME),
@@ -34,7 +64,7 @@ fn tokens_css_carries_the_geometry_layer() {
         ),
         ("--m-keycap-height", "21px".to_string()),
         ("--m-keycap-height-in-control", "16px".to_string()),
-        ("--m-keycap-inset-in-control", "4px".to_string()),
+        ("--m-keycap-inset-in-control", "6px".to_string()),
         ("--m-gutter-lane", "12px".to_string()),
         ("--m-gutter-pad", "5px".to_string()),
         ("--m-gutter-edge-stroke", "1.25px".to_string()),
@@ -48,7 +78,8 @@ fn tokens_css_carries_the_geometry_layer() {
         ("--m-timeline-bar-height", "12px".to_string()),
         ("--m-duration-width", "40px".to_string()),
         ("--m-dot", "6px".to_string()),
-        ("--m-band-height", "32px".to_string()),
+        ("--m-band-height", "36px".to_string()),
+        ("--m-list-inset", "4px".to_string()),
         ("--m-popover-width", "240px".to_string()),
         ("--m-modal-width-sheet-max", "1280px".to_string()),
         ("--m-modal-height-sheet-min", "360px".to_string()),
@@ -66,25 +97,33 @@ fn tokens_css_carries_the_geometry_layer() {
             "{name} missing or wrong in tokens.css"
         );
     }
-    // Shadows exist only above the working plane — two, never four.
-    assert!(css.contains("--m-shadow-overlay:"));
-    assert!(css.contains("--m-shadow-modal:"));
-    assert!(!css.contains("--m-shadow-raised"));
+    // Diffused shadows cover cards, controls, overlays, and modals; flat rows
+    // and full-width bands cast nothing.
+    for shadow in [
+        "--m-shadow-card:",
+        "--m-shadow-card-hover:",
+        "--m-shadow-control:",
+        "--m-shadow-control-hover:",
+        "--m-shadow-overlay:",
+        "--m-shadow-modal:",
+    ] {
+        assert!(css.contains(shadow), "{shadow} missing from tokens.css");
+    }
     assert!(!css.contains("--m-shadow-flat"));
 }
 
 /// A keycap inside a control sits at an even inset, and that inset leaves the
-/// focus ring a clear two pixels.
+/// focus ring cleanly clear.
 #[test]
 fn the_keycap_in_a_control_clears_the_focus_ring_evenly() {
-    use meridian_design::control::{HEIGHT_MD, KEYCAP_HEIGHT_IN_CONTROL, KEYCAP_INSET_IN_CONTROL};
+    use meridian_design::control::{CHROME_MD, KEYCAP_HEIGHT_IN_CONTROL, KEYCAP_INSET_IN_CONTROL};
     use meridian_design::focus;
 
     assert_eq!(
-        (HEIGHT_MD - KEYCAP_HEIGHT_IN_CONTROL) / 2.0,
+        (CHROME_MD - KEYCAP_HEIGHT_IN_CONTROL) / 2.0,
         KEYCAP_INSET_IN_CONTROL
     );
-    assert_eq!(KEYCAP_INSET_IN_CONTROL - focus::RING_WIDTH, 2.0);
+    const { assert!(KEYCAP_INSET_IN_CONTROL - focus::RING_WIDTH >= 2.0) };
 }
 
 /// The chrome look, as the web receives it. The values are the ruling's,
@@ -105,42 +144,90 @@ fn tokens_css_draws_the_chrome_look() {
     };
 
     for (name, want) in [
-        ("radius-chip", "2px"),
-        ("radius-control", "3px"),
-        ("radius-panel", "3px"),
+        ("radius-chip", "5px"),
+        ("radius-control", "6px"),
+        ("radius-panel", "10px"),
         ("radius-full", "9999px"),
+        ("control-xs", "18px"),
+        ("control-sm", "24px"),
+        ("control-md", "28px"),
+        ("control-lg", "32px"),
+        ("chrome-pad-x", "10px"),
+        ("band-height", "36px"),
+        ("list-inset", "4px"),
         ("focus-ring-width", "2px"),
         ("focus-ring-offset", "0px"),
         ("focus-ring-bleed", "0px"),
         ("focus-ring-width-on-solid", "1px"),
         ("hairline", "1px"),
+        ("surface-ring", "0.5px"),
         ("row-bar-width", "3px"),
         ("tab-bar-width", "2px"),
         ("keycap-foot-width", "2px"),
+        ("keycap-inset-in-control", "6px"),
+        ("ease-out", "cubic-bezier(0.22, 1, 0.36, 1)"),
+        ("motion-micro", "120ms"),
+        ("motion-lead", "160ms"),
+        ("motion-spatial", "180ms"),
+        ("motion-morph", "200ms"),
+        ("motion-trail", "215ms"),
+        ("motion-count", "320ms"),
+        ("motion-shimmer-delay", "100ms"),
+        ("motion-press-scale", "0.975"),
     ] {
         assert_eq!(value(light, name), want, "--m-{name}");
     }
 
     for (mode, block, dark) in [("light", light, false), ("dark", dark, true)] {
-        // A shadow is `x y blur colour`; the colour's last two hex digits are
-        // its alpha.
-        let shadow = |name: &str| -> (String, u8) {
+        // Each shadow stack begins with the 0.5 px warm surface ring followed
+        // by one or more diffused drop layers (`x y blur spread colour`).
+        let parse_layers = |name: &str| -> Vec<(String, u8)> {
             let v = value(block, name);
-            let (geometry, colour) = v.rsplit_once(' ').expect("x y blur colour");
-            let alpha = u8::from_str_radix(&colour[colour.len() - 2..], 16).unwrap();
-            (geometry.to_string(), alpha)
+            v.split(", ")
+                .map(|layer| {
+                    let (geometry, colour) =
+                        layer.rsplit_once(' ').expect("x y blur spread colour");
+                    let alpha = u8::from_str_radix(&colour[colour.len() - 2..], 16).unwrap();
+                    (geometry.to_string(), alpha)
+                })
+                .collect()
         };
-        let (overlay, overlay_alpha) = shadow("shadow-overlay");
-        let (modal, modal_alpha) = shadow("shadow-modal");
-        assert_eq!(overlay, "3px 3px 0px", "{mode}: the overlay's shadow");
-        assert_eq!(modal, "6px 6px 0px", "{mode}: the modal's shadow");
+
+        for name in [
+            "shadow-card",
+            "shadow-card-hover",
+            "shadow-control",
+            "shadow-control-hover",
+            "shadow-overlay",
+            "shadow-modal",
+        ] {
+            let layers = parse_layers(name);
+            assert!(layers.len() >= 2, "{mode}: --m-{name} needs ring + drop");
+            assert_eq!(
+                layers[0].0, "0px 0px 0px 0.5px",
+                "{mode}: --m-{name} must open with the 0.5px surface ring"
+            );
+        }
+
+        let overlay = parse_layers("shadow-overlay");
+        let modal = parse_layers("shadow-modal");
+        assert_eq!(overlay[1].0, "0px 12px 32px -8px", "{mode}: overlay drop");
+        assert_eq!(
+            modal[1].0,
+            if dark {
+                "0px 24px 56px -12px"
+            } else {
+                "0px 24px 52px -12px"
+            },
+            "{mode}: modal drop"
+        );
         assert!(
-            modal_alpha > overlay_alpha,
+            modal[1].1 > overlay[1].1,
             "{mode}: the modal's shadow is not darker than the overlay's"
         );
 
-        // The new colour tokens reach the web, and they are the values a Rust
-        // consumer reads.
+        // The semantic colour tokens reach the web, and they are the values a
+        // Rust consumer reads.
         let s = meridian_design::semantic::semantic(dark);
         for (name, rust) in [
             ("rows-cursor-bg", s.rows.cursor_background),
@@ -150,8 +237,8 @@ fn tokens_css_draws_the_chrome_look() {
             assert_eq!(value(block, name), rust.hex(), "{mode}: --m-{name}");
         }
     }
-    // The working plane casts nothing, so it has no shadow token to emit.
-    assert!(!css.contains("--m-shadow-raised") && !css.contains("--m-shadow-flat"));
+    // Flat surfaces cast nothing, so no flat shadow token exists.
+    assert!(!css.contains("--m-shadow-flat"));
 }
 
 /// Every semantic slot reaches the web artefact, in both modes.

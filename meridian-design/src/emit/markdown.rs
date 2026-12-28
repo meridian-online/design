@@ -753,7 +753,11 @@ pub fn tokens_md() -> String {
          semantic name yet, the fix is usually to give it one.",
     );
     sheet.line("");
-    let rows = sheet.prefix(&["--m-surface-", "--m-border-", "--m-text-"]);
+    let rows = sheet.claim(&mut |n: &str| {
+        (n.starts_with("--m-surface-") && n != "--m-surface-ring")
+            || n.starts_with("--m-border-")
+            || n.starts_with("--m-text-")
+    });
     sheet.table(&rows);
 
     sheet.line("## Interaction roles");
@@ -771,8 +775,9 @@ pub fn tokens_md() -> String {
     sheet.line("");
     sheet.line(
         "Named parts that earn their own slots because two consumers both need them and \
-         neither should invent them. Only the two planes above the working plane cast a \
-         shadow, which is why there are two shadow tokens and not four.",
+         neither should invent them. Cards, controls, overlays, and modals pair a 0.5 px \
+         warm surface ring with diffused elevation, while flat rows, table cells, \
+         full-width bands, and viewport-docked sheets cast nothing.",
     );
     sheet.line("");
     let rows = sheet.prefix(&[
@@ -828,7 +833,10 @@ pub fn tokens_md() -> String {
         "--m-panel-padding",
         "--m-section-gap",
         "--m-pane-gap",
+        "--m-chrome-pad-x",
+        "--m-list-inset",
         "--m-hairline",
+        "--m-surface-ring",
         "--m-tab-bar-width",
         "--m-keycap-foot-width",
         "--m-keycap-height",
@@ -858,11 +866,17 @@ pub fn tokens_md() -> String {
     sheet.line(
         "Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, \
          and the display face is deliberately absent from the app artefact. The motion \
-         budget is two numbers because `guidelines/speed.md` allows two — a spatial \
-         move and a state change — and nothing decorative.",
+         grammar defines one deceleration curve and six bounded timing tiers with \
+         reduced-motion snap parity and zero idle repaints (`guidelines/speed.md`).",
     );
     sheet.line("");
-    let rows = sheet.prefix(&["--m-font-", "--m-title-weight", "--m-label-", "--m-motion-"]);
+    let rows = sheet.prefix(&[
+        "--m-font-",
+        "--m-title-weight",
+        "--m-label-",
+        "--m-ease-",
+        "--m-motion-",
+    ]);
     sheet.table(&rows);
 
     // Anything nobody filed. Empty in a healthy tree, and gated that way.

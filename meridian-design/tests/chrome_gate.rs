@@ -565,7 +565,7 @@ fn semantic_muted_ink_is_one_step_quieter_than_chrome_allows_itself() {
 /// still be recognisably one of the anchors.
 #[test]
 fn every_wash_is_an_anchor_at_low_alpha() {
-    use meridian_design::elevation::Elevation;
+    use meridian_design::elevation::{self, Elevation};
 
     let light = semantic(false);
     assert!(
@@ -588,13 +588,28 @@ fn every_wash_is_an_anchor_at_low_alpha() {
             "the drop wash must be the Maritime anchor"
         );
     }
-    for e in [Elevation::Overlay, Elevation::Modal] {
+    for e in [Elevation::Raised, Elevation::Overlay, Elevation::Modal] {
         assert!(e
             .shadow(false)
             .unwrap()
             .colour
             .same_paint(&INK_LIGHT.ink_primary));
         assert!(e.shadow(true).unwrap().colour.same_paint(&black));
+        assert!(e.ring(false).unwrap().same_paint(&INK_LIGHT.ink_primary));
+        assert!(e.ring(true).unwrap().same_paint(&INK_DARK.ink_primary));
+    }
+    for (light_el, dark_el) in [
+        (elevation::card_hover(false), elevation::card_hover(true)),
+        (elevation::control(false), elevation::control(true)),
+        (
+            elevation::control_hover(false),
+            elevation::control_hover(true),
+        ),
+    ] {
+        assert!(light_el.ring.same_paint(&INK_LIGHT.ink_primary));
+        assert!(dark_el.ring.same_paint(&INK_DARK.ink_primary));
+        assert!(light_el.drop.colour.same_paint(&INK_LIGHT.ink_primary));
+        assert!(dark_el.drop.colour.same_paint(&black));
     }
 }
 
