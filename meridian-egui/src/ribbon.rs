@@ -43,17 +43,18 @@ use egui::{
     Color32, CornerRadius, FontId, Galley, Id, LayerId, Order, Rect, Sense, TextStyle, UiBuilder,
     Vec2,
 };
-use meridian_design::control::TAB_BAR_WIDTH;
+use meridian_design::control::{CHROME_MD, TAB_BAR_WIDTH};
 use meridian_design::focus;
 use meridian_design::radius;
 use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
 use meridian_design::semantic;
-use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
+use meridian_design::spacing::BAND_HEIGHT;
 
 use crate::button::{
     button_size, content_end, mark_unavailable, paint_button, Button, ButtonPaint, Weight,
 };
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
+use crate::motion::control_shadow;
 use crate::theme::to_color32;
 use crate::widgets::{
     cap_centred_galley_top, focus_ring_corners, medium_family, paint_open_cell, OpenSide,
@@ -187,7 +188,7 @@ fn maritime(dark: bool, step: usize) -> Color32 {
 pub fn ribbon_tabs(ui: &mut egui::Ui, tabs: RibbonTabs<'_>) -> RibbonTabsResponse {
     let t = ui.tokens();
     let (strip, response) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(0.0), ROW_GRID),
+        Vec2::new(ui.available_width().max(0.0), CHROME_MD),
         Sense::hover(),
     );
     let side = t.space[4];
@@ -338,12 +339,20 @@ fn paint(
             );
             if cell.contextual {
                 let top = rect.top() + 1.0;
-                painter.rect_filled(
-                    Rect::from_min_max(
-                        egui::pos2(rect.left() + 1.0, top),
-                        egui::pos2(rect.right() - 1.0, top + TAB_BAR_WIDTH),
-                    ),
-                    CornerRadius::ZERO,
+                let band = Rect::from_min_max(
+                    egui::pos2(rect.left() + 1.0, top),
+                    egui::pos2(rect.right() - 1.0, top + TAB_BAR_WIDTH),
+                );
+                // Clip the 2 px accent bar to the rounded interior of the tab
+                // cell so it follows the 6 px top corners without protruding.
+                let inner = Rect::from_min_max(
+                    egui::pos2(rect.left() + 1.0, top),
+                    egui::pos2(rect.right() - 1.0, rect.bottom()),
+                );
+                let clip = painter.clip_rect().intersect(band);
+                painter.with_clip_rect(clip).rect_filled(
+                    inner,
+                    top_corners(corner.saturating_sub(1)),
                     maritime(dark, 9),
                 );
             }
@@ -414,7 +423,7 @@ pub(crate) fn key_tip_inked(ui: &egui::Ui, target: Rect, keystroke: &str, ink: K
     tip.set_clip_rect(ctx.content_rect());
     let (rect, response) = tip.allocate_exact_size(size, Sense::empty());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, keystroke));
-    let shadow = tip.visuals().popup_shadow;
+    let shadow = control_shadow(tip.visuals().dark_mode, 0.5);
     let chip = CornerRadius::same(radius::CHIP.round() as u8);
     tip.painter().add(shadow.as_shape(rect, chip));
     paint_key(&tip, rect, keystroke, KeySize::Row, ink);
@@ -630,6 +639,7 @@ pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
                     hovered: r.hovered(),
                     pressed: r.is_pointer_button_down_on(),
                     focused: r.has_focus(),
+                    id: Some(r.id),
                     ..c.paint(&row)
                 },
             );

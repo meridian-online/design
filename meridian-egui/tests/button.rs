@@ -9,10 +9,14 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{KEYCAP_HEIGHT_IN_CONTROL, KEYCAP_INSET_IN_CONTROL};
+use meridian_design::control::{
+    CHROME_MD, CHROME_PAD_X, CHROME_SM, KEYCAP_HEIGHT_IN_CONTROL, KEYCAP_INSET_IN_CONTROL,
+};
+use meridian_design::elevation::{self, SURFACE_RING};
+use meridian_design::motion::PRESS_SCALE;
 use meridian_design::radius::{CHIP, CONTROL};
 use meridian_design::semantic::{semantic, Role};
-use meridian_design::spacing::{SPACE_3, SPACE_4};
+use meridian_design::spacing::SPACE_3;
 use meridian_egui::{button, icons, theme, Button, ButtonResponse, Mode, Weight};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -150,19 +154,32 @@ fn interacted(mode: Mode, spec: Spec, how: Interact) -> (Vec<Painted>, Rect) {
     (painted(&harness, mode), rect)
 }
 
-/// The rects painted on the button's own box.
-fn on_box(rects: &[Painted], b: Rect) -> Vec<Painted> {
+/// The rects painted on the button's own box (scaled by [`PRESS_SCALE`] while
+/// pressed).
+fn on_box(rects: &[Painted], b: Rect, pressed: bool) -> Vec<Painted> {
+    let want = if pressed {
+        Rect::from_center_size(b.center(), b.size() * PRESS_SCALE)
+    } else {
+        b
+    };
     rects
         .iter()
-        .filter(|r| near_rect(r.rect, b))
+        .filter(|r| near_rect(r.rect, want))
         .copied()
         .collect()
 }
 
 /// One weight at one state: the fill and stroke of its box, and its corner.
-fn assert_box(mode: Mode, spec: Spec, how: Interact, fill: Color32, stroke: Option<Color32>) {
+fn assert_box(
+    mode: Mode,
+    spec: Spec,
+    how: Interact,
+    fill: Color32,
+    stroke: Option<(f32, Color32)>,
+) {
     let (rects, b) = interacted(mode, spec, how);
-    let boxes: Vec<_> = on_box(&rects, b)
+    let pressed = matches!(how, Interact::Pressed) && !spec.unavailable;
+    let boxes: Vec<_> = on_box(&rects, b, pressed)
         .into_iter()
         .filter(|r| r.fill != Color32::TRANSPARENT || r.is_stroked())
         .collect();
@@ -190,10 +207,14 @@ fn assert_box(mode: Mode, spec: Spec, how: Interact, fill: Color32, stroke: Opti
     );
     assert_corner(&fills, CONTROL, &what);
     match stroke {
-        Some(s) => {
+        Some((width, colour)) => {
             assert!(fills[0].is_stroked(), "{what}: the box has no rule");
-            assert_eq!(fills[0].stroke.color, s, "{what}: rule colour");
-            assert!(near(fills[0].stroke.width, 1.0), "{what}: rule width");
+            assert_eq!(fills[0].stroke.color, colour, "{what}: rule colour");
+            assert!(
+                near(fills[0].stroke.width, width),
+                "{what}: rule width {}, expected {width}",
+                fills[0].stroke.width
+            );
         }
         None => assert!(!fills[0].is_stroked(), "{what}: the box has a rule"),
     }
@@ -222,39 +243,36 @@ fn has_ring(rects: &[Painted], b: Rect, colour: Color32, inset: f32) -> bool {
 #[test]
 fn a_default_button_wears_the_neutral_role_in_each_state() {
     for mode in MODES {
-        let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
+        let dark = mode.is_dark();
+        let n = semantic(dark).role(Role::Neutral).to_owned();
+        let rest_ring = ink(elevation::control(dark).ring);
+        let hover_ring = ink(elevation::control_hover(dark).ring);
         let spec = Spec::new(Weight::Default);
         assert_box(
             mode,
             spec,
             Interact::Rest,
             ink(n.background.base),
-            Some(ink(n.border.base)),
+            Some((SURFACE_RING, rest_ring)),
         );
         assert_box(
             mode,
             spec,
             Interact::Hover,
             ink(n.background.hover),
-            Some(ink(n.border.hover)),
+            Some((SURFACE_RING, hover_ring)),
         );
         assert_box(
             mode,
             spec,
             Interact::Pressed,
             ink(n.background.active),
-            Some(ink(n.border.active)),
+            Some((SURFACE_RING, hover_ring)),
         );
-        assert_box(
-            mode,
-            spec,
-            Interact::Focus,
-            ink(n.background.base),
-            Some(ink(n.border.base)),
-        );
+        assert_box(mode, spec, Interact::Focus, ink(n.background.base), None);
         let (rects, b) = interacted(mode, spec, Interact::Focus);
         assert!(
-            has_ring(&rects, b, ink(semantic(mode.is_dark()).borders.focus), 0.0),
+            has_ring(&rects, b, ink(semantic(dark).borders.focus), 0.0),
             "{mode:?}: no focus ring on {b:?}: {rects:?}"
         );
     }
@@ -271,28 +289,28 @@ fn a_primary_button_wears_the_accent_role_and_rings_in_the_on_solid_ink() {
             spec,
             Interact::Rest,
             ink(a.background.base),
-            Some(ink(a.border.base)),
+            Some((1.0, ink(a.border.base))),
         );
         assert_box(
             mode,
             spec,
             Interact::Hover,
             ink(a.background.hover),
-            Some(ink(a.border.hover)),
+            Some((1.0, ink(a.border.hover))),
         );
         assert_box(
             mode,
             spec,
             Interact::Pressed,
             ink(a.background.active),
-            Some(ink(a.border.active)),
+            Some((1.0, ink(a.border.active))),
         );
         assert_box(
             mode,
             spec,
             Interact::Focus,
             ink(a.background.base),
-            Some(ink(a.border.base)),
+            Some((1.0, ink(a.border.base))),
         );
         let (rects, b) = interacted(mode, spec, Interact::Focus);
         let inset = meridian_design::focus::RING_INSET;
@@ -372,7 +390,7 @@ fn an_unavailable_button_takes_the_disabled_fill_rule_and_ink() {
                 spec,
                 how,
                 ink(n.background.disabled),
-                Some(ink(n.border.disabled)),
+                Some((1.0, ink(n.border.disabled))),
             );
         }
         spec.weight = Weight::Primary;
@@ -381,7 +399,7 @@ fn an_unavailable_button_takes_the_disabled_fill_rule_and_ink() {
             spec,
             Interact::Hover,
             ink(a.background.disabled),
-            Some(ink(a.border.disabled)),
+            Some((1.0, ink(a.border.disabled))),
         );
         spec.weight = Weight::Quiet;
         assert_box(mode, spec, Interact::Hover, Color32::TRANSPARENT, None);
@@ -538,19 +556,22 @@ fn an_unavailable_button_takes_no_keyboard_focus() {
 }
 
 #[test]
-fn a_dense_button_is_twenty_tall_and_draws_no_key() {
+fn a_dense_button_is_twenty_four_tall_and_draws_no_key() {
     for mode in MODES {
         let mut spec = Spec::new(Weight::Default);
         spec.dense = true;
         let (rects, b) = interacted(mode, spec, Interact::Rest);
-        assert!(near(b.height(), 20.0), "{mode:?}: {b:?}");
+        assert!(near(b.height(), CHROME_SM), "{mode:?}: {b:?}");
         assert!(key_boxes(&rects).is_empty(), "{mode:?}: a key");
         let full = {
             let (_, full) = interacted(mode, Spec::new(Weight::Default), Interact::Rest);
             full
         };
-        assert!(near(full.height(), 24.0));
-        assert!(b.width() < full.width(), "dense pads SPACE_3, not SPACE_4");
+        assert!(near(full.height(), CHROME_MD));
+        assert!(
+            b.width() < full.width(),
+            "dense pads SPACE_3, not CHROME_PAD_X"
+        );
     }
 }
 
@@ -633,7 +654,7 @@ fn an_icon_only_button_is_square_and_named_by_its_label() {
         let harness = drawn(mode, spec);
         let b = harness.state().rect;
         assert!(
-            near(b.width(), 24.0) && near(b.height(), 24.0),
+            near(b.width(), CHROME_MD) && near(b.height(), CHROME_MD),
             "{mode:?}: {b:?}"
         );
         harness.get_by_role_and_label(AccessRole::Button, "Add a step");
@@ -644,7 +665,7 @@ fn an_icon_only_button_is_square_and_named_by_its_label() {
         spec.dense = true;
         let dense = drawn(mode, spec).state().rect;
         assert!(
-            near(dense.width(), 20.0) && near(dense.height(), 20.0),
+            near(dense.width(), CHROME_SM) && near(dense.height(), CHROME_SM),
             "{mode:?}: {dense:?}"
         );
     }
@@ -771,9 +792,9 @@ fn an_unavailable_button_dims_its_key_and_a_dense_one_pads_space_3() {
         // The galley's own bearing is the same in both, so the difference is
         // the padding.
         assert!(
-            near(lead(false) - lead(true), SPACE_4 - SPACE_3),
+            near(lead(false) - lead(true), CHROME_PAD_X - SPACE_3),
             "{mode:?}"
         );
-        assert!(near(lead(false), SPACE_4), "{mode:?}: {}", lead(false));
+        assert!(near(lead(false), CHROME_PAD_X), "{mode:?}: {}", lead(false));
     }
 }

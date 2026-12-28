@@ -9,7 +9,7 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{HEIGHT_MD, ICON_SM};
+use meridian_design::control::{CHROME_MD, ICON_SM};
 use meridian_design::semantic::semantic;
 use meridian_design::spacing::{SPACE_2, SPACE_4, SPACE_5, SPACE_6};
 use meridian_design::typography::{LABEL_SIZE, LABEL_TRACKING_EM, UI_SIZE};
@@ -159,7 +159,7 @@ fn a_closed_section_does_not_run_its_body() {
     assert_eq!(harness.state().body_calls, 0);
     assert_eq!(harness.state().inner, Some(None));
     // The header is the whole of it.
-    assert!(near(harness.state().rect.height(), HEIGHT_MD));
+    assert!(near(harness.state().rect.height(), CHROME_MD));
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn an_open_section_runs_its_body_inset_and_fills_the_width() {
         assert!(harness.state().body_calls >= 1, "{mode:?}");
         let body = harness.state().inner.flatten().expect("the body's rect");
         let h = harness.state().header;
-        assert!(near(h.height(), HEIGHT_MD), "{mode:?}");
+        assert!(near(h.height(), CHROME_MD), "{mode:?}");
         assert!(near(h.width(), spec.width), "{mode:?}: {h:?}");
         assert!(near(body.left(), h.left() + SPACE_6), "{mode:?}: {body:?}");
         assert!(near(body.top(), h.bottom() + SPACE_2), "{mode:?}: {body:?}");

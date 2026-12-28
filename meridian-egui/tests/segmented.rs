@@ -10,11 +10,12 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, CornerRadius, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::KEYCAP_INSET_IN_CONTROL;
-use meridian_design::control::{HEIGHT_MD, HEIGHT_SM, KEYCAP_HEIGHT_IN_CONTROL};
+use meridian_design::control::{
+    CHROME_MD, CHROME_PAD_X, CHROME_SM, KEYCAP_HEIGHT_IN_CONTROL, KEYCAP_INSET_IN_CONTROL,
+};
+use meridian_design::elevation::{self, SURFACE_RING};
 use meridian_design::radius::{CHIP, CONTROL};
 use meridian_design::semantic::{semantic, Role};
-use meridian_design::spacing::SPACE_4;
 use meridian_egui::{segmented, theme, Mode, Segmented, SegmentedOption, SegmentedResponse};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -142,15 +143,12 @@ fn harness_node<'h>(harness: &'h Harness<'_, Out>, i: usize) -> egui_kittest::No
     harness.get_by_role_and_label(AccessRole::RadioButton, LABELS[i])
 }
 
-fn corners(nw: u8, ne: u8, sw: u8, se: u8) -> CornerRadius {
-    CornerRadius { nw, ne, sw, se }
-}
-
-/// The fills that are an option's own: not a keycap, not a 1px rule.
+/// The inset fills that belong to an option (`option.shrink(2.0)`): not a keycap.
 fn wash(rects: &[Painted], fill: Color32, option: Rect) -> Vec<Painted> {
+    let inset = option.shrink(2.0);
     filled(rects, fill)
         .into_iter()
-        .filter(|r| near_rect(r.rect, option))
+        .filter(|r| near_rect(r.rect, inset))
         .collect()
 }
 
@@ -162,13 +160,8 @@ fn the_selected_option_takes_the_selection_wash_and_rule_in_its_own_ink() {
             let (rects, opts, _) = interacted(mode, Spec::new(selected), 0, Interact::Rest);
             let w = wash(&rects, ink(n.background.selected), opts[selected]);
             assert_eq!(w.len(), 1, "{mode:?} {selected}: {rects:?}");
-            let rule = rects.iter().any(|r| {
-                r.fill == Color32::TRANSPARENT
-                    && r.stroke.color == ink(n.border.selected)
-                    && near(r.stroke.width, 1.0)
-                    && near_rect(r.rect, opts[selected])
-            });
-            assert!(rule, "{mode:?} {selected}: no selected rule in {rects:?}");
+            assert_eq!(w[0].stroke.color, ink(n.border.selected));
+            assert!(near(w[0].stroke.width, 1.0));
             // And only that option: the control case.
             for other in (0..3).filter(|j| *j != selected) {
                 assert!(
@@ -181,112 +174,88 @@ fn the_selected_option_takes_the_selection_wash_and_rule_in_its_own_ink() {
 }
 
 #[test]
-fn the_box_is_ruled_once_in_the_neutral_border_and_options_are_divided_by_rules() {
+fn the_box_is_sunken_with_a_warm_surface_ring_and_diffused_shadow() {
     for mode in MODES {
-        let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
-        let (rects, opts, group) = interacted(mode, Spec::new(0), 0, Interact::Rest);
-        let boxed: Vec<_> = rects
+        let dark = mode.is_dark();
+        let sem = semantic(dark);
+        let (rects, _, group) = interacted(mode, Spec::new(0), 0, Interact::Rest);
+        let track: Vec<_> = rects
             .iter()
-            .filter(|r| {
-                r.fill == Color32::TRANSPARENT
-                    && r.stroke.color == ink(n.border.base)
-                    && near_rect(r.rect, group)
-            })
+            .filter(|r| r.fill == ink(sem.surfaces.sunken) && near_rect(r.rect, group))
             .collect();
-        assert_eq!(boxed.len(), 1, "{mode:?}: {rects:?}");
-        assert!(near(boxed[0].stroke.width, 1.0));
-        assert_eq!(boxed[0].radius, CornerRadius::same(CONTROL as u8));
-        let dividers: Vec<_> = filled(&rects, ink(n.border.base))
-            .into_iter()
-            .filter(|r| near(r.rect.width(), 1.0) && near(r.rect.height(), group.height()))
-            .collect();
-        assert_eq!(dividers.len(), 2, "{mode:?}: {rects:?}");
-        for (d, o) in dividers.iter().zip(&opts[1..]) {
-            assert!(near(d.rect.left(), o.left()), "{mode:?}: {d:?} vs {o:?}");
-        }
+        assert_eq!(track.len(), 1, "{mode:?}: {rects:?}");
+        assert!(near(track[0].stroke.width, SURFACE_RING));
+        assert_eq!(track[0].stroke.color, ink(elevation::control(dark).ring));
+        assert_eq!(track[0].radius, CornerRadius::same((CONTROL + 1.0) as u8));
+        assert!(
+            rects.iter().any(|r| r.blur > 0.0),
+            "{mode:?}: segmented track casts a diffused control shadow"
+        );
     }
 }
 
 #[test]
-fn only_the_outer_corners_round() {
+fn the_track_and_inset_pills_use_concentric_corners() {
     for mode in MODES {
-        let c = CONTROL as u8;
+        let pill_r = CornerRadius::same((CONTROL - 1.0) as u8);
         let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
-        let want = |i: usize, count: usize| {
-            corners(
-                if i == 0 { c } else { 0 },
-                if i + 1 == count { c } else { 0 },
-                if i == 0 { c } else { 0 },
-                if i + 1 == count { c } else { 0 },
-            )
-        };
         for selected in 0..3 {
             let (rects, opts, _) = interacted(mode, Spec::new(selected), 0, Interact::Rest);
             let w = wash(&rects, ink(n.background.selected), opts[selected]);
             assert_eq!(w.len(), 1);
-            assert_eq!(w[0].radius, want(selected, 3), "{mode:?} wash {selected}");
-            let rule = rects
-                .iter()
-                .find(|r| {
-                    r.fill == Color32::TRANSPARENT
-                        && r.stroke.color == ink(n.border.selected)
-                        && near_rect(r.rect, opts[selected])
-                })
-                .expect("the selected rule");
-            assert_eq!(rule.radius, want(selected, 3), "{mode:?} rule {selected}");
+            assert_eq!(w[0].radius, pill_r, "{mode:?} pill {selected}");
         }
-        // A hovered inner option is square on all four corners.
+        // A hovered inner option takes the inset pill corner.
         let (rects, opts, _) = interacted(mode, Spec::new(0), 1, Interact::Hover);
         let h = wash(&rects, ink(n.background.hover), opts[1]);
         assert_eq!(h.len(), 1);
-        assert_eq!(h[0].radius, CornerRadius::ZERO);
-        // The focus ring on the last option follows the same corners.
+        assert_eq!(h[0].radius, pill_r);
+        // The focus ring on an option follows the inset pill corner.
         let (rects, opts, _) = interacted(mode, Spec::new(0), 2, Interact::Focus);
         let ring = ring_on(&rects, opts[2], mode).expect("a ring");
-        assert_eq!(ring.radius.nw, 0);
-        assert_eq!(ring.radius.sw, 0);
-        assert!(
-            ring.radius.ne > 0 && ring.radius.se > 0,
-            "{:?}",
-            ring.radius
+        assert_eq!(
+            ring.radius,
+            CornerRadius::same(meridian_design::focus::ring_radius(CONTROL - 1.0).round() as u8)
         );
-        // A lone option is the whole box and round throughout.
+        // A lone option keeps the inset pill corner.
         let mut one = Spec::new(0);
         one.count = 1;
         let (rects, opts, _) = interacted(mode, one, 0, Interact::Rest);
         let w = wash(&rects, ink(n.background.selected), opts[0]);
-        assert_eq!(w[0].radius, CornerRadius::same(c));
+        assert_eq!(w[0].radius, pill_r);
     }
 }
 
 fn ring_on(rects: &[Painted], option: Rect, mode: Mode) -> Option<Painted> {
     let focus = ink(semantic(mode.is_dark()).borders.focus);
+    let inset = option.shrink(2.0);
     rects
         .iter()
         .find(|r| {
             r.fill == Color32::TRANSPARENT
                 && r.stroke.color == focus
                 && near(r.stroke.width, 2.0)
-                && near_rect(r.rect, option)
+                && near_rect(r.rect, inset)
         })
         .copied()
 }
 
 #[test]
-fn an_option_under_the_pointer_takes_the_hover_fill_and_one_held_down_the_active_fill() {
+fn an_option_under_the_pointer_takes_the_hover_fill_and_pressing_scales_the_selected_pill() {
     for mode in MODES {
         let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
         let (rects, opts, _) = interacted(mode, Spec::new(0), 1, Interact::Rest);
         assert!(wash(&rects, ink(n.background.hover), opts[1]).is_empty());
-        assert!(wash(&rects, ink(n.background.active), opts[1]).is_empty());
         let (rects, opts, _) = interacted(mode, Spec::new(0), 1, Interact::Hover);
         assert_eq!(wash(&rects, ink(n.background.hover), opts[1]).len(), 1);
         for other in [0, 2] {
             assert!(wash(&rects, ink(n.background.hover), opts[other]).is_empty());
         }
+        // Holding pointer down scales the active indicator pill slightly inward.
         let (rects, opts, _) = interacted(mode, Spec::new(0), 1, Interact::Pressed);
-        assert_eq!(wash(&rects, ink(n.background.active), opts[1]).len(), 1);
-        assert!(wash(&rects, ink(n.background.hover), opts[1]).is_empty());
+        let sel_pills = filled(&rects, ink(n.background.selected));
+        assert_eq!(sel_pills.len(), 1);
+        assert!(sel_pills[0].rect.width() < opts[0].shrink(2.0).width());
     }
 }
 
@@ -349,17 +318,17 @@ fn labels_take_the_selected_the_tab_and_the_disabled_ink() {
 }
 
 #[test]
-fn it_is_twenty_tall_with_no_keystrokes_and_twenty_four_with_one() {
+fn it_is_chrome_sm_with_no_keystrokes_and_chrome_md_with_one() {
     for mode in MODES {
         let mut spec = Spec::new(0);
         spec.keys = false;
         let (_, opts, group) = interacted(mode, spec, 0, Interact::Rest);
-        assert!(near(group.height(), HEIGHT_SM), "{group:?}");
-        assert!(opts.iter().all(|o| near(o.height(), HEIGHT_SM)));
+        assert!(near(group.height(), CHROME_SM), "{group:?}");
+        assert!(opts.iter().all(|o| near(o.height(), CHROME_SM)));
 
         let (_, opts, group) = interacted(mode, Spec::new(0), 0, Interact::Rest);
-        assert!(near(group.height(), HEIGHT_MD), "{group:?}");
-        assert!(opts.iter().all(|o| near(o.height(), HEIGHT_MD)));
+        assert!(near(group.height(), CHROME_MD), "{group:?}");
+        assert!(opts.iter().all(|o| near(o.height(), CHROME_MD)));
 
         // One keystroke is enough, and every option takes the taller rung.
         let mut h = Harness::builder()
@@ -376,7 +345,7 @@ fn it_is_twenty_tall_with_no_keystrokes_and_twenty_four_with_one() {
         let r = h
             .get_by_role_and_label(AccessRole::RadioButton, "Grid")
             .rect();
-        assert!(near(r.height(), HEIGHT_MD), "{r:?}");
+        assert!(near(r.height(), CHROME_MD), "{r:?}");
     }
 }
 
@@ -391,13 +360,17 @@ fn options_abut_and_fill_the_box() {
 }
 
 #[test]
-fn a_key_sits_four_from_the_top_bottom_and_trailing_edge_of_its_option() {
+fn a_key_sits_six_from_the_top_bottom_and_trailing_edge_of_its_option() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         let (rects, opts, group) = interacted(mode, Spec::new(0), 0, Interact::Rest);
         let caps: Vec<_> = rects
             .iter()
-            .filter(|r| r.is_stroked() && r.radius == CornerRadius::same(CHIP as u8))
+            .filter(|r| {
+                r.is_stroked()
+                    && r.radius == CornerRadius::same(CHIP as u8)
+                    && near(r.rect.height(), KEYCAP_HEIGHT_IN_CONTROL)
+            })
             .collect();
         assert_eq!(caps.len(), 3, "{mode:?}: {rects:?}");
         for (cap, o) in caps.iter().zip(&opts) {
@@ -417,16 +390,16 @@ fn a_key_sits_four_from_the_top_bottom_and_trailing_edge_of_its_option() {
 }
 
 #[test]
-fn a_label_sits_space_4_from_its_options_leading_edge_and_an_unavailable_key_is_dimmed() {
+fn a_label_sits_chrome_pad_x_from_its_options_leading_edge_and_an_unavailable_key_is_dimmed() {
     let harness = drawn(Mode::Light, Spec::new(0));
     for (i, label) in LABELS.iter().enumerate() {
         let o = option_rect(&harness, i);
         assert!(
-            near(label_left(&harness, label) - o.left(), SPACE_4 + 1.0),
+            near(label_left(&harness, label) - o.left(), CHROME_PAD_X),
             "option {i}"
         );
     }
-    // A keyless option in a 24 control is padded SPACE_4 each side.
+    // A keyless option in a 28 control is padded CHROME_PAD_X each side.
     let mut h = Harness::builder()
         .with_size(egui::vec2(440.0, 120.0))
         .build_ui(|ui| {
@@ -442,10 +415,10 @@ fn a_label_sits_space_4_from_its_options_leading_edge_and_an_unavailable_key_is_
         .get_by_role_and_label(AccessRole::RadioButton, "Grid")
         .rect();
     let left = label_left_in(&h, "Grid");
-    assert!(near(left - grid.left(), SPACE_4 + 1.0));
+    assert!(near(left - grid.left(), CHROME_PAD_X));
     let text_w = label_width_in(&h, "Grid");
     assert!(
-        near(grid.width(), text_w.ceil() + 2.0 * (SPACE_4 + 1.0)),
+        near(grid.width(), text_w.ceil() + 2.0 * CHROME_PAD_X),
         "{grid:?} {text_w}"
     );
 
@@ -733,7 +706,11 @@ fn a_narrow_control_shrinks_only_its_labels_and_keeps_every_key_in_its_option() 
     let texts = text_rects(&h);
     let caps: Vec<Rect> = painted(&h, Mode::Light)
         .iter()
-        .filter(|r| r.is_stroked() && r.radius == CornerRadius::same(CHIP as u8))
+        .filter(|r| {
+            r.is_stroked()
+                && r.radius == CornerRadius::same(CHIP as u8)
+                && near(r.rect.height(), KEYCAP_HEIGHT_IN_CONTROL)
+        })
         .map(|r| r.rect)
         .collect();
     assert_eq!(caps.len(), 3);

@@ -12,10 +12,10 @@ use egui::epaint::{CircleShape, PathShape};
 use egui::{Color32, CornerRadius, Pos2, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{DOT, HEIGHT_XS, ICON_XS};
+use meridian_design::control::{CHROME_MD, DOT, HEIGHT_XS, ICON_XS};
 use meridian_design::radius::{CHIP, CONTROL};
 use meridian_design::semantic::{semantic, Role};
-use meridian_design::spacing::{ROW_GRID, SPACE_2, SPACE_4};
+use meridian_design::spacing::{SPACE_2, SPACE_3, SPACE_4};
 use meridian_egui::{theme, vertical_tab, Mode, VerticalTab, VerticalTabResponse};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -214,10 +214,6 @@ fn label_text<S>(h: &Harness<'_, S>) -> Txt {
         .unwrap_or_else(|| panic!("no text drawn"))
 }
 
-fn corners(nw: u8, ne: u8, sw: u8, se: u8) -> CornerRadius {
-    CornerRadius { nw, ne, sw, se }
-}
-
 #[derive(Clone, Copy, Debug)]
 enum Interact {
     Rest,
@@ -248,12 +244,12 @@ fn frame(mode: Mode, spec: Spec, how: Interact) -> (Vec<Painted>, Harness<'stati
 // ─── geometry ───────────────────────────────────────────────────────────────
 
 #[test]
-fn a_tab_fills_the_width_and_is_one_grid_row_tall() {
+fn a_tab_fills_the_width_and_is_chrome_md_tall() {
     for mode in MODES {
         let h = drawn(mode, Spec::new());
         let r = row_rect(&h);
         assert!(near(r.width(), WIDTH), "{r:?}");
-        assert!(near(r.height(), ROW_GRID), "{r:?}");
+        assert!(near(r.height(), CHROME_MD), "{r:?}");
     }
 }
 
@@ -271,7 +267,7 @@ fn the_label_starts_a_leading_pad_in() {
         let h = drawn(mode, Spec::new());
         let t = label_text(&h);
         assert!(
-            near(t.rect.left(), row_rect(&h).left() + SPACE_4),
+            near(t.rect.left(), row_rect(&h).left() + SPACE_3),
             "{t:?}",
             t = t.rect
         );
@@ -306,59 +302,43 @@ fn under_the_pointer_the_node_is_primary_and_the_row_takes_the_hover_fill() {
         let fills = filled(&rects, ink(sem.rows.hover_background));
         assert_eq!(fills.len(), 1, "{mode:?}: {rects:?}");
         assert!(near_rect(fills[0].rect, row), "{:?}", fills[0]);
-        assert_eq!(fills[0].radius, CornerRadius::ZERO);
+        assert_eq!(fills[0].radius, CornerRadius::same(CONTROL as u8));
     }
 }
 
 // ─── the current place ─────────────────────────────────────────────────────
 
 #[test]
-fn the_current_tab_is_a_raised_cell_ruled_on_three_sides_with_leading_corners() {
+fn the_current_tab_is_a_concentric_selected_pill() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
+        let neutral = sem.role(Role::Neutral);
         let (rects, h) = frame(mode, Spec::new().current(), Interact::Rest);
         let row = row_rect(&h);
-        let fill = filled(&rects, ink(sem.surfaces.raised));
-        assert_eq!(fill.len(), 1, "{mode:?}: {rects:?}");
-        let fill = fill[0];
-        let want = corners(CONTROL as u8, 0, CONTROL as u8, 0);
-        assert_eq!(fill.radius, want, "{mode:?}");
-        assert!(near(fill.rect.left(), row.left()));
-        assert!(near(fill.rect.top(), row.top()) && near(fill.rect.bottom(), row.bottom()));
-        let rule: Vec<_> = rects
-            .iter()
-            .filter(|p| p.is_stroked() && p.stroke.color == ink(sem.borders.subtle))
-            .collect();
-        assert_eq!(rule.len(), 1, "{mode:?}: {rects:?}");
-        let rule = rule[0];
-        assert_eq!(rule.radius, want, "{mode:?}");
-        assert_eq!(rule.fill, Color32::TRANSPARENT);
-        assert!(near(rule.stroke.width, 1.0));
-        assert!(near(rule.rect.left(), row.left()));
-        // The trailing run of the rule lies past the clip, so the cell is
-        // ruled on its top, bottom and leading sides only.
-        assert!(
-            rule.rect.right() >= rule.clip.right() + 1.0 - 0.01,
-            "{rule:?}"
-        );
-        assert!(near(rule.clip.right(), row.right() + 1.0), "{rule:?}");
-        assert!(near(rule.clip.left(), row.left()));
+        let pills = filled(&rects, ink(neutral.background.selected));
+        assert_eq!(pills.len(), 1, "{mode:?}: {rects:?}");
+        let pill = pills[0];
+        let want = CornerRadius::same(CONTROL as u8);
+        assert_eq!(pill.radius, want, "{mode:?}");
+        assert!(near_rect(pill.rect, row), "{mode:?}: {pill:?} vs {row:?}");
+        assert!(pill.is_stroked());
+        assert_eq!(pill.stroke.color, ink(neutral.border.selected));
+        assert!(near(pill.stroke.width, 1.0));
     }
 }
 
 #[test]
-fn the_current_tab_extends_one_pixel_past_its_trailing_edge() {
+fn the_current_tab_stays_within_its_row_bounds() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
+        let neutral = sem.role(Role::Neutral);
         let (rects, h) = frame(mode, Spec::new().current(), Interact::Rest);
         let row = row_rect(&h);
-        let cell = filled(&rects, ink(sem.surfaces.raised))[0];
+        let pill = filled(&rects, ink(neutral.background.selected))[0];
         assert!(
-            near(cell.rect.right(), row.right() + 1.0)
-                && near(cell.clip.right(), row.right() + 1.0),
-            "{mode:?}: {cell:?} against {row:?}"
+            near_rect(pill.rect, row),
+            "{mode:?}: {pill:?} against {row:?}"
         );
-        // The row itself, and the content in it, stay where they were.
         assert!(near(row.width(), WIDTH));
     }
 }
@@ -367,10 +347,11 @@ fn the_current_tab_extends_one_pixel_past_its_trailing_edge() {
 fn the_current_node_is_medium_primary_and_the_activity_secondary() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
+        let neutral = sem.role(Role::Neutral);
         let h = drawn(mode, Spec::new().current());
         let t = label_text(&h);
         assert!(t.medium, "{mode:?}: the node is Medium");
-        assert_eq!(t.sections[0].1, ink(sem.text.primary));
+        assert_eq!(t.sections[0].1, ink(neutral.foreground.selected));
         assert_eq!(t.sections[1].1, ink(sem.text.secondary));
         assert_eq!(t.sections[0].0, NODE);
         assert_eq!(t.sections[1].0, " · Grid");
@@ -378,12 +359,13 @@ fn the_current_node_is_medium_primary_and_the_activity_secondary() {
 }
 
 #[test]
-fn a_current_tab_under_the_pointer_stays_raised() {
+fn a_current_tab_under_the_pointer_keeps_its_selected_pill() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
+        let neutral = sem.role(Role::Neutral);
         let (rects, _) = frame(mode, Spec::new().current(), Interact::Hover);
         assert_eq!(
-            filled(&rects, ink(sem.surfaces.raised)).len(),
+            filled(&rects, ink(neutral.background.selected)).len(),
             1,
             "{mode:?}"
         );
@@ -525,10 +507,10 @@ fn a_long_node_name_is_cut_and_the_dot_and_close_keep_their_places() {
         };
         let h = drawn(mode, spec);
         let row = row_rect(&h);
-        assert!(near(row.height(), ROW_GRID));
+        assert!(near(row.height(), CHROME_MD));
         let t = label_text(&h);
         assert!(t.text.ends_with('…'), "{:?}", t.text);
-        assert!(t.rect.height() < ROW_GRID, "one line: {:?}", t.rect);
+        assert!(t.rect.height() < CHROME_MD, "one line: {:?}", t.rect);
         let d = circles(&h)[0];
         let dot_left = d.center.x - DOT / 2.0;
         assert!(
@@ -571,6 +553,7 @@ fn a_long_name_without_a_dot_stops_before_the_close_control() {
 
 #[test]
 fn a_focused_tab_is_ringed_inside_its_edge() {
+    let want = CornerRadius::same(meridian_design::focus::ring_radius(CONTROL).round() as u8);
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         let (rects, h) = frame(mode, Spec::new(), Interact::Focus);
@@ -581,15 +564,14 @@ fn a_focused_tab_is_ringed_inside_its_edge() {
             .unwrap_or_else(|| panic!("{mode:?}: no ring in {rects:?}"));
         assert!(near_rect(ring.rect, row), "{ring:?}");
         assert!(near(ring.stroke.width, 2.0));
-        assert_eq!(ring.radius, CornerRadius::ZERO, "a resting tab is square");
+        assert_eq!(ring.radius, want, "{mode:?}: resting tab focus ring");
 
         let (rects, _) = frame(mode, Spec::new().current(), Interact::Focus);
         let ring = rects
             .iter()
             .find(|p| p.stroke.color == ink(sem.borders.focus))
             .unwrap_or_else(|| panic!("{mode:?}: no ring in {rects:?}"));
-        let r = meridian_design::focus::ring_radius(CONTROL).round() as u8;
-        assert_eq!(ring.radius, corners(r, 0, r, 0), "{mode:?}");
+        assert_eq!(ring.radius, want, "{mode:?}: current tab focus ring");
     }
 }
 
@@ -740,9 +722,10 @@ fn a_focused_close_control_takes_the_wash_the_primary_ink_and_a_ring() {
 }
 
 #[test]
-fn the_cell_reaches_past_the_edge_when_the_parent_clip_ends_at_the_row() {
+fn the_current_pill_fits_cleanly_when_the_parent_clip_ends_at_the_row() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
+        let neutral = sem.role(Role::Neutral);
         let mut h = Harness::builder()
             .with_size(egui::vec2(WIDTH + 40.0, 80.0))
             .build_ui_state(
@@ -760,11 +743,11 @@ fn the_cell_reaches_past_the_edge_when_the_parent_clip_ends_at_the_row() {
             );
         h.run();
         let row = row_rect(&h);
-        let fills = filled(&painted(&h, mode), ink(sem.surfaces.raised));
+        let fills = filled(&painted(&h, mode), ink(neutral.background.selected));
         assert_eq!(fills.len(), 1, "{mode:?}");
-        assert!(near(fills[0].rect.right(), row.right() + 1.0));
+        assert!(near_rect(fills[0].rect, row));
         assert!(
-            fills[0].clip.right() >= row.right() + 1.0 - 0.01,
+            fills[0].clip.right() >= row.right() - 0.01,
             "{mode:?}: {:?}",
             fills[0]
         );

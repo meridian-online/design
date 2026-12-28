@@ -26,12 +26,15 @@ use egui::epaint::text::{FontId, LayoutJob, TextFormat};
 use egui::{
     Align, Color32, CornerRadius, Layout, Margin, Rect, Sense, Shape, TextEdit, UiBuilder, Vec2,
 };
-use meridian_design::control::{HEIGHT_MD, HEIGHT_SM, ICON_SM};
+use meridian_design::control::{CHROME_MD, CHROME_SM, HAIRLINE, ICON_SM};
 use meridian_design::scales::{RED_DARK, RED_LIGHT};
 use meridian_design::semantic::{semantic, Role};
 use meridian_design::typography::UI_SIZE;
 
 use crate::icons::Icon;
+use crate::motion::{
+    animate_eased, clear_transition, lerp_color, motion_settings, DURATION_MICRO_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::ring_corners_in;
 use crate::MeridianUi;
@@ -146,8 +149,9 @@ pub fn text_field(ui: &mut egui::Ui, field: TextField<'_>) -> TextFieldResponse 
     let t = ui.tokens();
     let sem = semantic(ui.visuals().dark_mode);
     let c = to_color32;
+    let settings = motion_settings(ui.ctx());
     let off = field.unavailable;
-    let height = if field.dense { HEIGHT_SM } else { HEIGHT_MD };
+    let height = if field.dense { CHROME_SM } else { CHROME_MD };
     let width = ui.available_width();
     let pad = t.space[3];
     let gap = t.space[2];
@@ -265,16 +269,30 @@ pub fn text_field(ui: &mut egui::Ui, field: TextField<'_>) -> TextFieldResponse 
 
     let focused = !off && response.has_focus();
     let danger = field.error.is_some();
+    if off || danger || focused {
+        // Clear stored hover state whenever a higher-precedence state owns the
+        // field so blurring with the pointer outside starts cleanly at rest.
+        clear_transition(ui.ctx(), id.with("tf_hover"));
+    }
     let (rule, thickness) = if off {
-        (c(sem.role(Role::Neutral).border.disabled), 1.0)
+        (c(sem.role(Role::Neutral).border.disabled), HAIRLINE)
     } else if danger {
         (c(sem.role(Role::Danger).border.base), 2.0)
     } else if focused {
         (c(sem.borders.focus), 2.0)
-    } else if hovered {
-        (c(sem.text.primary), 1.0)
     } else {
-        (c(sem.borders.control), 1.0)
+        let hover_t = animate_eased(
+            ui.ctx(),
+            id.with("tf_hover"),
+            if hovered { 1.0 } else { 0.0 },
+            DURATION_MICRO_S,
+            settings.reduced_motion,
+        )
+        .0;
+        (
+            lerp_color(c(sem.borders.control), c(sem.text.primary), hover_t),
+            HAIRLINE,
+        )
     };
     let fill = egui::epaint::RectShape::filled(
         field_rect,

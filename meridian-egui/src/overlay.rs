@@ -33,7 +33,7 @@
 use std::hash::Hash;
 
 use egui::{Align, Layout, RichText};
-use meridian_design::semantic;
+use meridian_design::{elevation, semantic};
 
 use crate::key_chip::{chip_height, key_chip};
 use crate::theme::to_color32;
@@ -178,28 +178,41 @@ impl ModalChrome {
     }
 }
 
-/// The card frame itself: overlay surface, a 1px rule in the default border
-/// ink, panel radius, modal padding, and the modal elevation shadow the theme
-/// derived from the tokens — a hard shadow, offset with no blur. In light mode
-/// the rule and shadow are the *only* separation an overlay has from the plane
-/// below (the surfaces are deliberately equal), so both are always painted.
+/// The card frame itself: overlay surface, a `0.5 px` warm modal surface ring,
+/// panel radius (`10 px`), modal padding, and the diffused modal elevation
+/// shadow the theme derived from the tokens. In light mode the ring and shadow
+/// are the *only* separation an overlay has from the plane below (the surfaces
+/// are deliberately equal), so both are always painted.
 ///
 /// Exposed so callers drawing a modal card outside [`ModalLayer`] (such as an
 /// inline or standalone sheet view) share the exact frame rather than
 /// re-spelling it.
 pub fn card_frame(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
-    overlay_surface(style, tokens)
+    let dark = style.visuals.dark_mode;
+    let sem = semantic(dark);
+    egui::Frame::new()
+        .fill(to_color32(sem.surfaces.overlay))
+        .stroke(egui::Stroke::new(
+            elevation::SURFACE_RING,
+            to_color32(elevation::modal(dark).ring),
+        ))
+        .corner_radius(tokens.radius_panel)
         .inner_margin(egui::Margin::same(tokens.modal_padding as i8))
         .shadow(style.visuals.window_shadow)
 }
 
-/// The overlay card's surface, rule and corner with no padding and no shadow:
-/// what a modal card and a popover share, so the two cannot drift.
+/// The overlay card's surface, warm surface ring, and panel corner with no
+/// padding and no shadow: what a popover, banner, and toast share so they
+/// cannot drift.
 pub(crate) fn overlay_surface(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
-    let sem = semantic(style.visuals.dark_mode);
+    let dark = style.visuals.dark_mode;
+    let sem = semantic(dark);
     egui::Frame::new()
         .fill(to_color32(sem.surfaces.overlay))
-        .stroke(egui::Stroke::new(1.0, to_color32(sem.borders.default_)))
+        .stroke(egui::Stroke::new(
+            elevation::SURFACE_RING,
+            to_color32(elevation::overlay(dark).ring),
+        ))
         .corner_radius(tokens.radius_panel)
 }
 
@@ -229,9 +242,9 @@ fn chrome_contents<R>(
 
     let is_sheet = chrome.width == ModalWidth::Sheet;
     if is_sheet {
-        // Account for both the modal padding and the 1px frame stroke on each
-        // edge so the painted sheet card matches `outer_w` × `outer_h`.
-        let frame_inset = 2.0 * (t.modal_padding + meridian_design::control::HAIRLINE);
+        // Account for both the modal padding and the surface ring stroke on
+        // each edge so the painted sheet card matches `outer_w` × `outer_h`.
+        let frame_inset = 2.0 * (t.modal_padding + elevation::SURFACE_RING);
         let outer_h = ModalWidth::sheet_height_for(t, viewport.y);
         ui.set_width((outer_w - frame_inset).max(0.0));
         ui.set_height((outer_h - frame_inset).max(0.0));

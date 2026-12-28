@@ -21,6 +21,8 @@ use egui::{Align, Align2, Layout, Margin, RichText};
 use meridian_design::{semantic, Role, Semantic};
 
 use crate::button::{button, Button, Weight};
+use crate::motion::motion_settings;
+use crate::overlay::overlay_surface;
 use crate::theme::to_color32;
 use crate::MeridianUi;
 
@@ -504,8 +506,13 @@ impl ToastLayer {
             ctx.memory_mut(|m| m.areas_mut().move_to_top(layer));
             now
         });
-        let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
-        let fade = egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0);
+        let settings = motion_settings(ctx);
+        let fade = if settings.reduced_motion {
+            1.0
+        } else {
+            let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
+            egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0)
+        };
         let mut painter = ctx.layer_painter(layer);
         painter.multiply_opacity(egui::emath::easing::quadratic_out(fade));
         if fade < 1.0 {
@@ -515,11 +522,12 @@ impl ToastLayer {
         let window = ctx.content_rect();
         let frame = card_frame(&style, t)
             .inner_margin(Margin::symmetric(t.space[4] as i8, t.space[2] as i8));
+        let stroke = frame.stroke.width;
         let dot = t.space[4];
         let lead = dot + style.spacing.item_spacing.x + t.icon_label_gap;
         // No wider than a banner, nor than the window leaves.
         let card_width = t.modal_width_narrow.min(window.width() - 2.0 * t.pane_gap);
-        let text_width = (card_width - frame.total_margin().sum().x - lead).max(0.0);
+        let text_width = (card_width - frame.total_margin().sum().x - 2.0 * stroke - lead).max(0.0);
         let font = egui::TextStyle::Body.resolve(&style);
         let ink = style.visuals.text_color();
         let galleys: Vec<_> = self
@@ -536,12 +544,15 @@ impl ToastLayer {
         let widest = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max);
         let stack: f32 = galleys
             .iter()
-            .map(|g| row_height(g) + margin.sum().y + gap)
+            .map(|g| row_height(g) + margin.sum().y + 2.0 * stroke + gap)
             .sum();
-        // On a whole pixel, rounded away from the corner so the gap is never cut.
+        // On a whole pixel, rounded away from the corner so the gap is never
+        // cut, while clamping the leading edge inside `pane_gap` on narrow windows.
         let ppp = ctx.pixels_per_point();
         let snap = |v: f32| (v * ppp).floor() / ppp;
-        let left = snap(window.right() - t.pane_gap - margin.right - widest - lead);
+        let min_left = window.left() + t.pane_gap + margin.left + stroke;
+        let left =
+            snap(window.right() - t.pane_gap - margin.right - stroke - widest - lead).max(min_left);
         let mut top = snap(window.bottom() - t.pane_gap - stack);
         for (i, (entry, galley)) in self.items.iter().zip(galleys).enumerate() {
             let content = egui::Rect::from_min_size(
@@ -577,15 +588,11 @@ impl ToastLayer {
     }
 }
 
-/// The banner/toast card: overlay surface, a 1px rule in the default border
-/// ink, panel radius, overlay elevation shadow — a hard shadow with no blur.
-/// The toast keeps this card and takes its own margin.
+/// The banner/toast card: overlay surface, a `0.5 px` warm surface ring,
+/// panel radius (`10 px`), and diffused overlay shadow. The toast keeps this
+/// card and takes its own margin.
 fn card_frame(style: &egui::Style, t: &crate::tokens::Tokens) -> egui::Frame {
-    let sem = semantic(style.visuals.dark_mode);
-    egui::Frame::new()
-        .fill(to_color32(sem.surfaces.overlay))
-        .stroke(egui::Stroke::new(1.0, to_color32(sem.borders.default_)))
-        .corner_radius(t.radius_panel)
+    overlay_surface(style, t)
         .inner_margin(Margin::same(t.panel_padding as i8))
         .shadow(style.visuals.popup_shadow)
 }

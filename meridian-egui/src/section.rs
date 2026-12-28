@@ -24,11 +24,14 @@
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, FontId, Margin, Rect, Sense, Vec2};
-use meridian_design::control::{HEIGHT_MD, ICON_SM};
+use meridian_design::control::{CHROME_MD, ICON_SM};
 use meridian_design::semantic;
 use meridian_design::typography::UI_SIZE;
 
-use crate::icons::Icon;
+use crate::motion::{
+    animate_eased, motion_settings, paint_rotating_chevron, scale_alpha, DURATION_MICRO_S,
+    DURATION_MORPH_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring};
 use crate::MeridianUi;
@@ -97,7 +100,7 @@ fn section_in<R>(
 ) -> SectionResponse<R> {
     let t = ui.tokens();
     let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, HEIGHT_MD), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, CHROME_MD), Sense::click());
 
     let title = section.title;
     let open = section.open;
@@ -140,13 +143,22 @@ fn paint_header(ui: &egui::Ui, rect: Rect, response: &egui::Response, section: &
     let t = ui.tokens();
     let sem = semantic(ui.visuals().dark_mode);
     let c = to_color32;
+    let settings = motion_settings(ui.ctx());
     let painter = ui.painter();
 
-    if response.hovered() {
+    let hover_t = animate_eased(
+        ui.ctx(),
+        response.id.with("sec_hover"),
+        if response.hovered() { 1.0 } else { 0.0 },
+        DURATION_MICRO_S,
+        settings.reduced_motion,
+    )
+    .0;
+    if hover_t > 0.001 {
         painter.rect_filled(
             rect,
             meridian_design::radius::NONE,
-            c(sem.containers.accordion_hover_background),
+            scale_alpha(c(sem.containers.accordion_hover_background), hover_t),
         );
     }
     painter.rect_filled(
@@ -160,18 +172,19 @@ fn paint_header(ui: &egui::Ui, rect: Rect, response: &egui::Response, section: &
     let left = rect.left() + t.space[2];
     let mut right = rect.right() - t.space[4];
 
-    let name = if section.open {
-        "chevron-down"
-    } else {
-        "chevron-right"
-    };
-    if let Some(chevron) = Icon::by_name(name) {
-        let at = Rect::from_center_size(
-            egui::pos2(left + ICON_SM / 2.0, centre_y),
-            Vec2::splat(ICON_SM),
-        );
-        chevron.paint(painter, at, c(sem.text.muted));
-    }
+    let at = Rect::from_center_size(
+        egui::pos2(left + ICON_SM / 2.0, centre_y),
+        Vec2::splat(ICON_SM),
+    );
+    let fold_t = animate_eased(
+        ui.ctx(),
+        response.id.with("sec_fold"),
+        if section.open { 1.0 } else { 0.0 },
+        DURATION_MORPH_S,
+        settings.reduced_motion,
+    )
+    .0;
+    paint_rotating_chevron(painter, at.center(), ICON_SM, fold_t, c(sem.text.muted));
     let title_left = left + ICON_SM + gap;
 
     if let Some(n) = section.count {

@@ -23,6 +23,10 @@ use egui::{Color32, Galley, Rect, Sense, TextStyle, UiBuilder};
 use meridian_design::control::TAB_BAR_WIDTH;
 use meridian_design::{radius, semantic};
 
+use crate::motion::{
+    animate_eased, clear_transition, lerp_color, motion_settings, DURATION_LEAD_S,
+    DURATION_MICRO_S, DURATION_SPATIAL_S, DURATION_TRAIL_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::cap_centred_galley_top;
 use crate::MeridianUi;
@@ -101,6 +105,7 @@ struct Word {
 pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
     let t = ui.tokens();
     let sem = semantic(ui.visuals().dark_mode);
+    let settings = motion_settings(ui.ctx());
 
     let desired = egui::vec2(ui.available_width(), t.rows[1]);
     let (strip, response) = ui.allocate_exact_size(desired, Sense::hover());
@@ -112,23 +117,15 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
     });
 
     let font = TextStyle::Button.resolve(ui.style());
-    let pad = t.space[4];
-    let word_ink = |i: usize| {
-        to_color32(if i == tabs.open {
-            sem.text.primary
-        } else {
-            sem.text.secondary
-        })
-    };
+    let pad = t.chrome_pad_x;
     let mut x = strip.left();
     let words: Vec<Word> = tabs
         .names
         .iter()
-        .enumerate()
-        .map(|(i, name)| {
-            let galley = ui
-                .painter()
-                .layout_no_wrap((*name).to_owned(), font.clone(), word_ink(i));
+        .map(|name| {
+            let galley =
+                ui.painter()
+                    .layout_no_wrap((*name).to_owned(), font.clone(), Color32::PLACEHOLDER);
             let width = galley.size().x + 2.0 * pad;
             let cell = Rect::from_min_size(
                 egui::pos2(x, strip.top()),
@@ -139,40 +136,9 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
         })
         .collect();
 
-    if ui.is_rect_visible(strip) {
-        let painter = ui.painter_at(strip);
-        let rule = Rect::from_min_max(
-            egui::pos2(strip.left(), strip.bottom() - STRIP_RULE),
-            strip.max,
-        );
-        painter.rect_filled(rule, radius::NONE, to_color32(sem.borders.divider));
-
-        // Centred on the whole strip, as every label in a row is, so a strip
-        // beside a button shares its baseline. The bar is drawn under the word,
-        // in the room a 24 row leaves below a descender.
-        let centre_y = strip.center().y;
-        for (i, word) in words.iter().enumerate() {
-            if i == tabs.open {
-                let bar = Rect::from_min_max(
-                    egui::pos2(word.cell.left(), strip.bottom() - TAB_BAR_WIDTH),
-                    word.cell.right_bottom(),
-                );
-                let ink = tabs
-                    .bar_ink
-                    .unwrap_or_else(|| to_color32(sem.tabs.active_bar));
-                painter.rect_filled(bar, radius::NONE, ink);
-            }
-            let top = cap_centred_galley_top(ui.painter(), &word.galley, centre_y);
-            painter.galley(
-                egui::pos2(word.cell.left() + pad, top),
-                word.galley.clone(),
-                word_ink(i),
-            );
-        }
-    }
-
     let enabled = ui.is_enabled();
     let mut clicked = None;
+    let mut hovered = Vec::with_capacity(tabs.names.len());
     for (i, (word, name)) in words.iter().zip(tabs.names).enumerate() {
         let open = i == tabs.open;
         let tab = list.interact(word.cell, response.id.with(i), Sense::click());
@@ -186,6 +152,100 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
             node.set_role(egui::accesskit::Role::Tab);
             node.set_selected(open);
         });
+        hovered.push(tab.hovered());
+    }
+
+    let word_inks: Vec<Color32> = tabs
+        .names
+        .iter()
+        .enumerate()
+        .map(|(i, _)| {
+            let hover_id = response.id.with(("ltab_hover", i));
+            if i == tabs.open {
+                // Clear hover state while open so switching away later
+                // starts from 0.0 rather than a stale hover value.
+                clear_transition(ui.ctx(), hover_id);
+                to_color32(sem.text.primary)
+            } else {
+                let hover_t = animate_eased(
+                    ui.ctx(),
+                    hover_id,
+                    if hovered[i] { 1.0 } else { 0.0 },
+                    DURATION_MICRO_S,
+                    settings.reduced_motion,
+                )
+                .0;
+                lerp_color(
+                    to_color32(sem.text.secondary),
+                    to_color32(sem.text.primary),
+                    hover_t,
+                )
+            }
+        })
+        .collect();
+
+    if ui.is_rect_visible(strip) {
+        let painter = ui.painter_at(strip);
+        let rule = Rect::from_min_max(
+            egui::pos2(strip.left(), strip.bottom() - STRIP_RULE),
+            strip.max,
+        );
+        painter.rect_filled(rule, radius::NONE, to_color32(sem.borders.divider));
+
+        // Gliding square active indicator bar with leading/trailing physics.
+        if let Some(open_word) = words.get(tabs.open) {
+            let ink = tabs
+                .bar_ink
+                .unwrap_or_else(|| to_color32(sem.tabs.active_bar));
+            let target_left = open_word.cell.left() - strip.left();
+            let target_right = open_word.cell.right() - strip.left();
+            let dir_key = response.id.with("ltab_prev_left");
+            let prev_left = ui
+                .ctx()
+                .data(|d| d.get_temp::<f32>(dir_key))
+                .unwrap_or(target_left);
+            let (left_dur, right_dur) = if target_left > prev_left + 0.5 {
+                (DURATION_TRAIL_S, DURATION_LEAD_S)
+            } else if target_left < prev_left - 0.5 {
+                (DURATION_LEAD_S, DURATION_TRAIL_S)
+            } else {
+                (DURATION_SPATIAL_S, DURATION_SPATIAL_S)
+            };
+            ui.ctx().data_mut(|d| d.insert_temp(dir_key, target_left));
+
+            let (cur_left, _) = animate_eased(
+                ui.ctx(),
+                response.id.with("ltab_bar_left"),
+                target_left,
+                left_dur,
+                settings.reduced_motion,
+            );
+            let (cur_right, _) = animate_eased(
+                ui.ctx(),
+                response.id.with("ltab_bar_right"),
+                target_right,
+                right_dur,
+                settings.reduced_motion,
+            );
+            let bar = Rect::from_min_max(
+                egui::pos2(strip.left() + cur_left, strip.bottom() - TAB_BAR_WIDTH),
+                egui::pos2(strip.left() + cur_right.max(cur_left + 4.0), strip.bottom()),
+            );
+            painter.rect_filled(bar, radius::NONE, ink);
+        }
+
+        // Centred on the whole strip, as every label in a row is, so a strip
+        // beside a button shares its baseline. The bar is drawn under the word,
+        // in the room a 24 row leaves below a descender.
+        let centre_y = strip.center().y;
+        for (i, word) in words.iter().enumerate() {
+            let top = cap_centred_galley_top(ui.painter(), &word.galley, centre_y);
+            painter.galley(
+                egui::pos2(word.cell.left() + pad, top),
+                word.galley.clone(),
+                word_inks[i],
+            );
+        }
     }
 
     LineTabsResponse { response, clicked }

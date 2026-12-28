@@ -9,10 +9,10 @@ use egui::accesskit::Role as AccessRole;
 use egui::{pos2, vec2, Pos2, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::elevation::Elevation;
+use meridian_design::elevation::{self, Elevation, SURFACE_RING};
 use meridian_design::radius;
 use meridian_design::semantic::semantic;
-use meridian_design::spacing::{POPOVER_WIDTH, SPACE_2, SPACE_4, SPACE_5};
+use meridian_design::spacing::{LIST_INSET, POPOVER_WIDTH, SPACE_2, SPACE_4, SPACE_5};
 use meridian_egui::{theme, Anchor, Mode, Popover};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -195,52 +195,57 @@ fn a_click_inside_does_not() {
 }
 
 #[test]
-fn the_card_is_ruled_with_a_hard_shadow_three_by_three_and_a_three_corner() {
+fn the_card_wears_a_surface_ring_diffused_overlay_shadow_and_panel_corner() {
     for mode in MODES {
-        let sem = semantic(mode.is_dark());
+        let dark = mode.is_dark();
         let h = harness(
             mode,
             vec2(400.0, 300.0),
             state(rect_at(50.0, 50.0), Anchor::Below),
         );
         let c = card(&h, mode);
-        assert_eq!(c.stroke.color, ink(sem.borders.default_), "{mode:?}");
-        assert!(near(c.stroke.width, 1.0), "{mode:?}");
+        assert_eq!(
+            c.stroke.color,
+            ink(elevation::overlay(dark).ring),
+            "{mode:?}"
+        );
+        assert!(near(c.stroke.width, SURFACE_RING), "{mode:?}");
         assert_corner(&[c], radius::PANEL, "the popover card");
 
-        let token = Elevation::Overlay.shadow(mode.is_dark()).expect("casts");
-        assert_eq!((token.x, token.y, token.blur), (3.0, 3.0, 0.0));
-        let want = c.rect.translate(vec2(3.0, 3.0));
+        let token = Elevation::Overlay.shadow(dark).expect("casts");
+        assert!(token.blur > 0.0, "{mode:?}: diffused blur");
+        let want = c.rect.translate(vec2(token.x, token.y));
         let rects = painted(&h, mode);
         let shadows: Vec<&Painted> = rects
             .iter()
             .filter(|r| near_rect(r.rect, want) && r.fill == ink(token.colour))
             .collect();
         assert_eq!(shadows.len(), 1, "{mode:?}: shadow at {want:?}; {rects:?}");
-        assert_eq!(shadows[0].blur, 0.0, "{mode:?}");
+        assert!(near(shadows[0].blur, token.blur), "{mode:?}");
         assert_corner(&[*shadows[0]], radius::PANEL, "the popover shadow");
     }
 }
 
 #[test]
-fn a_menu_is_two_hundred_and_forty_wide_with_space_two_above_and_below() {
+fn a_menu_is_two_hundred_and_forty_wide_with_concentric_list_inset_padding() {
     let mut s = state(rect_at(50.0, 50.0), Anchor::Below);
     s.form = Form::Menu;
     let h = harness(Mode::Light, vec2(400.0, 300.0), s);
     let c = card(&h, Mode::Light).rect;
     assert!(near(c.width(), POPOVER_WIDTH), "{c:?}");
     let block = h.state().block;
+    let inset = SURFACE_RING + LIST_INSET;
     assert!(
-        near(block.min.y - c.min.y, 1.0 + SPACE_2),
-        "top padding; {block:?} in {c:?}"
+        near(block.min.y - c.min.y, inset),
+        "top inset; {block:?} in {c:?}"
     );
     assert!(
-        near(block.width(), POPOVER_WIDTH - 2.0),
-        "no side padding: {block:?}"
+        near(block.width(), POPOVER_WIDTH - 2.0 * inset),
+        "concentric side inset: {block:?}"
     );
-    assert!(near(block.min.x - c.min.x, 1.0), "{block:?} in {c:?}");
+    assert!(near(block.min.x - c.min.x, inset), "{block:?} in {c:?}");
     let bottom = c.max.y - block.max.y;
-    assert!(near(bottom, SPACE_2 + 1.0), "bottom padding {bottom}");
+    assert!(near(bottom, inset), "bottom inset {bottom}");
 }
 
 struct Reason {
@@ -316,18 +321,18 @@ fn a_reason_is_two_hundred_and_forty_wide_and_wraps() {
         l.height() > s.height() + 20.0,
         "the sentence wraps: {s:?} vs {l:?}"
     );
-    // Padding SPACE_4 by SPACE_5: the text starts inside the rule and padding.
+    // Padding SPACE_4 by SPACE_5: the text starts inside the surface ring and padding.
     let text = sentence(&long, LONG);
     assert!(
-        near(text.min.x - l.min.x, 1.0 + SPACE_5),
+        near(text.min.x - l.min.x, SURFACE_RING + SPACE_5),
         "{text:?} in {l:?}"
     );
     assert!(
-        near(text.min.y - l.min.y, 1.0 + SPACE_4),
+        near(text.min.y - l.min.y, SURFACE_RING + SPACE_4),
         "{text:?} in {l:?}"
     );
     assert!(
-        text.max.x <= l.max.x - 1.0 - SPACE_5 + 0.5,
+        text.max.x <= l.max.x - SURFACE_RING - SPACE_5 + 0.5,
         "{text:?} in {l:?}"
     );
 }
@@ -345,8 +350,14 @@ fn a_reason_puts_its_key_at_the_top_right() {
     );
     let c = reason_card(&h, Mode::Light);
     let key = h.get_by_label("F2").rect();
-    assert!(near(key.max.x, c.max.x - 1.0 - SPACE_5), "{key:?} in {c:?}");
-    assert!(near(key.min.y, c.min.y + 1.0 + SPACE_4), "{key:?} in {c:?}");
+    assert!(
+        near(key.max.x, c.max.x - SURFACE_RING - SPACE_5),
+        "{key:?} in {c:?}"
+    );
+    assert!(
+        near(key.min.y, c.min.y + SURFACE_RING + SPACE_4),
+        "{key:?} in {c:?}"
+    );
     assert!(
         near(key.height(), meridian_design::control::KEYCAP_HEIGHT),
         "{key:?}"

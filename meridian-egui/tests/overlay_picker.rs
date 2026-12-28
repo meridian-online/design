@@ -1360,7 +1360,8 @@ fn card_frame_matches_modal_layer_surface_border_radius_and_padding() {
             1,
             "{mode:?}: card_frame paints one overlay card at panel radius"
         );
-        let expected_w = 200.0 + 2.0 * (meridian_egui::TOKENS.modal_padding + HAIRLINE);
+        let expected_w = 200.0
+            + 2.0 * (meridian_egui::TOKENS.modal_padding + meridian_egui::TOKENS.surface_ring);
         assert!(
             (cards[0].width() - expected_w).abs() < 1.0,
             "{mode:?}: card_frame width {:.1} != {:.1}",

@@ -20,14 +20,18 @@
 //! as its description. It takes no hover or pressed fill and no keyboard focus:
 //! a menu is walked with the caller's cursor.
 
-use egui::{Color32, Rect, Sense, Vec2};
-use meridian_design::control::ICON_SM;
-use meridian_design::semantic;
+use egui::{Color32, CornerRadius, Rect, Sense, Shape, Vec2};
+use meridian_design::control::{CHROME_MD, ICON_SM, ROW_BAR_WIDTH};
+use meridian_design::{semantic, Role};
 
 use crate::button::label_galley;
 use crate::icons::Icon;
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
 use crate::list_row::{list_row, ListRow, RowHeight};
+use crate::motion::{
+    animate_eased, clear_transition, has_active_row_highlight, motion_settings,
+    register_row_highlight, scale_alpha, DURATION_MICRO_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::cap_centred_galley_top;
 use crate::MeridianUi;
@@ -108,16 +112,86 @@ pub struct MenuItemResponse {
 /// Draw a menu item across the width `ui` has left and report what was done to
 /// it.
 pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
+    let settings = motion_settings(ui.ctx());
     let off = item.reason.is_some();
-    let mut row = ListRow::new(RowHeight::Grid).selected(item.cursor);
+    let mut row = ListRow::new(RowHeight::Grid)
+        .selected(item.cursor)
+        .with_height(CHROME_MD)
+        .no_background();
     if off {
         row = row.inert();
     }
     let lead = ui.tokens().space[4];
+    let bg_idx = ui.painter().add(Shape::Noop);
+    let bar_idx = ui.painter().add(Shape::Noop);
     let r = list_row(ui, row, |ui, _state| paint_item(ui, &item, lead));
 
     let label = item.label;
     let response = r.response;
+    if ui.is_rect_visible(response.rect) {
+        let sem = semantic(ui.visuals().dark_mode);
+        let corners = CornerRadius::same(ui.tokens().radius_control.round() as u8);
+        let rect = response.rect;
+        let pressed = !off && response.is_pointer_button_down_on();
+        let pointer_hovered = !off && response.contains_pointer();
+        let key_focused = !off && response.has_focus();
+        let hovered = pointer_hovered || key_focused;
+        let hover_id = response.id.with("menu_item_hover");
+
+        if item.cursor {
+            clear_transition(ui.ctx(), hover_id);
+            ui.painter().set(
+                bg_idx,
+                Shape::rect_filled(rect, corners, to_color32(sem.rows.cursor_background)),
+            );
+            let bar = Rect::from_min_size(
+                egui::pos2(rect.left(), rect.top() + 3.0),
+                Vec2::new(ROW_BAR_WIDTH, (rect.height() - 6.0).max(4.0)),
+            );
+            ui.painter().set(
+                bar_idx,
+                Shape::rect_filled(bar, CornerRadius::same(1), to_color32(sem.rows.cursor_bar)),
+            );
+        } else if pressed {
+            clear_transition(ui.ctx(), hover_id);
+            ui.painter().set(
+                bg_idx,
+                Shape::rect_filled(
+                    rect,
+                    corners,
+                    to_color32(sem.role(Role::Neutral).background.active),
+                ),
+            );
+        } else if !off {
+            if has_active_row_highlight(ui.ctx()) {
+                clear_transition(ui.ctx(), hover_id);
+                if pointer_hovered {
+                    let _ = register_row_highlight(ui.ctx(), rect, true);
+                } else if key_focused {
+                    let _ = register_row_highlight(ui.ctx(), rect, false);
+                }
+            } else {
+                let hover_t = animate_eased(
+                    ui.ctx(),
+                    hover_id,
+                    if hovered { 1.0 } else { 0.0 },
+                    DURATION_MICRO_S,
+                    settings.reduced_motion,
+                )
+                .0;
+                if hover_t > 0.001 {
+                    ui.painter().set(
+                        bg_idx,
+                        Shape::rect_filled(
+                            rect,
+                            corners,
+                            scale_alpha(to_color32(sem.rows.hover_background), hover_t),
+                        ),
+                    );
+                }
+            }
+        }
+    }
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, !off, label));
     ui.ctx().accesskit_node_builder(response.id, |node| {
         node.set_role(egui::accesskit::Role::MenuItem);

@@ -10,7 +10,9 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{ICON_SM, KEYCAP_HEIGHT, KEYCAP_HEIGHT_IN_CONTROL};
+use meridian_design::control::{
+    CHROME_MD, CHROME_PAD_X, ICON_SM, KEYCAP_HEIGHT, KEYCAP_HEIGHT_IN_CONTROL,
+};
 use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, SPACE_1, SPACE_3, SPACE_4, SPACE_6};
 use meridian_egui::{
@@ -162,7 +164,7 @@ fn commands_sit_between_side_padding_with_two_between_neighbours_and_dividers_be
         assert!(near(first.left() - row.left(), SPACE_4), "{first:?}");
         for c in [at(0, 0), at(0, 1), at(0, 2), at(1, 0), at(1, 2), at(2, 0)] {
             let r = rect_of(&h, c);
-            assert!(near(r.height(), 24.0), "{c:?} {r:?}");
+            assert!(near(r.height(), CHROME_MD), "{c:?} {r:?}");
             assert!(near(r.center().y, row.center().y), "{c:?} {r:?}");
         }
         let (a, b) = (rect_of(&h, at(0, 0)), rect_of(&h, at(0, 1)));
@@ -660,7 +662,7 @@ fn a_command_is_its_quiet_button_with_spacing_3_leading_and_washes_under_the_poi
             .expect("width");
         let sort = rect_of(&h, at(0, 1));
         assert!(
-            near(lone_w - sort.width(), SPACE_4 - SPACE_3),
+            near(lone_w - sort.width(), CHROME_PAD_X - SPACE_3),
             "{mode:?}: {lone_w} vs {sort:?}"
         );
 

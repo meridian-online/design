@@ -11,7 +11,8 @@
 //! wash inside the 1px tone rule).
 
 use egui::RichText;
-use meridian_design::control::{HAIRLINE, ICON_SM};
+use meridian_design::control::ICON_SM;
+use meridian_design::elevation::SURFACE_RING;
 use meridian_design::scales::{AMBER_DARK, AMBER_LIGHT, BLUE_DARK, BLUE_LIGHT};
 use meridian_design::semantic::{semantic, Role};
 use meridian_design::typography::UI_SIZE;
@@ -64,7 +65,7 @@ impl<'a> Callout<'a> {
         let width = ui.available_width();
         let pad_x = t.space[5];
         let pad_y = t.space[4];
-        let inner_width = (width - 2.0 * pad_x - 2.0 * HAIRLINE).max(0.0);
+        let inner_width = (width - 2.0 * pad_x - 2.0 * SURFACE_RING).max(0.0);
         let text_width = (inner_width - ICON_SM - t.control_gap).max(0.0);
 
         let (fill, border, icon, icon_ink): (_, _, &Icon, _) = match self.tone {
@@ -88,7 +89,7 @@ impl<'a> Callout<'a> {
 
         let frame = egui::Frame::new()
             .fill(to_color32(fill))
-            .stroke(egui::Stroke::new(HAIRLINE, to_color32(border)))
+            .stroke(egui::Stroke::new(SURFACE_RING, to_color32(border)))
             .corner_radius(t.radius_panel)
             .shadow(egui::epaint::Shadow::NONE)
             .inner_margin(egui::Margin::symmetric(

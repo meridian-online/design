@@ -9,27 +9,32 @@
 //! Shared by `examples/gallery/main.rs`, which puts it in a window, and by
 //! `tests/gallery.rs`, which renders it headlessly in both modes.
 
-use egui::{Color32, Rect, RichText, Sense, Stroke, StrokeKind, Vec2};
+use egui::{Color32, Rect, RichText, Sense, Stroke, StrokeKind};
+use meridian_design::control::CHROME_MD;
+use meridian_design::elevation;
 use meridian_design::marks::{word, STEP_MARKS};
 use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
 use meridian_egui::{
     align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, loading,
-    menu_item, menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs, run_status,
-    section, segmented, step_mark, step_row, teaching_message, text_field, theme,
-    tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout, CalloutTone,
-    DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading, MenuItem, MeridianUi, ModalChrome,
-    ModalLayer, Mode, Notification, NotificationAction, NotificationId, NotificationLayer, Picker,
-    PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight,
-    RunStatus, Section, Segmented, SegmentedOption, Severity, StepEntry, StepMark, StepRow,
-    TabPick, TextField, ThinMark, Timeline, Toast, ToastLayer, VerticalTab, Weight,
+    menu_item, menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs,
+    row_highlight_scope, run_status, section, segmented, set_motion_settings, step_mark, step_row,
+    teaching_message, text_field, theme, tooltip_for_action, vertical_tab, widgets, Anchor, Bars,
+    Button, Callout, CalloutTone, DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading,
+    MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings, Notification,
+    NotificationAction, NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome,
+    PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented,
+    SegmentedOption, Severity, StepEntry, StepMark, StepRow, TabPick, TextField, ThinMark,
+    Timeline, Toast, ToastLayer, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
 /// hold nothing; this is the caller's half.
 pub struct GalleryState {
     pub mode: Mode,
+    pub motion: MotionSettings,
+    live_popover: bool,
     name: String,
     filled: String,
     find: String,
@@ -65,6 +70,8 @@ impl Default for GalleryState {
         picker.move_selection(1);
         Self {
             mode: Mode::Light,
+            motion: MotionSettings::default(),
+            live_popover: false,
             name: String::new(),
             filled: "ranking".to_owned(),
             find: String::new(),
@@ -251,10 +258,11 @@ fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) 
 /// Draw the whole gallery into `ui`, applying the theme in `state.mode` first.
 pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     theme::apply(ui.ctx(), state.mode);
+    set_motion_settings(ui.ctx(), state.motion);
     let t = ui.tokens();
     ui.spacing_mut().item_spacing.y = t.space[2];
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new("Meridian components").strong());
         ui.add_space(t.section_gap);
         let other = match state.mode {
@@ -263,22 +271,38 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
         };
         if button(ui, Button::new(other)).clicked {
             state.mode = state.mode.toggled();
+            theme::apply(ui.ctx(), state.mode);
+            ui.ctx().request_repaint();
         }
-        ui.label(
-            RichText::new(
-                "Selected, open, cursor, focused and unavailable are drawn fixed; \
-                 hover, pressed and keyboard focus are live.",
-            )
-            .small()
-            .color(muted(ui)),
-        );
+        ui.add_space(t.control_gap);
+        let motion_opts = [
+            SegmentedOption::new("Motion on"),
+            SegmentedOption::new("Reduced motion"),
+        ];
+        let rm_idx = usize::from(state.motion.reduced_motion);
+        if let Some(i) = segmented(
+            ui,
+            Segmented::new(&motion_opts, rm_idx).accessible_name("Motion preference"),
+        )
+        .clicked
+        {
+            state.motion.reduced_motion = i == 1;
+        }
+        ui.add_space(t.control_gap);
+        let note = if state.motion.reduced_motion {
+            "Reduced motion on (instant snap, still loading marks, zero idle repaints)"
+        } else {
+            "Selected, open, cursor, focused and unavailable are drawn fixed; \
+             hover, pressed, keyboard focus and bounded transitions are live."
+        };
+        ui.label(RichText::new(note).small().color(muted(ui)));
     });
 
     settled(ui, state);
     buttons(ui);
     text_fields(ui, state);
     ribbon(ui, state);
-    popovers(ui, state.modal);
+    popovers(ui, state);
     segmented_controls(ui, state);
     sections_and_bars(ui, state);
     menus(ui, state);
@@ -749,7 +773,8 @@ fn on_screen(ui: &egui::Ui, anchor: Rect) -> bool {
 
 /// 5 · Popover. Every popover here steps aside while the modal is open, so
 /// the modal is the topmost layer and gets its Esc.
-fn popovers(ui: &mut egui::Ui, modal: bool) {
+fn popovers(ui: &mut egui::Ui, state: &mut GalleryState) {
+    let modal = state.modal;
     heading(
         ui,
         "5 · Popover",
@@ -757,6 +782,51 @@ fn popovers(ui: &mut egui::Ui, modal: bool) {
     );
     let space = ui.tokens().space[9];
     figures(ui, |ui| {
+        figure(
+            ui,
+            240.0,
+            "live: click to test popover reveal and dismissal",
+            |ui| {
+                let r = button(
+                    ui,
+                    Button::new(if state.live_popover {
+                        "Close popover"
+                    } else {
+                        "Open popover"
+                    })
+                    .icon(&icons::FILTER),
+                );
+                if r.clicked {
+                    state.live_popover = !state.live_popover;
+                }
+                if state.live_popover && on_screen(ui, r.response.rect) && !modal {
+                    let pop = Popover::show_menu(
+                        ui.ctx(),
+                        "gallery-live-popover",
+                        r.response.rect,
+                        Anchor::Below,
+                        |ui| {
+                            if menu_item(ui, MenuItem::new("Filter rows").keystroke("F")).clicked {
+                                state.live_popover = false;
+                            }
+                            if menu_item(ui, MenuItem::new("Sort ascending").keystroke("S")).clicked
+                            {
+                                state.live_popover = false;
+                            }
+                            menu_separator(ui);
+                            menu_item(
+                                ui,
+                                MenuItem::new("Join table").unavailable("Needs a second table."),
+                            );
+                        },
+                    );
+                    if pop.dismissed {
+                        state.live_popover = false;
+                    }
+                }
+                ui.add_space(space * 2.0);
+            },
+        );
         figure(ui, 280.0, "reason, 240, below its anchor", |ui| {
             let r = button(
                 ui,
@@ -1339,23 +1409,48 @@ fn steps(ui: &mut egui::Ui, state: &mut GalleryState) {
     });
 }
 
-/// A rail of vertical tabs beside a canvas, `width` wide, the rail 200 of it:
-/// the sidebar's fill and rule on the rail, the raised surface and the subtle
-/// rule on the canvas, whose leading rule is the one the current place covers.
+/// A concentric 4 px inset open-place rail (10 px panel corners, 28 px rows,
+/// 6 px gliding hover highlight) beside a raised canvas card.
 fn rail(ui: &mut egui::Ui, width: f32, tabs: &[(&str, &str, bool, bool)]) -> Option<(usize, bool)> {
-    let sem = semantic(ui.visuals().dark_mode);
+    let dark = ui.visuals().dark_mode;
+    let sem = semantic(dark);
+    let t = ui.tokens();
     let c = theme::to_color32;
-    let rail_w = 200.0;
-    let h = tabs.len() as f32 * ROW_GRID + 2.0;
-    let (outer, _) = ui.allocate_exact_size(egui::vec2(width, h), Sense::hover());
+    let card = elevation::card(dark);
+
+    let rail_w = 200.0_f32.min((width - 80.0).max(120.0));
+    let gap = 1.0;
+    let pad = t.list_inset;
+    let rows_h = tabs.len() as f32 * CHROME_MD + tabs.len().saturating_sub(1) as f32 * gap;
+    let h = rows_h + 2.0 * pad;
+    let (outer, slot) = ui.allocate_exact_size(egui::vec2(width, h), Sense::hover());
     let rail = Rect::from_min_size(outer.min, egui::vec2(rail_w, h));
-    let canvas = Rect::from_min_max(egui::pos2(rail.right(), outer.top()), outer.max);
+    let canvas = Rect::from_min_max(
+        egui::pos2(rail.right() + t.space[2], outer.top()),
+        outer.max,
+    );
     let painter = ui.painter();
-    painter.rect_filled(canvas, 0.0, c(sem.surfaces.raised));
-    painter.rect_stroke(
+    let panel_corners = egui::CornerRadius::same(t.radius_panel.round() as u8);
+    let ring = c(card.ring);
+    let shadow = egui::epaint::Shadow {
+        offset: [card.drop.x.round() as i8, card.drop.y.round() as i8],
+        blur: card.drop.blur.round() as u8,
+        spread: 0,
+        color: c(card.drop.colour),
+    };
+    painter.add(egui::Shape::from(shadow.as_shape(rail, panel_corners)));
+    painter.rect(
+        rail,
+        panel_corners,
+        c(sem.surfaces.raised),
+        Stroke::new(t.surface_ring, ring),
+        StrokeKind::Inside,
+    );
+    painter.rect(
         canvas,
-        0.0,
-        Stroke::new(1.0, c(sem.borders.subtle)),
+        panel_corners,
+        c(sem.surfaces.raised),
+        Stroke::new(t.surface_ring, ring),
         StrokeKind::Inside,
     );
     painter.text(
@@ -1365,34 +1460,28 @@ fn rail(ui: &mut egui::Ui, width: f32, tabs: &[(&str, &str, bool, bool)]) -> Opt
         egui::TextStyle::Body.resolve(ui.style()),
         c(sem.text.muted),
     );
-    painter.rect_filled(rail, 0.0, c(sem.surfaces.sidebar));
-    let edge = Stroke::new(1.0, c(sem.containers.sidebar_border));
-    painter.hline(rail.x_range(), rail.top() + 0.5, edge);
-    painter.hline(rail.x_range(), rail.bottom() - 0.5, edge);
-    painter.vline(rail.left() + 0.5, rail.y_range(), edge);
 
-    let inner = Rect::from_min_max(
-        rail.min + Vec2::splat(1.0),
-        egui::pos2(rail.right(), rail.bottom() - 1.0),
-    );
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
-    child.spacing_mut().item_spacing.y = 0.0;
-    let mut out = None;
-    for (i, (node, activity, current, dirty)) in tabs.iter().enumerate() {
-        let r = vertical_tab(
-            &mut child,
-            VerticalTab::new(node, activity)
-                .current(*current)
-                .dirty(*dirty)
-                .closable(tabs.len() > 1),
-        );
-        if r.close_clicked {
-            out = Some((i, true));
-        } else if r.clicked {
-            out = Some((i, false));
+    let inner = rail.shrink(pad);
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).id_salt(slot.id));
+    child.spacing_mut().item_spacing.y = gap;
+    row_highlight_scope(&mut child, "rail", t.radius_control, |ui| {
+        let mut out = None;
+        for (i, (node, activity, current, dirty)) in tabs.iter().enumerate() {
+            let r = vertical_tab(
+                ui,
+                VerticalTab::new(node, activity)
+                    .current(*current)
+                    .dirty(*dirty)
+                    .closable(tabs.len() > 1),
+            );
+            if r.close_clicked {
+                out = Some((i, true));
+            } else if r.clicked {
+                out = Some((i, false));
+            }
         }
-    }
-    out
+        out
+    })
 }
 
 /// 11 · Vertical tab.

@@ -10,7 +10,7 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{HEIGHT_MD, ICON_SM, ROW_BAR_WIDTH};
+use meridian_design::control::{CHROME_MD, ICON_SM, ROW_BAR_WIDTH};
 use meridian_design::semantic::{semantic, Role};
 use meridian_design::spacing::{ICON_LABEL_GAP, SPACE_2, SPACE_4};
 use meridian_egui::{menu_item, menu_separator, theme, MenuItem, MenuItemResponse, Mode};
@@ -134,7 +134,8 @@ fn on_row(rects: &[Painted], row: Rect) -> Vec<Painted> {
         .collect()
 }
 
-/// The 3px rects on the row's leading edge.
+/// The 3px inset cursor bar on the row's leading edge (3 px top/bottom inset
+/// inside the 6 px rounded menu row).
 fn bars(rects: &[Painted], row: Rect) -> Vec<Painted> {
     rects
         .iter()
@@ -142,7 +143,7 @@ fn bars(rects: &[Painted], row: Rect) -> Vec<Painted> {
             r.fill != Color32::TRANSPARENT
                 && near(r.rect.width(), ROW_BAR_WIDTH)
                 && near(r.rect.left(), row.left())
-                && near(r.rect.height(), row.height())
+                && near(r.rect.height(), (row.height() - 6.0).max(4.0))
         })
         .copied()
         .collect()
@@ -199,11 +200,11 @@ fn icon_paths(harness: &Harness<'_, Out>) -> Vec<(Color32, Rect)> {
 }
 
 #[test]
-fn a_menu_item_is_a_list_row_at_24_and_fills_its_width() {
+fn a_menu_item_is_chrome_md_tall_and_fills_its_width() {
     for mode in MODES {
         let harness = drawn(mode, Spec::new());
         let r = harness.state().rect;
-        assert!(near(r.height(), HEIGHT_MD), "{mode:?}: {r:?}");
+        assert!(near(r.height(), CHROME_MD), "{mode:?}: {r:?}");
         assert!(near(r.width(), 240.0), "{mode:?}: {r:?}");
     }
 }

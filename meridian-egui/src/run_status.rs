@@ -35,7 +35,7 @@
 
 use egui::text::LayoutJob;
 use egui::{Color32, CornerRadius, FontId, Rect, Sense, TextFormat, UiBuilder, Vec2};
-use meridian_design::control::{ICON_SM, TAB_BAR_WIDTH};
+use meridian_design::control::{CHROME_MD, ICON_SM, TAB_BAR_WIDTH};
 use meridian_design::radius;
 use meridian_design::semantic;
 use meridian_design::spacing::ROW_GRID;
@@ -44,6 +44,7 @@ use meridian_design::typography::UI_SIZE;
 pub use meridian_design::marks::StepMark;
 
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
+use crate::motion::{animate_eased, motion_settings, scale_alpha, DURATION_MICRO_S};
 use crate::step_row::paint_mark;
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, medium_family, mode_of};
@@ -153,7 +154,8 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
     let gap = t.space[3];
     let words: f32 = galleys.iter().map(|g| g.size().x + gap).sum();
     let width = 2.0 * t.space[4] + ICON_SM + words;
-    let (rect, slot) = ui.allocate_exact_size(Vec2::new(width, ROW_GRID), Sense::hover());
+    let settings = motion_settings(ui.ctx());
+    let (rect, slot) = ui.allocate_exact_size(Vec2::new(width, CHROME_MD), Sense::hover());
 
     // The area is a child `Ui` whose own widget is the status, so the
     // progress node is the status's child.
@@ -196,8 +198,20 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
     if area.is_rect_visible(rect) {
         let painter = area.painter_at(rect);
         let corner = CornerRadius::same(t.radius_control.round() as u8);
-        if response.hovered() {
-            painter.rect_filled(rect, corner, c(sem.surfaces.frame_hover));
+        let hover_t = animate_eased(
+            area.ctx(),
+            response.id.with("run_status_hover"),
+            if response.hovered() { 1.0 } else { 0.0 },
+            DURATION_MICRO_S,
+            settings.reduced_motion,
+        )
+        .0;
+        if hover_t > 0.001 {
+            painter.rect_filled(
+                rect,
+                corner,
+                scale_alpha(c(sem.surfaces.frame_hover), hover_t),
+            );
         }
         let centre_y = rect.center().y;
         paint_mark(

@@ -266,7 +266,7 @@ fn three_names_with_the_second_open_are_words_over_one_rule_and_the_second_has_a
                 "{mode:?}: a tab is {tab:?} in a strip {strip:?}"
             );
             assert!(
-                near(word.left, tab.left() + TOKENS.space[4]),
+                near(word.left, tab.left() + TOKENS.chrome_pad_x),
                 "{mode:?}: {:?} starts at {} in a tab starting at {}",
                 word.text,
                 word.left,
@@ -545,7 +545,7 @@ fn a_strip_s_words_share_a_baseline_with_a_button_beside_it() {
                     ui.allocate_ui(egui::vec2(300.0, TOKENS.rows[1]), |ui| {
                         line_tabs(ui, LineTabs::new(&MIXED, 0));
                     });
-                    button(ui, Button::new("Rows"));
+                    button(ui, Button::new("Rows").dense());
                 });
             });
         harness.run();

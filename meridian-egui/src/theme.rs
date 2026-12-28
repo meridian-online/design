@@ -17,19 +17,18 @@
 //! here too, because egui carries its own defaults for both and inheriting them
 //! is a silent breach of the token system, not a neutral fallback:
 //!
-//! - **Corner radii** come from [`meridian_design::radius`] — controls at
-//!   [`radius::CONTROL`], containers at [`radius::PANEL`] — not egui's stock
-//!   rounding. Both rungs are `3`.
+//! - **Corner radii** come from [`meridian_design::radius`] - controls at
+//!   [`radius::CONTROL`] (`6`), containers at [`radius::PANEL`] (`10`) - not
+//!   egui's stock rounding.
 //! - **Elevation shadows** come from [`meridian_design::Elevation`]: the modal
 //!   shadow drives [`egui::Visuals::window_shadow`], the overlay shadow drives
-//!   [`egui::Visuals::popup_shadow`]. The two flat elevations cast nothing, so
-//!   panels and the plane stay shadowless by construction.
+//!   [`egui::Visuals::popup_shadow`]. [`Elevation::Flat`] casts nothing.
 //! - **Spacing** comes from the ladder in [`meridian_design::spacing`]; no gap
 //!   here is a bare float.
 //! - **Animation time** is set explicitly from [`meridian_design::motion`]:
-//!   egui 0.35's stock `animation_time` is `0.2` s, over the 150 ms spatial
-//!   budget before a widget is drawn, so the adapter must write the token value
-//!   rather than inherit the default.
+//!   egui 0.35's stock `animation_time` is `0.2` s, over the `120 ms` micro
+//!   tier, so the adapter writes [`motion::ANIMATION_TIME`] rather than
+//!   inheriting the default.
 
 use std::sync::Arc;
 
@@ -52,20 +51,26 @@ pub fn to_color32(c: Rgba) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(q(c.r), q(c.g), q(c.b), q(c.a))
 }
 
-/// A Meridian [`Elevation`] shadow → an `egui::epaint::Shadow` for `mode`.
-/// [`Elevation::Flat`] and [`Elevation::Raised`] cast nothing and map to
-/// [`egui::epaint::Shadow::NONE`]; a Meridian shadow never spreads, so `spread`
-/// is always zero (a spread shadow is a glow, and glows are decoration).
+/// Convert one [`meridian_design::elevation::Shadow`] into an
+/// `egui::epaint::Shadow`. Meridian drop shadows use zero spread.
 #[must_use]
-fn to_shadow(elevation: Elevation, dark: bool) -> egui::epaint::Shadow {
+pub(crate) fn shadow_from_design(s: meridian_design::elevation::Shadow) -> egui::epaint::Shadow {
+    egui::epaint::Shadow {
+        offset: [s.x.round() as i8, s.y.round() as i8],
+        blur: s.blur.round() as u8,
+        spread: 0,
+        color: to_color32(s.colour),
+    }
+}
+
+/// A Meridian [`Elevation`] shadow → an `egui::epaint::Shadow` for `mode`.
+/// [`Elevation::Flat`] casts nothing and maps to [`egui::epaint::Shadow::NONE`];
+/// raised, overlay, and modal planes map to their diffused drop shadows.
+#[must_use]
+pub(crate) fn to_shadow(elevation: Elevation, dark: bool) -> egui::epaint::Shadow {
     match elevation.shadow(dark) {
         None => egui::epaint::Shadow::NONE,
-        Some(s) => egui::epaint::Shadow {
-            offset: [s.x.round() as i8, s.y.round() as i8],
-            blur: s.blur.round() as u8,
-            spread: 0,
-            color: to_color32(s.colour),
-        },
+        Some(s) => shadow_from_design(s),
     }
 }
 
@@ -200,8 +205,8 @@ pub fn meridian_visuals(mode: Mode) -> egui::Visuals {
     // above, which would round the thumb only as far as a button.
     v.handle_shape = egui::style::HandleShape::Circle;
 
-    // Elevation: the two floating surfaces cast the Meridian shadows; the plane
-    // and raised regions cast nothing (they map to `Shadow::NONE`).
+    // Elevation: floating surfaces cast diffused Meridian shadows; flat planes
+    // cast nothing (`Shadow::NONE`).
     v.window_shadow = to_shadow(Elevation::Modal, p.dark);
     v.popup_shadow = to_shadow(Elevation::Overlay, p.dark);
 
@@ -378,12 +383,16 @@ mod tests {
         assert_eq!(v.menu_corner_radius, panel);
     }
 
-    /// The corners are in the visuals themselves — every widget state takes the
-    /// control corner (3), the window and the menu the panel corner (3) — the
-    /// floating shadows have no blur, and a slider's thumb is the one round
-    /// mark, a circle rather than a rounded rectangle.
+    /// The corners are in the visuals themselves: every widget state takes the
+    /// control corner (6), the window and the menu take the panel corner (10),
+    /// floating shadows are diffused (modal heavier than overlay), and a
+    /// slider's thumb stays a circle.
     #[test]
     fn the_visuals_take_their_corners_and_a_round_thumb() {
+        let control = egui::CornerRadius::same(radius::CONTROL.round() as u8);
+        let panel = egui::CornerRadius::same(radius::PANEL.round() as u8);
+        assert_eq!(control, egui::CornerRadius::same(6));
+        assert_eq!(panel, egui::CornerRadius::same(10));
         for mode in [Mode::Light, Mode::Dark] {
             let v = meridian_visuals(mode);
             let w = &v.widgets;
@@ -394,22 +403,22 @@ mod tests {
                 ("active", &w.active),
                 ("open", &w.open),
             ] {
-                assert_eq!(
-                    state.corner_radius,
-                    egui::CornerRadius::same(3),
-                    "{mode:?} {name}"
-                );
+                assert_eq!(state.corner_radius, control, "{mode:?} {name}");
             }
-            assert_eq!(v.window_corner_radius, egui::CornerRadius::same(3));
-            assert_eq!(v.menu_corner_radius, egui::CornerRadius::same(3));
-            assert_eq!(v.window_shadow.blur, 0, "{mode:?}: the modal's shadow");
-            assert_eq!(v.popup_shadow.blur, 0, "{mode:?}: the overlay's shadow");
+            assert_eq!(v.window_corner_radius, panel);
+            assert_eq!(v.menu_corner_radius, panel);
+            assert!(v.window_shadow.blur > 0, "{mode:?}: the modal's shadow");
+            assert!(v.popup_shadow.blur > 0, "{mode:?}: the overlay's shadow");
+            assert!(
+                v.window_shadow.blur > v.popup_shadow.blur,
+                "{mode:?}: modal shadow must be softer and wider than overlay"
+            );
             assert_eq!(v.handle_shape, egui::style::HandleShape::Circle);
         }
     }
 
-    /// Elevation drives the two floating shadows; the plane casts nothing. The
-    /// modal shadow is deeper than the overlay's, exactly as the tokens say.
+    /// Elevation drives the floating shadows; flat planes cast nothing. The
+    /// modal shadow is deeper and softer than the overlay's, matching the tokens.
     #[test]
     fn shadows_come_from_elevation() {
         for mode in [Mode::Light, Mode::Dark] {
@@ -417,13 +426,13 @@ mod tests {
             let dark = mode.is_dark();
             assert_eq!(v.window_shadow, to_shadow(Elevation::Modal, dark));
             assert_eq!(v.popup_shadow, to_shadow(Elevation::Overlay, dark));
-            // A raised/flat surface maps to no shadow.
-            assert_eq!(
-                to_shadow(Elevation::Raised, dark),
-                egui::epaint::Shadow::NONE
-            );
-            // Modal floats higher than an overlay.
-            assert!(v.window_shadow.blur >= v.popup_shadow.blur);
+            // Flat surfaces cast nothing.
+            assert_eq!(to_shadow(Elevation::Flat, dark), egui::epaint::Shadow::NONE);
+            // Raised cards cast a subtle diffused lift, softer than overlay and modal.
+            let raised = to_shadow(Elevation::Raised, dark);
+            assert!(raised.blur > 0);
+            assert!(v.popup_shadow.blur > raised.blur);
+            assert!(v.window_shadow.blur > v.popup_shadow.blur);
         }
     }
 

@@ -27,6 +27,7 @@ use egui::{Color32, CornerRadius, Rect, StrokeKind};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 use meridian_design::control::{KEYCAP_FOOT_WIDTH, ROW_BAR_WIDTH};
+use meridian_design::elevation::SURFACE_RING;
 use meridian_design::semantic::{semantic, Role};
 use meridian_design::spacing::{CHIP_PADDING_X, SPACE_1};
 use meridian_design::{focus, radius, Elevation};
@@ -332,13 +333,15 @@ fn the_modal_card_the_banner_and_the_toast_draw_the_panel_corner() {
         );
         assert_corner(&cards, radius::PANEL, &format!("the cards, {mode:?}"));
 
-        // And nothing else the cards paint is rounded differently: their
-        // shadows take the panel corner too. The keystroke hint in the modal is
-        // a chip and the scrim dims the whole screen; neither is a card.
+        // And the cards' own shadows take the panel corner too. The keystroke
+        // hint in the modal is a chip, the banner's close control is a control,
+        // and the scrim dims the whole screen; none of those is a card shadow.
         let keycap = [ink(sem.surfaces.sunken), ink(sem.borders.default_)];
         let rest: Vec<Painted> = rects
             .into_iter()
-            .filter(|r| !keycap.contains(&r.fill) && r.rect.width() < 900.0)
+            .filter(|r| {
+                !keycap.contains(&r.fill) && r.rect.width() < 900.0 && r.rect.height() >= 30.0
+            })
             .collect();
         assert_corner(
             &rest,
@@ -404,7 +407,7 @@ fn a_focused_controls_ring_is_a_two_pixel_rule_in_the_focus_ink_inside_its_rect(
             CornerRadius::same(focus::ring_radius(radius::CONTROL).round() as u8),
             "{mode:?}: the ring's corner is the control's"
         );
-        assert_eq!(ring.radius, CornerRadius::same(3), "{mode:?}");
+        assert_eq!(ring.radius, CornerRadius::same(6), "{mode:?}");
         assert!(
             control.expand(EPS).contains_rect(ring.outer()),
             "{mode:?}: the ring paints over {:?}, outside the control's rect {:?}",
@@ -490,7 +493,7 @@ fn the_ring_on_an_accent_fill_is_one_pixel_of_the_on_solid_ink_one_pixel_in() {
             CornerRadius::same(focus::inset_ring_radius(radius::CONTROL).round() as u8),
             "{mode:?}: the ring's corner is the control's, one pixel in"
         );
-        assert_eq!(ring.radius, CornerRadius::same(2), "{mode:?}");
+        assert_eq!(ring.radius, CornerRadius::same(5), "{mode:?}");
         assert!(
             near_rect(ring.outer(), control.shrink(1.0)),
             "{mode:?}: the ring runs {:?}; a ring one pixel in from {:?} runs {:?}",
@@ -560,7 +563,7 @@ fn a_key_is_one_rounded_box_with_a_hairline_on_three_sides_and_a_foot() {
         let b = boxes[0];
         assert_eq!(
             b.radius,
-            CornerRadius::same(2),
+            CornerRadius::same(5),
             "{mode:?}: the box's corner"
         );
         assert!(b.is_stroked(), "{mode:?}: the box carries the hairline");
@@ -581,7 +584,7 @@ fn a_key_is_one_rounded_box_with_a_hairline_on_three_sides_and_a_foot() {
         );
         assert_eq!(
             feet[0].radius,
-            CornerRadius::same(2),
+            CornerRadius::same(5),
             "{mode:?}: the foot follows the box's corners"
         );
         let band = Rect::from_min_max(
@@ -923,41 +926,29 @@ fn the_card(rects: &[Painted], mode: Mode, what: &str) -> Painted {
     found[0]
 }
 
-/// The card is ruled 1px in the default border ink, and its shadow is the
-/// card's rect offset by the elevation's `offset` in the elevation's ink with
-/// no blur.
-fn assert_ruled_with_a_hard_shadow(
+/// The card wears a `0.5 px` warm surface ring (`elevation.ring(dark)`) and a
+/// diffused drop shadow matching `elevation.shadow(dark)`.
+fn assert_ringed_with_diffused_shadow(
     rects: &[Painted],
     mode: Mode,
     what: &str,
     elevation: Elevation,
-    offset: f32,
 ) {
-    let sem = semantic(mode.is_dark());
+    let dark = mode.is_dark();
     let card = the_card(rects, mode, what);
-    assert_eq!(
-        card.stroke.color,
-        ink(sem.borders.default_),
-        "{mode:?}: {what}: rule ink"
-    );
+    let ring = elevation.ring(dark).expect("a floating card wears a ring");
+    assert_eq!(card.stroke.color, ink(ring), "{mode:?}: {what}: ring ink");
     assert!(
-        near(card.stroke.width, 1.0),
-        "{mode:?}: {what}: rule is {} wide",
+        near(card.stroke.width, SURFACE_RING),
+        "{mode:?}: {what}: ring is {} wide",
         card.stroke.width
     );
     assert_eq!(card.kind, StrokeKind::Inside, "{mode:?}: {what}");
 
-    let token = elevation
-        .shadow(mode.is_dark())
-        .expect("a floating card casts");
-    assert_eq!(
-        (token.x, token.y),
-        (offset, offset),
-        "{mode:?}: {what}: the token's offset"
-    );
-    assert_eq!(token.blur, 0.0, "{mode:?}: {what}: the token's blur");
+    let token = elevation.shadow(dark).expect("a floating card casts");
+    assert!(token.blur > 0.0, "{mode:?}: {what}: diffused shadow blur");
 
-    let shadow_rect = card.rect.translate(egui::vec2(offset, offset));
+    let shadow_rect = card.rect.translate(egui::vec2(token.x, token.y));
     let shadows: Vec<&Painted> = rects
         .iter()
         .filter(|r| near_rect(r.rect, shadow_rect) && r.fill == ink(token.colour))
@@ -968,14 +959,16 @@ fn assert_ruled_with_a_hard_shadow(
         "{mode:?}: {what}: no shadow at {shadow_rect:?} (the card is {:?}); painted {rects:?}",
         card.rect
     );
-    assert_eq!(
-        shadows[0].blur, 0.0,
-        "{mode:?}: {what}: the shadow is blurred"
+    assert!(
+        near(shadows[0].blur, token.blur),
+        "{mode:?}: {what}: shadow blur {}, expected {}",
+        shadows[0].blur,
+        token.blur
     );
 }
 
 #[test]
-fn the_modal_card_draws_a_one_pixel_rule_and_a_hard_shadow_six_by_six() {
+fn the_modal_card_draws_a_surface_ring_and_diffused_modal_shadow() {
     for mode in MODES {
         let mut inline = Harness::builder()
             .with_size(egui::vec2(700.0, 500.0))
@@ -986,12 +979,11 @@ fn the_modal_card_draws_a_one_pixel_rule_and_a_hard_shadow_six_by_six() {
                 });
             });
         inline.run();
-        assert_ruled_with_a_hard_shadow(
+        assert_ringed_with_diffused_shadow(
             &painted(&inline, mode),
             mode,
             "overlay_frame",
             Elevation::Modal,
-            6.0,
         );
 
         let mut layer = Harness::builder()
@@ -1003,12 +995,11 @@ fn the_modal_card_draws_a_one_pixel_rule_and_a_hard_shadow_six_by_six() {
                 });
             });
         layer.run();
-        assert_ruled_with_a_hard_shadow(
+        assert_ringed_with_diffused_shadow(
             &painted(&layer, mode),
             mode,
             "ModalLayer",
             Elevation::Modal,
-            6.0,
         );
 
         let mut standalone = Harness::builder()
@@ -1020,18 +1011,17 @@ fn the_modal_card_draws_a_one_pixel_rule_and_a_hard_shadow_six_by_six() {
                 });
             });
         standalone.run();
-        assert_ruled_with_a_hard_shadow(
+        assert_ringed_with_diffused_shadow(
             &painted(&standalone, mode),
             mode,
             "card_frame",
             Elevation::Modal,
-            6.0,
         );
     }
 }
 
 #[test]
-fn the_banner_and_the_toast_draw_a_one_pixel_rule_and_a_hard_shadow_three_by_three() {
+fn the_banner_and_the_toast_draw_a_surface_ring_and_diffused_overlay_shadow() {
     for mode in MODES {
         let mut banner = Harness::builder()
             .with_size(egui::vec2(900.0, 700.0))
@@ -1051,12 +1041,11 @@ fn the_banner_and_the_toast_draw_a_one_pixel_rule_and_a_hard_shadow_three_by_thr
                 },
             );
         banner.run();
-        assert_ruled_with_a_hard_shadow(
+        assert_ringed_with_diffused_shadow(
             &painted(&banner, mode),
             mode,
             "banner",
             Elevation::Overlay,
-            3.0,
         );
 
         let mut toast = Harness::builder()
@@ -1073,12 +1062,11 @@ fn the_banner_and_the_toast_draw_a_one_pixel_rule_and_a_hard_shadow_three_by_thr
                 },
             );
         toast.run();
-        assert_ruled_with_a_hard_shadow(
+        assert_ringed_with_diffused_shadow(
             &painted(&toast, mode),
             mode,
             "toast",
             Elevation::Overlay,
-            3.0,
         );
     }
 }

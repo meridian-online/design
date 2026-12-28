@@ -143,8 +143,8 @@ pub fn pane_header_with(
 ) -> Response {
     let sem = semantic(mode_of(ui).is_dark());
     let tokens = ui.tokens();
-    // The smallest rung that is a self-sufficient pointer target.
-    let height = control::HEIGHT_MD;
+    // The 36 px band height fits 28 px (`CHROME_MD`) chrome controls cleanly.
+    let height = tokens.band_height;
 
     let (rect, response) =
         ui.allocate_exact_size(egui::vec2(ui.available_width(), height), Sense::hover());
@@ -293,7 +293,7 @@ pub fn status_pill(ui: &mut egui::Ui, icon: &Icon, label: &str, role: Role) -> R
         painter.rect_stroke(
             rect,
             radius,
-            egui::Stroke::new(1.0, to_color32(colours.border.base)),
+            egui::Stroke::new(tokens.surface_ring, to_color32(colours.border.base)),
             StrokeKind::Inside,
         );
 
@@ -414,8 +414,6 @@ pub fn slider_colours(mode: Mode) -> SliderColours {
 pub(crate) enum OpenSide {
     /// The cell joins what lies below it (a ribbon tab).
     Bottom,
-    /// The cell joins what lies beyond its trailing edge (a vertical tab).
-    Trailing,
 }
 
 /// An open cell: `fill`, and a 1px `rule` along the sides but `open`. The rule
@@ -433,7 +431,6 @@ pub(crate) fn paint_open_cell(
     let mut ruled = cell;
     match open {
         OpenSide::Bottom => ruled.max.y += 1.0,
-        OpenSide::Trailing => ruled.max.x += 1.0,
     }
     painter.rect_stroke(
         ruled,

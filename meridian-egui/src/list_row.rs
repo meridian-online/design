@@ -64,10 +64,12 @@ impl RowHeight {
 #[derive(Clone, Copy, Debug)]
 pub struct ListRow {
     height: RowHeight,
+    custom_height: Option<f32>,
     selected: bool,
     bar_ink: Option<Color32>,
     inert: bool,
     no_pointer_fill: bool,
+    no_background: bool,
     wash: bool,
 }
 
@@ -77,12 +79,29 @@ impl ListRow {
     pub fn new(height: RowHeight) -> Self {
         Self {
             height,
+            custom_height: None,
             selected: false,
             bar_ink: None,
             inert: false,
             no_pointer_fill: false,
+            no_background: false,
             wash: false,
         }
+    }
+
+    /// Override row height in logical pixels (used by chrome-height menu rows).
+    #[must_use]
+    pub(crate) fn with_height(mut self, height: f32) -> Self {
+        self.custom_height = Some(height);
+        self
+    }
+
+    /// Suppress `list_row`'s own background fills and cursor bar so a caller
+    /// painting concentric inset surfaces owns the entire background pass.
+    #[must_use]
+    pub(crate) fn no_background(mut self) -> Self {
+        self.no_background = true;
+        self
     }
 
     /// The pointer draws no fill on the row (hover or pressed) but the row still
@@ -190,7 +209,7 @@ pub fn list_row<R>(
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
 
-    let height = row.height.px(t);
+    let height = row.custom_height.unwrap_or_else(|| row.height.px(t));
     let desired = egui::vec2(ui.available_width(), height);
     let sense = if row.inert {
         Sense::hover()
@@ -205,7 +224,7 @@ pub fn list_row<R>(
         pressed: !row.no_pointer_fill && response.is_pointer_button_down_on(),
     };
 
-    if ui.is_rect_visible(rect) {
+    if !row.no_background && ui.is_rect_visible(rect) {
         let rows = &sem.rows;
         let fill = if row.wash {
             None

@@ -17,13 +17,13 @@ mod body;
 use body::GalleryState;
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
-use meridian_egui::Mode;
+use meridian_egui::{Mode, MotionSettings};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
 
 /// Wide enough for the widest row of figures and tall enough for every
 /// section, so nothing is clipped.
-const SIZE: egui::Vec2 = egui::vec2(1400.0, 6900.0);
+const SIZE: egui::Vec2 = egui::vec2(1400.0, 7400.0);
 
 fn gallery(mode: Mode, wgpu: bool) -> Harness<'static, GalleryState> {
     let mut builder = Harness::builder().with_size(SIZE);
@@ -82,6 +82,22 @@ fn esc_closes_the_open_modal_and_no_popover_under_it_takes_the_key() {
             harness.query_by_label("A modal").is_none(),
             "{mode:?}: Esc did not close the modal"
         );
+    }
+}
+
+#[test]
+fn the_gallery_switches_between_motion_on_and_reduced_motion() {
+    for mode in MODES {
+        let mut harness = gallery(mode, false);
+        assert_eq!(harness.state().motion, MotionSettings::default());
+
+        harness.get_by_label("Reduced motion").click();
+        harness.run_steps(4);
+        assert!(harness.state().motion.reduced_motion);
+
+        harness.get_by_label("Motion on").click();
+        harness.run_steps(4);
+        assert!(!harness.state().motion.reduced_motion);
     }
 }
 
