@@ -250,6 +250,44 @@ fn a_general_popover_sits_flush_around_its_body_without_list_inset() {
 }
 
 #[test]
+fn a_dropped_ribbon_row_inside_a_general_popover_leaves_card_corners_clean() {
+    use meridian_egui::{ribbon_row, Button, RibbonRow};
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut h = Harness::builder()
+            .with_size(vec2(400.0, 200.0))
+            .build_ui(move |ui| {
+                theme::apply(ui.ctx(), mode);
+                let anchor = rect_at(20.0, 20.0);
+                Popover::show(ui.ctx(), "dropped-ribbon", anchor, Anchor::Below, |ui| {
+                    ui.set_width(240.0);
+                    let group = [Button::new("Filter"), Button::new("Sort")];
+                    let groups: [&[Button<'_>]; 1] = [&group];
+                    ribbon_row(ui, RibbonRow::new(&groups));
+                });
+            });
+        h.run();
+        let rects = painted(&h, mode);
+        let cards: Vec<Painted> = filled(&rects, ink(sem.surfaces.overlay))
+            .into_iter()
+            .filter(|r| r.is_stroked())
+            .collect();
+        assert_eq!(cards.len(), 1, "{mode:?}: one overlay card; {rects:?}");
+        assert_corner(&cards, radius::PANEL, "dropped ribbon popover card");
+        let square_band = rects.iter().any(|r| {
+            r.radius == egui::CornerRadius::ZERO
+                && !r.is_stroked()
+                && (r.fill == ink(sem.surfaces.raised) || r.fill == ink(sem.borders.subtle))
+                && r.rect.width() >= 200.0
+        });
+        assert!(
+            !square_band,
+            "{mode:?}: dropped ribbon row must not paint a square band fill or bottom rule over rounded card corners: {rects:?}"
+        );
+    }
+}
+
+#[test]
 fn a_menu_is_two_hundred_and_forty_wide_with_concentric_list_inset_padding() {
     let mut s = state(rect_at(50.0, 50.0), Anchor::Below);
     s.form = Form::Menu;

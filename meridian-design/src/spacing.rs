@@ -143,9 +143,9 @@ pub const MODAL_HEIGHT_SHEET_MAX: f32 = 820.0;
 /// control ([`crate::control::CHROME_MD`]) with [`SPACE_2`] above and below it.
 pub const BAND_HEIGHT: f32 = crate::control::CHROME_MD + 2.0 * SPACE_2;
 
-/// `4` - concentric inset padding inside menus, popovers, and vertical lists,
-/// giving inner highlights a `6 px` radius inside a `10 px` panel
-/// (`radius::PANEL - LIST_INSET == radius::CONTROL`).
+/// `4` - concentric inset padding inside menus (`Popover::show_menu`) and
+/// vertical lists, giving inner highlights a `6 px` radius inside a `10 px`
+/// panel (`radius::PANEL - LIST_INSET == radius::CONTROL`).
 pub const LIST_INSET: f32 = SPACE_2;
 
 /// `240` - the width of a popover.

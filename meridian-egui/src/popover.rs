@@ -44,13 +44,14 @@
 use std::hash::Hash;
 
 use egui::{Id, Key, LayerId, Modifiers, Order, PointerButton, Pos2, Rect, Vec2};
-use meridian_design::{elevation, semantic};
+use meridian_design::semantic;
 
 use crate::key_chip::{chip_width, key_chip_with, KeyInk, KeySize};
 use crate::motion::{
     animate_eased_from, clear_transition, motion_settings, reset_row_highlight,
     row_highlight_scope_id, scale_alpha, DURATION_SPATIAL_S,
 };
+use crate::overlay::overlay_surface;
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
@@ -162,6 +163,16 @@ fn registry<T>(ctx: &egui::Context, f: impl FnOnce(&mut Registry) -> T) -> T {
     })
 }
 
+/// True while executing the body of a general [`Popover::show`], so full-bleed
+/// bands like [`crate::ribbon_row`] omit their own square band fill and bottom
+/// rule and sit directly on the popover's rounded overlay card.
+pub(crate) fn in_general_popover(ctx: &egui::Context) -> bool {
+    ctx.data(|d| {
+        d.get_temp::<bool>(Id::new("meridian_in_general_popover"))
+            .unwrap_or(false)
+    })
+}
+
 fn show_card<R>(
     ctx: &egui::Context,
     id_salt: impl Hash + std::fmt::Debug,
@@ -173,7 +184,6 @@ fn show_card<R>(
 ) -> (egui::Response, R, bool) {
     let t: &Tokens = ctx.tokens();
     let style = ctx.style_of(ctx.theme());
-    let dark = style.visuals.dark_mode;
     let settings = motion_settings(ctx);
     let gap = t.space[2];
     let id = Id::new(("meridian_popover", id_salt));
@@ -221,18 +231,13 @@ fn show_card<R>(
         Form::Menu => egui::Margin::same(t.list_inset as i8),
         Form::Reason => egui::Margin::symmetric(t.space[5] as i8, t.space[4] as i8),
     };
-    let sem = semantic(dark);
     let mut shadow = style.visuals.popup_shadow;
     shadow.color = scale_alpha(shadow.color, reveal_t);
-    let frame = egui::Frame::new()
-        .fill(scale_alpha(to_color32(sem.surfaces.overlay), reveal_t))
-        .stroke(egui::Stroke::new(
-            t.surface_ring,
-            scale_alpha(to_color32(elevation::overlay(dark).ring), reveal_t),
-        ))
-        .corner_radius(t.radius_panel)
+    let mut frame = overlay_surface(&style, t)
         .inner_margin(margin)
         .shadow(shadow);
+    frame.fill = scale_alpha(frame.fill, reveal_t);
+    frame.stroke.color = scale_alpha(frame.stroke.color, reveal_t);
     let rule = t.surface_ring;
     let width = match form {
         Form::General => None,
@@ -259,6 +264,13 @@ fn show_card<R>(
                         // the 4 px inset frame so highlights never clip.
                         ui.spacing_mut().item_spacing.y = 1.0;
                         row_highlight_scope_id(ui, menu_glow_id, t.radius_control, body)
+                    } else if matches!(form, Form::General) {
+                        let key = Id::new("meridian_in_general_popover");
+                        let prev = ui.ctx().data(|d| d.get_temp::<bool>(key)).unwrap_or(false);
+                        ui.ctx().data_mut(|d| d.insert_temp(key, true));
+                        let out = body(ui);
+                        ui.ctx().data_mut(|d| d.insert_temp(key, prev));
+                        out
                     } else {
                         body(ui)
                     }

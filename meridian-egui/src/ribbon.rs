@@ -622,12 +622,14 @@ pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
     if ui.is_rect_visible(band) {
         let sem = semantic(list.visuals().dark_mode);
         let painter = list.painter();
-        painter.rect_filled(band, CornerRadius::ZERO, to_color32(sem.surfaces.raised));
-        painter.rect_filled(
-            Rect::from_min_max(egui::pos2(band.left(), band.bottom() - 1.0), band.max),
-            CornerRadius::ZERO,
-            to_color32(sem.borders.subtle),
-        );
+        if !crate::popover::in_general_popover(list.ctx()) {
+            painter.rect_filled(band, CornerRadius::ZERO, to_color32(sem.surfaces.raised));
+            painter.rect_filled(
+                Rect::from_min_max(egui::pos2(band.left(), band.bottom() - 1.0), band.max),
+                CornerRadius::ZERO,
+                to_color32(sem.borders.subtle),
+            );
+        }
         for d in &dividers {
             painter.rect_filled(*d, CornerRadius::ZERO, to_color32(sem.borders.subtle));
         }
