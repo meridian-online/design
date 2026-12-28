@@ -186,7 +186,7 @@ fn the_box_is_sunken_with_a_warm_surface_ring_and_diffused_shadow() {
         assert_eq!(track.len(), 1, "{mode:?}: {rects:?}");
         assert!(near(track[0].stroke.width, SURFACE_RING));
         assert_eq!(track[0].stroke.color, ink(elevation::control(dark).ring));
-        assert_eq!(track[0].radius, CornerRadius::same((CONTROL + 1.0) as u8));
+        assert_eq!(track[0].radius, CornerRadius::same(CONTROL as u8));
         assert!(
             rects.iter().any(|r| r.blur > 0.0),
             "{mode:?}: segmented track casts a diffused control shadow"
@@ -197,7 +197,7 @@ fn the_box_is_sunken_with_a_warm_surface_ring_and_diffused_shadow() {
 #[test]
 fn the_track_and_inset_pills_use_concentric_corners() {
     for mode in MODES {
-        let pill_r = CornerRadius::same((CONTROL - 1.0) as u8);
+        let pill_r = CornerRadius::same((CONTROL - 2.0) as u8);
         let n = semantic(mode.is_dark()).role(Role::Neutral).to_owned();
         for selected in 0..3 {
             let (rects, opts, _) = interacted(mode, Spec::new(selected), 0, Interact::Rest);
@@ -215,7 +215,7 @@ fn the_track_and_inset_pills_use_concentric_corners() {
         let ring = ring_on(&rects, opts[2], mode).expect("a ring");
         assert_eq!(
             ring.radius,
-            CornerRadius::same(meridian_design::focus::ring_radius(CONTROL - 1.0).round() as u8)
+            CornerRadius::same(meridian_design::focus::ring_radius(CONTROL - 2.0).round() as u8)
         );
         // A lone option keeps the inset pill corner.
         let mut one = Spec::new(0);

@@ -1134,3 +1134,125 @@ fn surfaces_align_with_softened_geometry_and_elevation() {
                 }
     }));
 }
+
+#[test]
+fn popover_modal_and_banner_skip_fade_in_under_reduced_motion() {
+    let expected_overlay_fill = ink(semantic(false).surfaces.overlay);
+
+    // 1. Popover: after egui's sizing pass, full opacity immediately and zero fade repaints.
+    let mut h_pop = Harness::builder()
+        .with_size(vec2(360.0, 260.0))
+        .with_step_dt(0.01)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, open: &mut bool| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), settings(true));
+                let anchor = Rect::from_min_size(pos2(20.0, 20.0), vec2(100.0, 28.0));
+                if *open {
+                    let _ = Popover::show(ui.ctx(), "rm_pop", anchor, Anchor::Below, |ui| {
+                        ui.label("Instant popover");
+                    });
+                }
+            },
+            false,
+        );
+    for _ in 0..4 {
+        h_pop.step();
+    }
+    *h_pop.state_mut() = true;
+    // Frame 0 sizes the Area; frame 1 (dt = 10 ms << 120 ms animation_time) is
+    // the first visible frame and must already be at full opacity; frame 2
+    // (still 20 ms << 120 ms) must be completely idle with zero fade repaints.
+    h_pop.step();
+    h_pop.step();
+    assert!(
+        painted(&h_pop, Mode::Light)
+            .iter()
+            .any(|r| r.fill == expected_overlay_fill),
+        "reduced-motion popover must paint at full overlay opacity immediately after sizing"
+    );
+    h_pop.step();
+    assert!(
+        next_frame(&h_pop) > Duration::from_secs(1),
+        "reduced-motion popover must not request fade-in repaints; got {:?}",
+        next_frame(&h_pop)
+    );
+
+    // 2. ModalLayer: full card opacity immediately after sizing, zero fade repaints.
+    let mut h_modal = Harness::builder()
+        .with_size(vec2(640.0, 420.0))
+        .with_step_dt(0.01)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, open: &mut bool| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), settings(true));
+                if *open {
+                    let _ = meridian_egui::ModalLayer::show(
+                        ui.ctx(),
+                        "rm_modal",
+                        &ModalChrome::new().narrow().title("Confirm"),
+                        |ui| {
+                            ui.label("Instant modal");
+                        },
+                    );
+                }
+            },
+            false,
+        );
+    for _ in 0..4 {
+        h_modal.step();
+    }
+    *h_modal.state_mut() = true;
+    h_modal.step();
+    h_modal.step();
+    assert!(
+        painted(&h_modal, Mode::Light)
+            .iter()
+            .any(|r| r.fill == expected_overlay_fill),
+        "reduced-motion modal must paint at full overlay opacity immediately after sizing"
+    );
+    h_modal.step();
+    assert!(
+        next_frame(&h_modal) > Duration::from_secs(1),
+        "reduced-motion modal must not request fade-in repaints; got {:?}",
+        next_frame(&h_modal)
+    );
+
+    // 3. NotificationLayer banner: full card opacity immediately after sizing, zero fade repaints.
+    let mut h_banner = Harness::builder()
+        .with_size(vec2(640.0, 320.0))
+        .with_step_dt(0.01)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, layer: &mut NotificationLayer| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), settings(true));
+                layer.show(ui.ctx());
+            },
+            NotificationLayer::new(),
+        );
+    for _ in 0..4 {
+        h_banner.step();
+    }
+    h_banner.state_mut().raise(Notification::new(
+        NotificationId::new("rm_banner"),
+        Severity::Info,
+        "Instant banner",
+    ));
+    h_banner.step();
+    h_banner.step();
+    assert!(
+        painted(&h_banner, Mode::Light)
+            .iter()
+            .any(|r| r.fill == expected_overlay_fill),
+        "reduced-motion banner must paint at full overlay opacity immediately after sizing"
+    );
+    h_banner.step();
+    assert!(
+        next_frame(&h_banner) > Duration::from_secs(1),
+        "reduced-motion banner must not request fade-in repaints; got {:?}",
+        next_frame(&h_banner)
+    );
+}

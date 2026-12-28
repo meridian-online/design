@@ -202,7 +202,7 @@ figure.wide { width: 100%; align-items: stretch; }
 .seg.b .opt.on { background: var(--m-neutral-bg-selected); border-color: var(--m-neutral-border-selected); color: var(--m-neutral-fg-selected); }
 .seg.b .opt.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .seg.sm { height: var(--m-control-sm); }
-.phead { display: flex; align-items: center; gap: var(--m-space-3); height: var(--m-control-md); padding: 0 var(--m-space-3); background: var(--m-surface-header); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
+.phead { display: flex; align-items: center; gap: var(--m-space-3); height: var(--m-band-height); padding: 0 var(--m-space-3); background: var(--m-surface-header); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
 .phead .t { font-weight: 500; }
 .phead .ic { color: var(--m-text-secondary); }
 .phead .end { margin-left: auto; color: var(--m-text-secondary); font-variant-numeric: tabular-nums; }
@@ -261,7 +261,8 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 /* ---------- 10. step row ---------- */
 .steps { width: 100%; max-width: 520px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); }
-.srow { display: flex; align-items: center; height: var(--m-row-grid); padding-right: var(--m-space-4); gap: var(--m-space-3); color: var(--m-text-primary); }
+.srow { position: relative; display: flex; align-items: center; height: var(--m-row-grid); padding-right: var(--m-space-4); gap: var(--m-space-3); color: var(--m-text-primary); }
+.srow > * { position: relative; z-index: 1; }
 .srow .gut { flex: none; height: var(--m-row-grid); display: block; }
 .srow .gut .edge { fill: none; stroke: var(--m-border-strong); stroke-width: var(--m-gutter-edge-stroke); }
 .srow .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -274,11 +275,23 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .srow .tl i.failed { background: var(--m-status-critical); }
 .srow .tl i.running { background: var(--m-progress-bar); }
 .srow .dur { flex: none; width: var(--m-duration-width); text-align: right; color: var(--m-text-muted); font-variant-numeric: tabular-nums; }
-.srow.is-hover { background: var(--m-rows-hover-bg); }
-.srow.is-pressed { background: var(--m-neutral-bg-active); }
-.srow.is-cursor { background: var(--m-rows-cursor-bg); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
-.fa .srow.is-focused { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
-.fa .srow.is-focused.is-cursor { background: var(--m-rows-selected-bg); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar), inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
+.srow.is-hover::before,
+.srow.is-pressed::before,
+.srow.is-cursor::before,
+.fa .srow.is-focused::before {
+  content: "";
+  position: absolute;
+  inset: 1px 2px;
+  border-radius: var(--m-radius-chip);
+  z-index: 0;
+  pointer-events: none;
+}
+.srow.is-hover::before { background: var(--m-rows-hover-bg); }
+.srow.is-pressed::before { background: var(--m-neutral-bg-active); }
+.srow.is-cursor::before { background: var(--m-rows-cursor-bg); }
+.srow.is-cursor { box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
+.fa .srow.is-focused::before { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-surface-ring) var(--m-rows-selected-border); }
+.fa .srow.is-focused.is-cursor { box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
 .fb .srow.is-focused .name { font-weight: 600; color: var(--m-text-primary); }
 .fb .srow.is-focused::after { content: ""; width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); background: var(--m-border-focus); flex: none; order: 9; }
 .tb .srow .tl { height: var(--m-row-grid); background: linear-gradient(to right, var(--m-gridline) var(--m-hairline), transparent var(--m-hairline)) 0 0 / 50% 100%; }
@@ -290,12 +303,13 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .marks { display: grid; grid-template-columns: 210px repeat(5, 64px); align-items: center; row-gap: var(--m-space-4); }
 .marks .h { font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
 .thin { width: var(--m-step-mark-cell); background: var(--m-surface-sidebar); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); }
-.thin .cell { height: var(--m-row-grid); display: flex; align-items: center; justify-content: center; }
-.thin .cell.is-focused { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
-.thin .cell.is-hover { background: var(--m-rows-hover-bg); }
+.thin .cell { position: relative; height: var(--m-row-grid); display: flex; align-items: center; justify-content: center; }
+.thin .cell > * { position: relative; z-index: 1; }
+.thin .cell.is-focused::before { content: ""; position: absolute; inset: 1px; border-radius: var(--m-radius-chip); background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-surface-ring) var(--m-rows-selected-border); z-index: 0; }
+.thin .cell.is-hover { background: var(--m-rows-hover-bg); border-radius: var(--m-radius-chip); }
 /* The thin form straight on the window's frame: no band of its own, the frame's hover fill. */
 .thin.on-frame { background: var(--m-surface-frame); border: none; box-shadow: none; }
-.thin.on-frame .cell.is-hover { background: var(--m-surface-frame-hover); }
+.thin.on-frame .cell.is-hover { background: var(--m-surface-frame-hover); border-radius: var(--m-radius-chip); }
 /* A hollow mark shows its ground through, as the component draws it. */
 .thin.on-frame .mk circle[stroke] { fill: none; }
 
@@ -1616,13 +1630,13 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <tr><td>2 · text field's edge</td><td>A a rule under the fill · B a box with a heavier foot</td><td>A</td></tr>
 <tr><td>3 · ribbon's open tab</td><td>A a cell joined to the command row · B a bar on the top edge</td><td>A</td></tr>
 <tr><td>5 · reason popover's width</td><td>240 · 320</td><td>240</td></tr>
-<tr><td>6 · segmented control's selected option</td><td>A a raised cell on a track · B the selection wash in a ruled box</td><td>B</td></tr>
+<tr><td>6 · segmented control's selected option</td><td>A a raised cell on a track · B the selection wash in a ruled box</td><td>B (updated 29 December 2026: gliding inset pill on a sunken ringed track)</td></tr>
 <tr><td>7 · section header</td><td>A a small capital label over a hairline · B the pane header's band</td><td>A</td></tr>
 <tr><td>8 · top values of a category</td><td>A bars, as the bins are · B one stacked bar</td><td>A</td></tr>
 <tr><td>10 · state marks</td><td>A round, told apart by ink · B told apart by shape and ink · C Tabler icons</td><td>B</td></tr>
 <tr><td>10 · the timeline bar</td><td>A a 6 bar · B a 12 bar inside a rule, on gridlines</td><td>B</td></tr>
-<tr><td>10 · the focused step</td><td>A the selection wash · B a heavier name and a dot</td><td>A</td></tr>
-<tr><td>11 · vertical tab's current place</td><td>A a cell joined to the canvas · B a bar on the canvas edge</td><td>A</td></tr>
+<tr><td>10 · the focused step</td><td>A the selection wash · B a heavier name and a dot</td><td>A (updated 29 December 2026: chip-rounded inset pill with 0.5px ring)</td></tr>
+<tr><td>11 · vertical tab's current place</td><td>A a cell joined to the canvas · B a bar on the canvas edge</td><td>A (updated 29 December 2026: concentric 6px pill in a 4px inset rail)</td></tr>
 <tr><td>12 · run status while running</td><td>A the bar along the foot · B the bar inline</td><td>A</td></tr>
 <tr><td>13 · callout ground</td><td>A step-2 tone wash · B sunken neutral ground</td><td>A (2 December 2026)</td></tr>
 </table>
@@ -1825,7 +1839,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <div class="rrow" style="overflow: visible">
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="filter"></i>Filter<span class="kc">F</span></span><span class="btn quiet bare still"><i class="ic" data-i="arrows-sort"></i>Sort<span class="kc">S</span></span><span class="btn quiet bare still"><i class="ic" data-i="eye-off"></i>Hide<span class="kc">H</span></span></div>
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="math-function"></i>Derive<span class="kc">D</span></span><span class="btn quiet bare is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span></div>
-    </div></div><figcaption>first, a tip on each tab: a keycap at the tab's trailing bottom corner, on a layer above, casting the overlay shadow</figcaption></figure>
+    </div></div><figcaption>first, a tip on each tab: a keycap at the tab's trailing bottom corner, on a layer above, casting a subtle diffused control shadow</figcaption></figure>
   <div class="row"></div>
   <figure class="wide"><div class="rib a" style="padding-bottom: var(--m-space-5)">
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
@@ -1878,6 +1892,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 <p class="pick"><b>Pick: B.</b> The chrome guideline keeps the selection wash for a toggle that is on, and an option here is one. The ruled box makes it one control with parts, where the track in A sits on the header's own grey and loses its edge.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> superseded by the softened chrome treatment shown in the live interactive playground above (and implemented in <code>meridian_egui::segmented</code>): a sunken track at <code>--m-radius-control</code> (6px) wearing a 0.5px warm surface ring (<code>--m-surface-ring</code>) and diffused control shadow (<code>--m-shadow-control</code>), with no dividers and a gliding concentric 4px inset pill (<code>--m-radius-control - --m-space-1</code>). Candidates A and B above are retained as history.</p>
 
 <!-- ================================================================= -->
 <h2>7 · Section with a count &nbsp;and&nbsp; 8 · Distribution bar</h2>
@@ -1980,6 +1995,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <p class="pick"><b>Pick: timeline B.</b> Measured from a live Flight Explainer run: its rows are 30, its bar is 16 with a 1px rule and a 2px corner, and its marks sit on their lane in the gutter, 7 across with a 1.5 stroke, as they are drawn here. At 6 the bar reads as an underline; at half the row it reads as a span of time. Flight Explainer draws its marks in one grey and tells state apart by fill alone; the marks here keep an ink per state as well.</p>
 <p class="pick"><b>Pick: marks B, focused A.</b> Round marks told apart by ink alone fail for a reader who cannot tell red from green, and the icons at 14 are busier than a list of forty steps wants. The shapes are a ring, a half disc, a disc, a diamond and a ring with a centre: five outlines that differ in grey. For the focused step, the selection wash is what the guideline keeps for a thing that is selected, and it stays visible beside the cursor's bar when both land on one row.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> compact 24px spine step rows (2px horizontal, 1px vertical inset) and 24x24 thin step marks (1px inset) now draw their hover, pressed, cursor, and focused fills as chip-rounded pills (<code>--m-radius-chip</code>, 5px) with a 0.5px focused surface ring (<code>--m-surface-ring</code>), keeping the square 3px cursor bar on the leading edge while data-grid rows and table cells stay square (<code>--m-radius-none</code>).</p>
 <p class="pick"><b>Before a run, my call.</b> A list none of whose rows has a timeline draws no timeline column: its gridlines mark out a run that has not happened, and in a 240 rail the column and the duration take about half the row, so a table named after a file is cut to its first nine letters. The list makes the call for every row, so its rows keep one lattice, and the column returns with the first timing.</p>
 <p class="pick"><b>Readouts, my call.</b> A row no click acts on yet is inert: it draws no hover or pressed fill and takes no click or keyboard focus, so it does not offer a gesture that does nothing, and its cursor, wash and fold control stay. A step removed and not yet saved is struck: its name takes the secondary ink, as a table's does, with a hairline rule through it in that ink, both drawn inside the row so they fade with it. A folded group whose fold the list does not change shows its member count alone where the fold control sits, in the control's muted ink, with no chevron, since a chevron reads as a control.</p>
 
@@ -2017,6 +2033,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 <p class="pick"><b>Pick: A.</b> It is the ribbon's joined cell turned on its side: the current place is the tab whose edge opens onto the canvas. B is a line tab rotated, which is consistent, and at a glance it is the list row's cursor moved to the other edge.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> superseded by the concentric inset rail shown in the live interactive playground above (and implemented in <code>meridian_egui::vertical_tab</code>): a 28px (<code>--m-control-md</code>) row inside a 4px (<code>--m-list-inset</code>) inset rail whose current place wears a concentric 6px (<code>--m-radius-control</code>) selected pill with a 1px (<code>--m-hairline</code>) border and gliding hover pill. Candidates A and B above are retained as history.</p>
 <p class="pick"><b>The only place open, my call.</b> Closing the last place does nothing, since a window always shows one, so a caller marks that tab as not closable and its close control is neither drawn nor offered to the keys or a screen reader. Its room stays empty rather than going to the label, so the dot and the cut do not move when a second place opens and the control returns.</p>
 
 <!-- ================================================================= -->
@@ -2089,17 +2106,17 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <!-- ================================================================= -->
 <h2>The three treatments together <small>with the line tabs that exist today</small></h2>
-<p>The chrome plan requires that the ribbon's tabs, the activity switcher and the open places cannot be mistaken for one another. These are the picks, side by side.</p>
+<p>The chrome plan requires that the ribbon's tabs, the activity switcher and the open places cannot be mistaken for one another. These are the settled treatments, side by side.</p>
 <div class="spec">
   <div class="row" style="align-items: flex-start">
     <figure class="w240"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span></div><figcaption>line tabs: a bar under the word</figcaption></figure>
     <figure><div class="rib a"><div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab">Model</span></div><div class="rrow" style="height: var(--m-space-4)"></div></div><figcaption>ribbon tabs: a cell joined to its row</figcaption></figure>
-    <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div><figcaption>segmented control: a wash in a ruled box</figcaption></figure>
-    <figure><div class="vwrap" style="width: 260px"><div class="vtabs a" style="width: 170px">
-      <div class="vt"><span class="l">ranking <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
-      <div class="vt cur"><span class="l">ranking <em>· Chart</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
-      <div class="vt"><span class="l">rising <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
-    </div><div class="canvas-stub">canvas</div></div><figcaption>vertical tabs: a cell joined to the canvas</figcaption></figure>
+    <figure><div class="lseg" style="position: relative"><span class="lseg-pill" style="left: 2px; width: 66px"></span><span class="lseg-opt" aria-checked="true" style="padding: 0 var(--m-keycap-inset-in-control) 0 var(--m-chrome-pad-x)">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false" style="padding: 0 var(--m-keycap-inset-in-control) 0 var(--m-chrome-pad-x)">Chart<span class="kc">C</span></span></div><figcaption>segmented control: gliding inset pill on a sunken track</figcaption></figure>
+    <figure><div class="vwrap" style="width: 260px"><div class="lvtabs" style="width: 170px">
+      <div class="lvt"><span class="l">ranking <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt cur"><span class="l">ranking <em>· Chart</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt"><span class="l">rising <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+    </div><div class="canvas-stub">canvas</div></div><figcaption>vertical tabs: concentric selected pill in an inset rail</figcaption></figure>
   </div>
 </div>
 

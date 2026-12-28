@@ -436,8 +436,8 @@ mod tests {
         }
     }
 
-    /// Spacing is the ladder, and the animation budget is the motion token —
-    /// not egui's stock `0.2` s, which overruns the 150 ms spatial ceiling.
+    /// Spacing is the ladder, and the animation budget is the motion token -
+    /// not egui's stock `0.2` s, which is over the 120 ms micro tier.
     #[test]
     fn style_takes_spacing_and_motion_from_tokens() {
         let s = meridian_style(Mode::Light);

@@ -135,18 +135,36 @@ pub(crate) fn animate_eased_from(
     animate_eased_internal(ctx, id, Some(initial), target, duration_s, reduced_motion)
 }
 
+/// Stored state paired with the last egui pass that evaluated it, so an
+/// unmounted widget (such as a button inside a closed modal) never replays its
+/// stale hover state when reopened later.
+#[derive(Clone, Copy, Debug, Default)]
+struct StoredTransition {
+    state: TransitionState,
+    last_pass: u64,
+}
+
 /// Clear stored transition state for `id` so the next call starts fresh.
 pub(crate) fn clear_transition(ctx: &egui::Context, id: Id) {
     let key = Id::new(("meridian_motion_state", id));
-    ctx.data_mut(|d| d.remove_temp::<TransitionState>(key));
+    ctx.data_mut(|d| d.remove_temp::<StoredTransition>(key));
 }
 
 /// Snap stored transition state for `id` immediately to `value` (settled,
 /// zero repaints). Used for first-entry positioning before subsequent glides.
 pub(crate) fn snap_transition(ctx: &egui::Context, id: Id, value: f32) {
     let now = ctx.input(|i| i.time);
+    let pass = ctx.cumulative_pass_nr();
     let key = Id::new(("meridian_motion_state", id));
-    ctx.data_mut(|d| d.insert_temp(key, TransitionState::settled_at(value, now)));
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            key,
+            StoredTransition {
+                state: TransitionState::settled_at(value, now),
+                last_pass: pass,
+            },
+        )
+    });
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -376,15 +394,28 @@ fn animate_eased_internal(
         return (0.0, false);
     }
     let now = ctx.input(|i| i.time);
+    let pass = ctx.cumulative_pass_nr();
     let key = Id::new(("meridian_motion_state", id));
 
     if reduced_motion || !duration_s.is_finite() || duration_s <= 0.0 {
-        ctx.data_mut(|d| d.insert_temp(key, TransitionState::settled_at(target, now)));
+        ctx.data_mut(|d| {
+            d.insert_temp(
+                key,
+                StoredTransition {
+                    state: TransitionState::settled_at(target, now),
+                    last_pass: pass,
+                },
+            )
+        });
         return (target, false);
     }
 
     let (value, is_animating) = ctx.data_mut(|d| {
-        let state = match d.get_temp::<TransitionState>(key) {
+        let fresh = match d.get_temp::<StoredTransition>(key) {
+            Some(stored) if pass <= stored.last_pass.saturating_add(1) => Some(stored.state),
+            _ => None,
+        };
+        let state = match fresh {
             Some(mut state) => {
                 if (state.to - target).abs() > TARGET_EPS {
                     let (current, _) = state.evaluate(now);
@@ -422,7 +453,13 @@ fn animate_eased_internal(
         } else {
             TransitionState::settled_at(target, now)
         };
-        d.insert_temp(key, stored);
+        d.insert_temp(
+            key,
+            StoredTransition {
+                state: stored,
+                last_pass: pass,
+            },
+        );
         (value, animating)
     });
 
@@ -771,5 +808,38 @@ mod tests {
             assert_eq!(control_shadow(dark, 0.0), shadow_from_design(rest.drop));
             assert_eq!(control_shadow(dark, 1.0), shadow_from_design(hover.drop));
         }
+    }
+
+    #[test]
+    fn unmounted_widget_does_not_replay_stale_hover_when_reopened() {
+        let ctx = warm_context();
+        let id = Id::new("modal_btn_hover");
+
+        // Button settles hovered (1.0) while modal is open.
+        let _ = step_frame(&ctx, 1.0, id, 1.0, 0.12, false);
+        let ((hovered, anim), _) = step_frame(&ctx, 1.12, id, 1.0, 0.12, false);
+        assert_eq!(hovered, 1.0);
+        assert!(!anim);
+
+        // Modal closes: two passes run without evaluating the button.
+        for t in [1.20, 1.30] {
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    time: Some(t),
+                    ..Default::default()
+                },
+                |_ctx| {},
+            );
+        }
+
+        // Modal reopens with the pointer elsewhere (target = 0.0): must start
+        // cleanly at resting 0.0 with zero repaint requested.
+        let ((rest, anim_after), delay) = step_frame(&ctx, 1.40, id, 0.0, 0.12, false);
+        assert_eq!(rest, 0.0);
+        assert!(!anim_after);
+        assert!(
+            delay > Duration::from_secs(1),
+            "reopened unhovered widget must not request a fade-out repaint; got {delay:?}"
+        );
     }
 }

@@ -276,6 +276,7 @@ impl NotificationLayer {
         egui::Area::new(egui::Id::new("meridian_notification_layer"))
             .anchor(Align2::RIGHT_TOP, egui::vec2(-t.pane_gap, t.pane_gap))
             .order(egui::Order::Foreground)
+            .fade_in(!motion_settings(ctx).reduced_motion)
             .show(ctx, |ui| {
                 for n in &self.items {
                     ui.push_id(n.id, |ui| {

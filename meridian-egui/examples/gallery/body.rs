@@ -1716,7 +1716,7 @@ fn together(ui: &mut egui::Ui, state: &mut GalleryState) {
         figure(
             ui,
             240.0,
-            "segmented control: a wash in a ruled box",
+            "segmented control: gliding inset pill on a sunken track",
             |ui| {
                 let options = [
                     SegmentedOption::new("Grid").keystroke("G"),
@@ -1728,7 +1728,7 @@ fn together(ui: &mut egui::Ui, state: &mut GalleryState) {
         figure(
             ui,
             260.0,
-            "vertical tabs: a cell joined to the canvas",
+            "vertical tabs: concentric selected pill in an inset rail",
             |ui| {
                 rail(
                     ui,

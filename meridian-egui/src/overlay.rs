@@ -36,6 +36,7 @@ use egui::{Align, Layout, RichText};
 use meridian_design::{elevation, semantic};
 
 use crate::key_chip::{chip_height, key_chip};
+use crate::motion::motion_settings;
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
@@ -361,7 +362,10 @@ impl ModalLayer {
         let style = ctx.style_of(ctx.theme());
         let scrim = to_color32(semantic(style.visuals.dark_mode).surfaces.scrim);
 
-        let response = egui::Modal::new(egui::Id::new(id_salt))
+        let id = egui::Id::new(id_salt);
+        let fade_in = !motion_settings(ctx).reduced_motion;
+        let response = egui::Modal::new(id)
+            .area(egui::Modal::default_area(id).fade_in(fade_in))
             .backdrop_color(scrim)
             .frame(card_frame(&style, t))
             .show(ctx, |ui| chrome_contents(ui, chrome, body));

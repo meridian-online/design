@@ -243,6 +243,7 @@ fn show_card<R>(
         .order(Order::Foreground)
         .fixed_pos(pos)
         .constrain(false)
+        .fade_in(false)
         .show(ctx, |ui| {
             frame
                 .show(ui, |ui| {

@@ -86,8 +86,8 @@ Live interactive evaluation across the desktop shell and web surfaces settled on
 
 | Token | Was | Is | Rounds / draws |
 |---|---|---|---|
-| `radius::CHIP` | 2 | 5 | keycap, status pill, timeline bar, tab close control |
-| `radius::CONTROL` | 3 | 6 | button, text field, segmented control, focus ring, inset row highlight |
+| `radius::CHIP` | 2 | 5 | keycap, status pill, timeline bar, tab close control, compact `24px` spine step-row (`2x1px` inset) and `24x24` thin step-mark (`1px` inset) state fills |
+| `radius::CONTROL` | 3 | 6 | button, text field, segmented control track (with concentric `4px` inset pill), focus ring, inset menu/vertical-tab row highlight |
 | `radius::PANEL` | 3 | 10 | popover, menu, modal card, banner, toast, card, floating sheet |
 | `radius::NONE` | 0 | 0 | data-grid rows, table cells, full-width bands, bars, hairlines, data marks, viewport-docked sheets |
 | `radius::FULL` | 9999 | 9999 | dot, ring, spinner, slider thumb |

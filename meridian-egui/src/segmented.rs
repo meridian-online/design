@@ -1,13 +1,12 @@
 //! The segmented control: mutually exclusive options inside a sunken track.
 //!
 //! Each option is a label and, optionally, a keycap. The track wears a `0.5px`
-//! warm surface ring (`elevation::SURFACE_RING`) at `radius::CONTROL + 1`
-//! (`7px`), and the selected option draws as a concentric inset pill at
-//! `radius::CONTROL - 1` (`5px`, matching `radius::CHIP`) that glides smoothly
-//! across options using bounded transitions (`DURATION_LEAD_S` /
-//! `DURATION_TRAIL_S`, snapping immediately under reduced motion). `28px`
-//! (`CHROME_MD`) tall when any option has a keystroke (the keycap needs the
-//! room), otherwise `24px` (`CHROME_SM`).
+//! warm surface ring (`elevation::SURFACE_RING`) at `radius::CONTROL` (`6px`),
+//! and the selected option draws as a concentric `2px`-inset pill at
+//! `radius::CONTROL - SPACE_1` (`4px`) that glides smoothly across options
+//! using bounded transitions (`DURATION_LEAD_S` / `DURATION_TRAIL_S`, snapping
+//! immediately under reduced motion). `28px` (`CHROME_MD`) tall when any option
+//! has a keystroke (the keycap needs the room), otherwise `24px` (`CHROME_SM`).
 //!
 //! The caller holds which option is selected. [`Segmented::new`] takes its
 //! index; one past the end selects nothing, and no options at all draws
@@ -272,7 +271,7 @@ pub fn segmented(ui: &mut egui::Ui, control: Segmented<'_>) -> SegmentedResponse
             .clip_rect()
             .intersect(Rect::from_x_y_ranges(room_x, ui.clip_rect().y_range()));
         let shadow_painter = ui.painter().with_clip_rect(shadow_clip);
-        let outer_radius = (ui.tokens().radius_control + 1.0).round() as u8;
+        let outer_radius = ui.tokens().radius_control.round() as u8;
         paint_soft_shadow(
             &shadow_painter,
             rect,
@@ -306,8 +305,8 @@ fn paint(
     let count = rects.len();
     let settings = motion_settings(ui.ctx());
 
-    let outer_radius = (t.radius_control + 1.0).round() as u8;
-    let pill_radius = (t.radius_control - 1.0).round() as u8;
+    let outer_radius = t.radius_control.round() as u8;
+    let pill_radius = (t.radius_control - t.space[1]).max(0.0).round() as u8;
     let outer_corners = CornerRadius::same(outer_radius);
     let pill_corners = CornerRadius::same(pill_radius);
 
@@ -412,7 +411,7 @@ fn paint(
         let r = rects[i];
         let off = o.reason.is_some();
         if options[i].has_focus() && !off {
-            let ring = focus::ring_radius(t.radius_control - 1.0).round() as u8;
+            let ring = focus::ring_radius((t.radius_control - t.space[1]).max(0.0)).round() as u8;
             focus_ring_corners(ui, r.shrink(2.0), CornerRadius::same(ring));
         }
         let hover_t = hover_ts[i];
