@@ -654,6 +654,7 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
 .lseg-pill[data-dir="right"] { transition-duration: var(--m-motion-trail), var(--m-motion-lead), var(--m-motion-micro); }
 .lseg-pill[data-dir="left"] { transition-duration: var(--m-motion-lead), var(--m-motion-trail), var(--m-motion-micro); }
 .lseg.is-pressing .lseg-pill { transform: scale(var(--m-motion-press-scale)); }
+.lseg.sm { height: var(--m-control-sm); }
 .lseg-opt {
   position: relative;
   z-index: 1;
@@ -662,18 +663,24 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
   background: transparent;
   display: inline-flex;
   align-items: center;
-  gap: var(--m-space-2);
-  padding: 0 var(--m-space-3);
+  gap: var(--m-icon-label-gap);
+  padding: 0 var(--m-chrome-pad-x);
   border-radius: calc(var(--m-radius-control) - var(--m-space-1));
   color: var(--m-tabs-fg);
   font: 500 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
   cursor: pointer;
   white-space: nowrap;
-  transition: color var(--m-motion-micro) ease, width var(--m-motion-morph) var(--m-ease-out);
+  transition: color var(--m-motion-micro) ease, background-color var(--m-motion-micro) ease, width var(--m-motion-morph) var(--m-ease-out);
 }
-.lseg-opt:hover:not([aria-checked="true"]) { color: var(--m-text-primary); }
+.lseg-opt:has(.kc) { padding-right: var(--m-keycap-inset-in-control); }
+.lseg-opt:hover:not([aria-checked="true"]):not(:disabled):not(.is-off),
+.lseg-opt.is-hover:not([aria-checked="true"]) {
+  color: var(--m-text-primary);
+  background: var(--m-neutral-bg-hover);
+}
 .lseg-opt[aria-checked="true"] { color: var(--m-neutral-fg-selected); }
-.lseg-opt:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.lseg-opt.is-off, .lseg-opt:disabled { color: var(--m-text-disabled); cursor: default; }
+.lseg-opt:focus-visible, .lseg-opt.is-focus { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .lseg-count {
   display: inline-flex;
   align-items: center;
@@ -1872,7 +1879,15 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>6 · Segmented control <small>the activity switcher</small></h2>
 <p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 28 (<code>--m-control-md</code>); without them it draws at 24 (<code>--m-control-sm</code>).</p>
-<div class="spec"><div class="cap">A<span>a raised cell on a track</span></div>
+<div class="spec"><div class="cap">Settled look (29 December 2026)<span>gliding concentric 4px inset pill on a sunken 6px ringed track; 10px option padding</span></div>
+  <div class="row">
+    <figure><div class="lseg"><span class="lseg-pill" style="left: 2px; right: auto; width: 65px"></span><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt" aria-checked="false">Model<span class="kc">M</span></span></div><figcaption>Grid selected (28 rung)</figcaption></figure>
+    <figure><div class="lseg"><span class="lseg-pill" style="left: 2px; right: auto; width: 65px"></span><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt is-hover" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt is-off" aria-checked="false">Model<span class="kc dim">M</span></span></div><figcaption>Chart hovered; Model unavailable</figcaption></figure>
+    <figure><div class="lseg"><span class="lseg-pill" style="left: 2px; right: auto; width: 65px"></span><span class="lseg-opt is-focus" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span></div><figcaption>keyboard focus</figcaption></figure>
+    <figure><div class="lseg sm"><span class="lseg-pill" style="left: 2px; right: auto; width: 44px"></span><span class="lseg-opt" aria-checked="true">Grid</span><span class="lseg-opt" aria-checked="false">Chart</span></div><figcaption>24 rung, no keycaps</figcaption></figure>
+  </div>
+</div>
+<div class="spec"><div class="cap">A (historical)<span>a raised cell on a track</span></div>
   <div class="row">
     <figure><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt">Model<span class="kc">M</span></span></div><figcaption>Grid selected</figcaption></figure>
     <figure><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt is-hover">Chart<span class="kc">C</span></span><span class="opt is-pressed">Model<span class="kc">M</span></span></div><figcaption>hover, pressed</figcaption></figure>
@@ -1881,7 +1896,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   </div>
   <figure class="w520" style="margin-top: var(--m-space-6)"><div class="phead tall"><i class="ic" data-i="table"></i><span class="t">ranking</span><span class="end">19,028 rows</span><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div></div><figcaption>in a pane header</figcaption></figure>
 </div>
-<div class="spec"><div class="cap">B<span>the selection wash in a ruled box</span></div>
+<div class="spec"><div class="cap">B (historical)<span>the selection wash in a ruled box</span></div>
   <div class="row">
     <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt">Model<span class="kc">M</span></span></div><figcaption>Grid selected</figcaption></figure>
     <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt is-hover">Chart<span class="kc">C</span></span><span class="opt is-pressed">Model<span class="kc">M</span></span></div><figcaption>hover, pressed</figcaption></figure>
@@ -2111,7 +2126,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   <div class="row" style="align-items: flex-start">
     <figure class="w240"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span></div><figcaption>line tabs: a bar under the word</figcaption></figure>
     <figure><div class="rib a"><div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab">Model</span></div><div class="rrow" style="height: var(--m-space-4)"></div></div><figcaption>ribbon tabs: a cell joined to its row</figcaption></figure>
-    <figure><div class="lseg" style="position: relative"><span class="lseg-pill" style="left: 2px; width: 66px"></span><span class="lseg-opt" aria-checked="true" style="padding: 0 var(--m-keycap-inset-in-control) 0 var(--m-chrome-pad-x)">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false" style="padding: 0 var(--m-keycap-inset-in-control) 0 var(--m-chrome-pad-x)">Chart<span class="kc">C</span></span></div><figcaption>segmented control: gliding inset pill on a sunken track</figcaption></figure>
+    <figure><div class="lseg" style="position: relative"><span class="lseg-pill" style="left: 2px; right: auto; width: 65px"></span><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span></div><figcaption>segmented control: gliding inset pill on a sunken track</figcaption></figure>
     <figure><div class="vwrap" style="width: 260px"><div class="lvtabs" style="width: 170px">
       <div class="lvt"><span class="l">ranking <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
       <div class="lvt" aria-selected="true"><span class="l">ranking <em>· Chart</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>

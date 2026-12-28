@@ -1343,3 +1343,55 @@ fn row_highlight_glides_across_separator_instead_of_teleporting() {
         row1.top()
     );
 }
+
+#[test]
+fn segmented_pill_snaps_on_resize_when_selection_is_unchanged() {
+    let mut h = Harness::builder()
+        .with_size(vec2(360.0, 90.0))
+        .with_step_dt(0.03)
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, state: &mut (f32, Rect)| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(ui.ctx(), settings(false));
+                let width = state.0;
+                ui.allocate_ui(vec2(width, 60.0), |ui| {
+                    let options = [
+                        SegmentedOption::new("Summary").keystroke("S"),
+                        SegmentedOption::new("Distribution").keystroke("D"),
+                    ];
+                    let r = segmented(ui, Segmented::new(&options, 1).accessible_name("View"));
+                    state.1 = r.response.rect;
+                });
+            },
+            (320.0, Rect::NOTHING),
+        );
+    for _ in 0..4 {
+        h.step();
+    }
+    let wide_group = h.state().1;
+
+    // Narrow the container while keeping option 1 selected: the pill must snap
+    // immediately inside the shrunken track rather than lagging outside it.
+    h.state_mut().0 = 150.0;
+    h.step();
+    let narrow_group = h.state().1;
+    assert!(narrow_group.width() < wide_group.width());
+
+    let pill_fill = ink(semantic(false).role(Role::Neutral).background.selected);
+    let pill = painted(&h, Mode::Light)
+        .into_iter()
+        .find(|r| r.fill == pill_fill)
+        .expect("selected pill");
+    assert!(
+        near(pill.rect.right(), narrow_group.right() - 2.0),
+        "resized segmented pill must snap to narrow_group.right() - 2 ({}), got {}",
+        narrow_group.right() - 2.0,
+        pill.rect.right()
+    );
+    assert!(
+        next_frame(&h) > Duration::from_secs(1),
+        "resizing with fixed selection must not request glide repaints; got {:?}",
+        next_frame(&h)
+    );
+}

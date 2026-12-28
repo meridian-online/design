@@ -40,8 +40,8 @@ use crate::button::label_galley;
 use crate::key_chip::{control_key_rect, key_size, paint_key, KeyInk, KeySize};
 use crate::motion::{
     animate_eased, control_ring, control_shadow, lerp_color, motion_settings, paint_soft_shadow,
-    scale_alpha, scale_rect_centered, DURATION_LEAD_S, DURATION_MICRO_S, DURATION_SPATIAL_S,
-    DURATION_TRAIL_S, PRESS_SCALE,
+    scale_alpha, scale_rect_centered, snap_transition, DURATION_LEAD_S, DURATION_MICRO_S,
+    DURATION_SPATIAL_S, DURATION_TRAIL_S, PRESS_SCALE,
 };
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring_corners};
@@ -343,38 +343,77 @@ fn paint(
         }
     }
 
-    // Gliding indicator pill with leading-edge (160 ms) / trailing-edge (215 ms) physics.
+    // Gliding indicator pill with leading-edge (160 ms) / trailing-edge (215 ms)
+    // physics on selection changes; layout/resize changes with a fixed selection
+    // snap immediately so the pill never trails behind a shrinking track.
+    #[derive(Clone, Copy, Debug)]
+    struct SegMem {
+        selected: usize,
+        prev_left: f32,
+        gliding: bool,
+        dir: i8,
+    }
+
     if let Some(sel) = rects.get(control.selected) {
         let target_left = (sel.left() - rect.left()) + 2.0;
         let target_right = (sel.right() - rect.left()) - 2.0;
-        let dir_key = id.with("seg_prev_left");
-        let prev_left = ui
-            .ctx()
-            .data(|d| d.get_temp::<f32>(dir_key))
-            .unwrap_or(target_left);
-        let (left_dur, right_dur) = if target_left > prev_left + 0.5 {
-            (DURATION_TRAIL_S, DURATION_LEAD_S)
-        } else if target_left < prev_left - 0.5 {
-            (DURATION_LEAD_S, DURATION_TRAIL_S)
-        } else {
-            (DURATION_SPATIAL_S, DURATION_SPATIAL_S)
-        };
-        ui.ctx().data_mut(|d| d.insert_temp(dir_key, target_left));
+        let mem_key = id.with("seg_pill_mem");
+        let left_id = id.with("seg_pill_left");
+        let right_id = id.with("seg_pill_right");
+        let prev = ui.ctx().data(|d| d.get_temp::<SegMem>(mem_key));
+        let selection_changed = prev.is_some_and(|m| m.selected != control.selected);
+        let should_glide = selection_changed || prev.is_some_and(|m| m.gliding);
 
-        let (cur_left, _) = animate_eased(
-            ui.ctx(),
-            id.with("seg_pill_left"),
-            target_left,
-            left_dur,
-            settings.reduced_motion,
-        );
-        let (cur_right, _) = animate_eased(
-            ui.ctx(),
-            id.with("seg_pill_right"),
-            target_right,
-            right_dur,
-            settings.reduced_motion,
-        );
+        let (cur_left, cur_right, still_gliding, dir) = if !should_glide || settings.reduced_motion
+        {
+            snap_transition(ui.ctx(), left_id, target_left);
+            snap_transition(ui.ctx(), right_id, target_right);
+            (target_left, target_right, false, 0)
+        } else {
+            let dir = if selection_changed {
+                let prev_left = prev.map_or(target_left, |m| m.prev_left);
+                if target_left > prev_left + 0.5 {
+                    1
+                } else if target_left < prev_left - 0.5 {
+                    -1
+                } else {
+                    0
+                }
+            } else {
+                prev.map_or(0, |m| m.dir)
+            };
+            let (left_dur, right_dur) = match dir {
+                1 => (DURATION_TRAIL_S, DURATION_LEAD_S),
+                -1 => (DURATION_LEAD_S, DURATION_TRAIL_S),
+                _ => (DURATION_SPATIAL_S, DURATION_SPATIAL_S),
+            };
+            let (l, anim_l) = animate_eased(
+                ui.ctx(),
+                left_id,
+                target_left,
+                left_dur,
+                settings.reduced_motion,
+            );
+            let (r, anim_r) = animate_eased(
+                ui.ctx(),
+                right_id,
+                target_right,
+                right_dur,
+                settings.reduced_motion,
+            );
+            (l, r, anim_l || anim_r, dir)
+        };
+        ui.ctx().data_mut(|d| {
+            d.insert_temp(
+                mem_key,
+                SegMem {
+                    selected: control.selected,
+                    prev_left: target_left,
+                    gliding: still_gliding,
+                    dir,
+                },
+            )
+        });
         let any_pressed = options
             .iter()
             .zip(control.options)
