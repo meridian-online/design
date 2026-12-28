@@ -24,7 +24,7 @@ use meridian_design::control::TAB_BAR_WIDTH;
 use meridian_design::{radius, semantic};
 
 use crate::motion::{
-    animate_eased, clear_transition, lerp_color, motion_settings, DURATION_LEAD_S,
+    animate_eased, clear_transition, lerp_color, motion_settings, snap_transition, DURATION_LEAD_S,
     DURATION_MICRO_S, DURATION_SPATIAL_S, DURATION_TRAIL_S,
 };
 use crate::theme::to_color32;
@@ -192,41 +192,81 @@ pub fn line_tabs(ui: &mut egui::Ui, tabs: LineTabs<'_>) -> LineTabsResponse {
         );
         painter.rect_filled(rule, radius::NONE, to_color32(sem.borders.divider));
 
-        // Gliding square active indicator bar with leading/trailing physics.
+        // Gliding square active indicator bar with leading/trailing physics on
+        // open-tab changes; label or layout width changes with the same tab
+        // open snap immediately so the bar never lags behind a resized label.
+        #[derive(Clone, Copy, Debug)]
+        struct LineTabsMem {
+            open: usize,
+            prev_left: f32,
+            gliding: bool,
+            dir: i8,
+        }
+
         if let Some(open_word) = words.get(tabs.open) {
             let ink = tabs
                 .bar_ink
                 .unwrap_or_else(|| to_color32(sem.tabs.active_bar));
             let target_left = open_word.cell.left() - strip.left();
             let target_right = open_word.cell.right() - strip.left();
-            let dir_key = response.id.with("ltab_prev_left");
-            let prev_left = ui
-                .ctx()
-                .data(|d| d.get_temp::<f32>(dir_key))
-                .unwrap_or(target_left);
-            let (left_dur, right_dur) = if target_left > prev_left + 0.5 {
-                (DURATION_TRAIL_S, DURATION_LEAD_S)
-            } else if target_left < prev_left - 0.5 {
-                (DURATION_LEAD_S, DURATION_TRAIL_S)
-            } else {
-                (DURATION_SPATIAL_S, DURATION_SPATIAL_S)
-            };
-            ui.ctx().data_mut(|d| d.insert_temp(dir_key, target_left));
+            let mem_key = response.id.with("ltab_bar_mem");
+            let left_id = response.id.with("ltab_bar_left");
+            let right_id = response.id.with("ltab_bar_right");
+            let prev = ui.ctx().data(|d| d.get_temp::<LineTabsMem>(mem_key));
+            let open_changed = prev.is_some_and(|m| m.open != tabs.open);
+            let should_glide = open_changed || prev.is_some_and(|m| m.gliding);
 
-            let (cur_left, _) = animate_eased(
-                ui.ctx(),
-                response.id.with("ltab_bar_left"),
-                target_left,
-                left_dur,
-                settings.reduced_motion,
-            );
-            let (cur_right, _) = animate_eased(
-                ui.ctx(),
-                response.id.with("ltab_bar_right"),
-                target_right,
-                right_dur,
-                settings.reduced_motion,
-            );
+            let (cur_left, cur_right, still_gliding, dir) =
+                if !should_glide || settings.reduced_motion {
+                    snap_transition(ui.ctx(), left_id, target_left);
+                    snap_transition(ui.ctx(), right_id, target_right);
+                    (target_left, target_right, false, 0)
+                } else {
+                    let dir = if open_changed {
+                        let prev_left = prev.map_or(target_left, |m| m.prev_left);
+                        if target_left > prev_left + 0.5 {
+                            1
+                        } else if target_left < prev_left - 0.5 {
+                            -1
+                        } else {
+                            0
+                        }
+                    } else {
+                        prev.map_or(0, |m| m.dir)
+                    };
+                    let (left_dur, right_dur) = match dir {
+                        1 => (DURATION_TRAIL_S, DURATION_LEAD_S),
+                        -1 => (DURATION_LEAD_S, DURATION_TRAIL_S),
+                        _ => (DURATION_SPATIAL_S, DURATION_SPATIAL_S),
+                    };
+                    let (l, anim_l) = animate_eased(
+                        ui.ctx(),
+                        left_id,
+                        target_left,
+                        left_dur,
+                        settings.reduced_motion,
+                    );
+                    let (r, anim_r) = animate_eased(
+                        ui.ctx(),
+                        right_id,
+                        target_right,
+                        right_dur,
+                        settings.reduced_motion,
+                    );
+                    (l, r, anim_l || anim_r, dir)
+                };
+            ui.ctx().data_mut(|d| {
+                d.insert_temp(
+                    mem_key,
+                    LineTabsMem {
+                        open: tabs.open,
+                        prev_left: target_left,
+                        gliding: still_gliding,
+                        dir,
+                    },
+                )
+            });
+
             let bar = Rect::from_min_max(
                 egui::pos2(strip.left() + cur_left, strip.bottom() - TAB_BAR_WIDTH),
                 egui::pos2(strip.left() + cur_right.max(cur_left + 4.0), strip.bottom()),

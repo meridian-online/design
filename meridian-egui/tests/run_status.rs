@@ -253,10 +253,12 @@ fn running_draws_the_bar_along_the_foot_at_done_over_total() {
         assert_eq!(fill.len(), 1, "{rects:?}");
         let want_track =
             Rect::from_min_max(egui::pos2(a.left(), a.bottom() - 2.0), a.right_bottom());
-        assert!(near_rect(track[0].rect, want_track), "{:?}", track[0]);
+        assert!(near_rect(track[0].clip, want_track), "{:?}", track[0]);
+        assert!(near_rect(track[0].rect, a), "{:?}", track[0]);
         let want_fill = Rect::from_min_size(want_track.min, egui::vec2(a.width() * 3.0 / 7.0, 2.0));
-        assert!(near_rect(fill[0].rect, want_fill), "{:?}", fill[0]);
-        common::assert_square(&[track[0], fill[0]], "the bar");
+        assert!(near_rect(fill[0].clip, want_fill), "{:?}", fill[0]);
+        assert!(near_rect(fill[0].rect, a), "{:?}", fill[0]);
+        common::assert_corner(&[track[0], fill[0]], CONTROL, "the bar");
     }
 }
 
@@ -275,7 +277,7 @@ fn done_past_total_fills_the_bar_and_a_total_of_zero_draws_the_track_alone() {
         let (track, fill) = track_and_fill(mode, &painted(&h, mode));
         assert_eq!(track.len(), 1);
         assert_eq!(fill.len(), 1);
-        assert!(near(fill[0].rect.width(), a.width()), "{:?}", fill[0]);
+        assert!(near(fill[0].clip.width(), a.width()), "{:?}", fill[0]);
 
         for done in [0, 4] {
             let h = drawn(

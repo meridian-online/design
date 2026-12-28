@@ -8,9 +8,11 @@
 //! - running: the step in Medium primary (when given), then `"{done} of
 //!   {total}"` in secondary. Along its foot lies a `TAB_BAR_WIDTH` bar the
 //!   area's full width, in the progress track ink with the progress bar ink
-//!   over `done / total` of it, square. The bar is laid over the words and
-//!   claims no width of its own, so the area is the same width whether or not
-//!   a run has progress to show, and does not jump when a run starts;
+//!   over `done / total` of it, clipped to the area's rounded foot so neither
+//!   end overhangs the `radius::CONTROL` corners. The bar is laid over the
+//!   words and claims no width of its own, so the area is the same width
+//!   whether or not a run has progress to show, and does not jump when a run
+//!   starts;
 //! - ran: `when` in secondary and `age` in muted, with the mark the caller
 //!   gives (fresh, stale or failed);
 //! - not run: the ring and the caller's `label` in muted.
@@ -37,7 +39,6 @@
 use egui::text::LayoutJob;
 use egui::{Color32, CornerRadius, FontId, Rect, Sense, TextFormat, UiBuilder, Vec2};
 use meridian_design::control::{CHROME_MD, ICON_SM, TAB_BAR_WIDTH};
-use meridian_design::radius;
 use meridian_design::semantic;
 use meridian_design::spacing::ROW_GRID;
 use meridian_design::typography::UI_SIZE;
@@ -230,17 +231,26 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
             x += w + gap;
         }
         if let Some((done, total)) = progress {
-            painter.rect_filled(bar_rect, radius::NONE, c(sem.feedback.progress_track));
+            // Clip the 2 px track and done band to the area's rounded foot so
+            // they follow the `radius::CONTROL` corners without protruding.
+            let track_clip = painter.clip_rect().intersect(bar_rect);
+            painter.with_clip_rect(track_clip).rect_filled(
+                rect,
+                corner,
+                c(sem.feedback.progress_track),
+            );
             // A total of zero has nothing to be a fraction of; done past total
             // is all of it.
             if total > 0 && done > 0 {
                 let fraction = (done as f32 / total as f32).min(1.0);
-                painter.rect_filled(
-                    Rect::from_min_size(
-                        bar_rect.min,
-                        Vec2::new(bar_rect.width() * fraction, bar_rect.height()),
-                    ),
-                    radius::NONE,
+                let done_band = Rect::from_min_size(
+                    bar_rect.min,
+                    Vec2::new(bar_rect.width() * fraction, bar_rect.height()),
+                );
+                let bar_clip = painter.clip_rect().intersect(done_band);
+                painter.with_clip_rect(bar_clip).rect_filled(
+                    rect,
+                    corner,
                     c(sem.feedback.progress_bar),
                 );
             }
