@@ -24,7 +24,7 @@
 
 use egui::{Color32, Rect, Sense, UiBuilder};
 use meridian_design::control::ROW_BAR_WIDTH;
-use meridian_design::{radius, semantic, Role};
+use meridian_design::{radius, semantic};
 
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
@@ -64,11 +64,12 @@ impl RowHeight {
 #[derive(Clone, Copy, Debug)]
 pub struct ListRow {
     height: RowHeight,
+    custom_height: Option<f32>,
     selected: bool,
     bar_ink: Option<Color32>,
     inert: bool,
     no_pointer_fill: bool,
-    wash: bool,
+    no_background: bool,
 }
 
 impl ListRow {
@@ -77,12 +78,28 @@ impl ListRow {
     pub fn new(height: RowHeight) -> Self {
         Self {
             height,
+            custom_height: None,
             selected: false,
             bar_ink: None,
             inert: false,
             no_pointer_fill: false,
-            wash: false,
+            no_background: false,
         }
+    }
+
+    /// Override row height in logical pixels (used by chrome-height menu rows).
+    #[must_use]
+    pub(crate) fn with_height(mut self, height: f32) -> Self {
+        self.custom_height = Some(height);
+        self
+    }
+
+    /// Suppress `list_row`'s own background fills and cursor bar so a caller
+    /// painting concentric inset surfaces owns the entire background pass.
+    #[must_use]
+    pub(crate) fn no_background(mut self) -> Self {
+        self.no_background = true;
+        self
     }
 
     /// The pointer draws no fill on the row (hover or pressed) but the row still
@@ -100,16 +117,6 @@ impl ListRow {
     pub(crate) fn inert(mut self) -> Self {
         self.no_pointer_fill = true;
         self.inert = true;
-        self
-    }
-
-    /// The row is the selected thing — the node a canvas shows — rather than
-    /// where the keys act: the selection wash (`rows.selected_background`) with
-    /// a 1px inside rule in `rows.selected_border`, over any pointer fill. The
-    /// cursor's bar, when the row also has the cursor, is drawn over the rule.
-    #[must_use]
-    pub(crate) fn wash(mut self, on: bool) -> Self {
-        self.wash = on;
         self
     }
 
@@ -177,10 +184,8 @@ impl<R> ListRowResponse<R> {
 /// The bar is in the token's ink unless the caller passes one with
 /// [`ListRow::bar_ink`].
 ///
-/// State precedence: the selection wash (a crate-internal option for a row
-/// that is the selected thing) > under the cursor > pressed > hovered >
-/// nothing, so the cursor survives losing the pointer. The cursor's bar is drawn
-/// over the wash.
+/// State precedence: under the cursor > pressed > hovered > nothing, so the
+/// cursor survives losing the pointer.
 pub fn list_row<R>(
     ui: &mut egui::Ui,
     row: ListRow,
@@ -190,7 +195,7 @@ pub fn list_row<R>(
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
 
-    let height = row.height.px(t);
+    let height = row.custom_height.unwrap_or_else(|| row.height.px(t));
     let desired = egui::vec2(ui.available_width(), height);
     let sense = if row.inert {
         Sense::hover()
@@ -205,24 +210,19 @@ pub fn list_row<R>(
         pressed: !row.no_pointer_fill && response.is_pointer_button_down_on(),
     };
 
-    if ui.is_rect_visible(rect) {
+    if !row.no_background && ui.is_rect_visible(rect) {
         let rows = &sem.rows;
-        let fill = if row.wash {
-            None
-        } else if state.selected {
+        let (hover_bg, active_bg) = crate::overlay::row_hover_active(ui.ctx(), dark);
+        let fill = if state.selected {
             Some(rows.cursor_background)
         } else if state.pressed {
-            // The rows vocabulary has no pressed slot; the neutral role's
-            // active state is the token for "a chrome-wearing control, held".
-            Some(sem.role(Role::Neutral).background.active)
+            Some(active_bg)
         } else if state.hovered {
-            Some(rows.hover_background)
+            Some(hover_bg)
         } else {
             None
         };
-        if row.wash {
-            paint_wash(ui.painter(), rect, dark);
-        } else if let Some(fill) = fill {
+        if let Some(fill) = fill {
             ui.painter()
                 .rect_filled(rect, radius::NONE, to_color32(fill));
         }
@@ -246,20 +246,6 @@ pub fn list_row<R>(
         state,
         inner,
     }
-}
-
-/// The selection wash on `rect`: `rows.selected_background` with a 1px inside
-/// rule in `rows.selected_border`, as one square shape. The thing that is
-/// selected — a focused step row, a focused thin step mark — wears it.
-pub(crate) fn paint_wash(painter: &egui::Painter, rect: Rect, dark: bool) {
-    let rows = &semantic(dark).rows;
-    painter.rect(
-        rect,
-        radius::NONE,
-        to_color32(rows.selected_background),
-        egui::Stroke::new(1.0, to_color32(rows.selected_border)),
-        egui::StrokeKind::Inside,
-    );
 }
 
 #[cfg(test)]

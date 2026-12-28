@@ -1,13 +1,13 @@
 //! The ribbon's tab strip, and the key tip that names a key over a target.
 //!
-//! [`ribbon_tabs`] is a 24 strip on the title-bar surface with one 1px rule
-//! along its foot. A tab is its label with `SPACE_5` either side. The open tab
-//! is a cell: the raised surface with a 1px rule on its top and sides, its top
-//! corners round and no rule below, so it covers the strip's rule and joins the
-//! row beneath it. A contextual tab follows a divider and wears the Maritime
-//! wash; open, it is the same cell with a 2px Maritime bar on its top edge. The
-//! strip can be collapsed, and then no tab is open and the selected one is
-//! marked by its label alone: Medium, in the primary ink.
+//! [`ribbon_tabs`] is a `28px` (`CHROME_MD`) strip on the title-bar surface
+//! with one 1px rule along its foot. A tab is its label with `SPACE_5` either
+//! side. The open tab is a cell: the raised surface with a 1px rule on its top
+//! and sides, its top corners round and no rule below, so it covers the strip's
+//! rule and joins the row beneath it. A contextual tab follows a divider and
+//! wears the Maritime wash; open, it is the same cell with a 2px Maritime bar
+//! on its top edge. The strip can be collapsed, and then no tab is open and the
+//! selected one is marked by its label alone: Medium, in the primary ink.
 //!
 //! The contextual tab is the one place this module reads a raw scale: its wash,
 //! bar and inks are Maritime steps 3, 9, 11 and 12, as the sheet draws them. No
@@ -16,26 +16,30 @@
 //! wash, so a change to one would silently move the other. If a second surface
 //! needs the same tint, it earns a semantic name and this reads it.
 //!
-//! [`ribbon_row`] is the command row beneath it: a 32 band on the raised
-//! surface with a 1px rule along its foot, holding groups of quiet buttons
-//! divided by a 1px rule. When the row is narrower than its commands it drops
-//! their labels from the trailing end, one command at a time, until it fits;
-//! the icon and the key remain. Narrower than that, it clips at its trailing
-//! edge and what is clipped takes no pointer. With its key tips on, no command
-//! moves: each hides its own keycap and leaves the slot empty, and its tip sits
-//! at the trailing bottom corner of its label, or of its icon when the label is
-//! dropped, so the tip stays beside the word it names rather than a slot past
-//! it, nearer the next command.
+//! [`ribbon_row`] is the command row beneath it: a `36px` (`BAND_HEIGHT`)
+//! square band on the raised surface with a 1px rule along its foot, holding
+//! groups of quiet buttons divided by a 1px rule. Inside a general
+//! [`crate::Popover::show`] (the collapsed ribbon's dropped row), it omits its
+//! square band fill and foot rule so the commands sit directly on the rounded
+//! overlay card and use the overlay hover/active fills. When the row is narrower than
+//! its commands it drops their labels from the trailing end, one command at a
+//! time, until it fits; the icon and the key remain. Narrower than that, it
+//! clips at its trailing edge and what is clipped takes no pointer. With its
+//! key tips on, no command moves: each hides its own keycap and leaves the slot
+//! empty, and its tip sits at the trailing bottom corner of its label, or of
+//! its icon when the label is dropped, so the tip stays beside the word it
+//! names rather than a slot past it, nearer the next command.
 //!
-//! The caller holds which tab is selected and whether the strip is collapsed;
-//! nothing is kept between frames. A click on any tab, the selected one
-//! included, and a double click are reported. The labels and keystrokes are the
-//! caller's strings.
+//! The caller holds which tab is selected and whether the strip is collapsed.
+//! Only the command row's buttons ease on hover and press (`paint_button`,
+//! honouring [`crate::MotionSettings`]); ribbon tabs switch on the next frame.
+//! A click on any tab, the selected one included, and a double click are
+//! reported. The labels and keystrokes are the caller's strings.
 //!
 //! [`key_tip`] draws a 21 keycap at a target's trailing bottom corner, on a
-//! layer above everything else and casting the overlay's hard shadow. A strip
-//! draws one over each tab with a keystroke when its key tips are on, and the
-//! tabs do not move when they are.
+//! layer above everything else and casting a subtle diffused control shadow. A
+//! strip draws one over each tab with a keystroke when its key tips are on, and
+//! the tabs do not move when they are.
 
 use std::sync::Arc;
 
@@ -43,17 +47,18 @@ use egui::{
     Color32, CornerRadius, FontId, Galley, Id, LayerId, Order, Rect, Sense, TextStyle, UiBuilder,
     Vec2,
 };
-use meridian_design::control::TAB_BAR_WIDTH;
+use meridian_design::control::{CHROME_MD, TAB_BAR_WIDTH};
 use meridian_design::focus;
 use meridian_design::radius;
 use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
 use meridian_design::semantic;
-use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
+use meridian_design::spacing::BAND_HEIGHT;
 
 use crate::button::{
     button_size, content_end, mark_unavailable, paint_button, Button, ButtonPaint, Weight,
 };
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
+use crate::motion::control_shadow;
 use crate::theme::to_color32;
 use crate::widgets::{
     cap_centred_galley_top, focus_ring_corners, medium_family, paint_open_cell, OpenSide,
@@ -182,12 +187,12 @@ fn maritime(dark: bool, step: usize) -> Color32 {
 
 /// Draw the strip and report what was done to it.
 ///
-/// It is as wide as the room `ui` has left, 24 tall. Tabs past its trailing
-/// edge are clipped and take no pointer.
+/// It is as wide as the room `ui` has left, `28px` (`CHROME_MD`) tall. Tabs
+/// past its trailing edge are clipped and take no pointer.
 pub fn ribbon_tabs(ui: &mut egui::Ui, tabs: RibbonTabs<'_>) -> RibbonTabsResponse {
     let t = ui.tokens();
     let (strip, response) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(0.0), ROW_GRID),
+        Vec2::new(ui.available_width().max(0.0), CHROME_MD),
         Sense::hover(),
     );
     let side = t.space[4];
@@ -338,12 +343,20 @@ fn paint(
             );
             if cell.contextual {
                 let top = rect.top() + 1.0;
-                painter.rect_filled(
-                    Rect::from_min_max(
-                        egui::pos2(rect.left() + 1.0, top),
-                        egui::pos2(rect.right() - 1.0, top + TAB_BAR_WIDTH),
-                    ),
-                    CornerRadius::ZERO,
+                let band = Rect::from_min_max(
+                    egui::pos2(rect.left() + 1.0, top),
+                    egui::pos2(rect.right() - 1.0, top + TAB_BAR_WIDTH),
+                );
+                // Clip the 2 px accent bar to the rounded interior of the tab
+                // cell so it follows the 6 px top corners without protruding.
+                let inner = Rect::from_min_max(
+                    egui::pos2(rect.left() + 1.0, top),
+                    egui::pos2(rect.right() - 1.0, rect.bottom()),
+                );
+                let clip = painter.clip_rect().intersect(band);
+                painter.with_clip_rect(clip).rect_filled(
+                    inner,
+                    top_corners(corner.saturating_sub(1)),
                     maritime(dark, 9),
                 );
             }
@@ -382,7 +395,7 @@ fn paint(
 
 /// Draw a keycap of the row size (21 tall) at `target`'s trailing bottom
 /// corner, offset from it by a quarter of its width and half its height, on a
-/// layer above the rest and casting the overlay's hard shadow. It senses
+/// layer above the rest and casting a subtle diffused control shadow. It senses
 /// nothing and is read as a label carrying the keystroke.
 pub fn key_tip(ui: &egui::Ui, target: Rect, keystroke: &str) {
     key_tip_inked(ui, target, keystroke, KeyInk::Plain);
@@ -414,7 +427,7 @@ pub(crate) fn key_tip_inked(ui: &egui::Ui, target: Rect, keystroke: &str, ink: K
     tip.set_clip_rect(ctx.content_rect());
     let (rect, response) = tip.allocate_exact_size(size, Sense::empty());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, keystroke));
-    let shadow = tip.visuals().popup_shadow;
+    let shadow = control_shadow(tip.visuals().dark_mode, 0.5);
     let chip = CornerRadius::same(radius::CHIP.round() as u8);
     tip.painter().add(shadow.as_shape(rect, chip));
     paint_key(&tip, rect, keystroke, KeySize::Row, ink);
@@ -546,7 +559,9 @@ fn lay_out<'a>(
 ///
 /// It fills `ui.available_width()`, so it belongs in a bounded layout: in an
 /// unbounded one (a horizontal scroll area) it takes whatever width that
-/// reports. It is `BAND_HEIGHT` tall. While its
+/// reports. It is `BAND_HEIGHT` tall. Inside a general [`crate::Popover::show`]
+/// it omits its square band fill and foot rule so the commands sit directly on
+/// the rounded overlay card. While its
 /// commands are wider than that it drops the label of the last command that
 /// still has one (a command with an icon; one without keeps its label), and
 /// what still does not fit is clipped at its trailing edge.
@@ -612,12 +627,14 @@ pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
     if ui.is_rect_visible(band) {
         let sem = semantic(list.visuals().dark_mode);
         let painter = list.painter();
-        painter.rect_filled(band, CornerRadius::ZERO, to_color32(sem.surfaces.raised));
-        painter.rect_filled(
-            Rect::from_min_max(egui::pos2(band.left(), band.bottom() - 1.0), band.max),
-            CornerRadius::ZERO,
-            to_color32(sem.borders.subtle),
-        );
+        if !crate::popover::in_general_popover(list.ctx()) {
+            painter.rect_filled(band, CornerRadius::ZERO, to_color32(sem.surfaces.raised));
+            painter.rect_filled(
+                Rect::from_min_max(egui::pos2(band.left(), band.bottom() - 1.0), band.max),
+                CornerRadius::ZERO,
+                to_color32(sem.borders.subtle),
+            );
+        }
         for d in &dividers {
             painter.rect_filled(*d, CornerRadius::ZERO, to_color32(sem.borders.subtle));
         }
@@ -630,6 +647,7 @@ pub fn ribbon_row(ui: &mut egui::Ui, row: RibbonRow<'_>) -> RibbonRowResponse {
                     hovered: r.hovered(),
                     pressed: r.is_pointer_button_down_on(),
                     focused: r.has_focus(),
+                    id: Some(r.id),
                     ..c.paint(&row)
                 },
             );

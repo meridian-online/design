@@ -26,7 +26,8 @@
 
 * { box-sizing: border-box; }
 html { background: var(--m-gray-5); }
-body { margin: 0; padding: var(--m-space-7) var(--m-space-8) var(--m-space-9); font: var(--m-font-size-ui)/1.45 var(--m-font-sans), sans-serif; color: var(--m-text-primary); }
+body { margin: 0; padding: 0 0 var(--m-space-9); font: var(--m-font-size-ui)/1.45 var(--m-font-sans), sans-serif; color: var(--m-text-primary); }
+.page-shell { padding: var(--m-space-6) var(--m-space-8) 0; }
 h1 { font-size: 16px; font-weight: 600; margin: 0 0 var(--m-space-2); }
 h2 { font-size: 14px; font-weight: 600; margin: var(--m-space-9) 0 var(--m-space-2); padding-top: var(--m-space-5); border-top: var(--m-hairline) solid var(--m-border-strong); }
 h2 small { font-weight: 400; color: var(--m-text-secondary); font-size: var(--m-font-size-ui); margin-left: var(--m-space-4); }
@@ -67,45 +68,45 @@ figure.wide { width: 100%; align-items: stretch; }
 .kc.solid { background: transparent; color: var(--m-text-on-solid); border-color: var(--m-keycap-on-solid-rule); border-bottom-color: var(--m-keycap-on-solid-foot); }
 .kc kbd { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
 
-/* A keycap inside a control. The full keycap is 21 tall, and a 24 control draws
-   its focus ring 2px inside its edge, which leaves 20: the ring would run through
-   the cap. Inside a button or a segmented option the cap is therefore 16 tall
-   and sits 4 (SPACE_2) from the control's top, bottom and trailing edge alike,
-   which clears the ring by 2 on all three sides. .full keeps the 21 cap. Its
-   line is the 16 cap less its padding (a hairline above, none below), its top
-   hairline and its foot: 16 - 1 - 1 - 2 = 12. */
+/* A keycap inside a control. The full keycap is 21 tall; inside a 28
+   (--m-control-md) control, the 16 (--m-keycap-height-in-control) cap sits 6
+   (--m-keycap-inset-in-control) from the top, bottom and trailing edges, which
+   clears the 2px-inset focus ring cleanly on all three sides. .full keeps the
+   21 cap. Its line is the 16 cap less its padding (a hairline above, none
+   below), its top hairline and its foot: 16 - 1 - 1 - 2 = 12. */
 .btn .kc:not(.full), .seg .kc:not(.full) { line-height: calc(var(--m-keycap-height-in-control) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)); padding: var(--m-hairline) var(--m-space-2) 0; }
 .btn.lg { height: var(--m-control-lg); }
-.btn.lg:has(.kc) { padding-right: var(--m-space-2); }
+.btn.lg:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-hairline)); }
 .btn.flush { padding-right: 0; }
 .btn.flush .key { align-self: stretch; display: flex; align-items: center; padding: 0 var(--m-space-3); margin-left: var(--m-space-1); border-left: var(--m-hairline) solid var(--m-neutral-border); font: var(--m-font-size-chart) var(--m-font-mono), monospace; font-feature-settings: "calt" 0; color: var(--m-text-secondary); }
 .btn.primary.flush .key { border-left-color: var(--m-keycap-on-solid-rule); color: var(--m-text-on-solid); }
 
 /* ---------- 1. button ---------- */
-.btn { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); padding: 0 var(--m-space-4); background: var(--m-neutral-bg); border: var(--m-hairline) solid var(--m-neutral-border); color: var(--m-neutral-fg); font: inherit; white-space: nowrap; cursor: default; }
-.btn:has(.kc) { padding-right: calc(var(--m-space-2) - var(--m-hairline)); }
+.btn { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); padding: 0 var(--m-chrome-pad-x); background: var(--m-neutral-bg); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-control); color: var(--m-neutral-fg); font: inherit; white-space: nowrap; cursor: default; }
+.btn:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-hairline)); }
 .btn.flush:has(.key) { padding-right: 0; }
 .btn .ic { color: var(--m-text-secondary); }
-.btn.is-hover, .btn:not(.is-off):not(.still):hover { background: var(--m-neutral-bg-hover); border-color: var(--m-neutral-border-hover); }
-.btn.is-active { background: var(--m-neutral-bg-active); border-color: var(--m-neutral-border-active); }
-.btn.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
-.btn.is-off { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); color: var(--m-text-disabled); }
+.btn.is-hover, .btn:not(.is-off):not(.still):hover { background: var(--m-neutral-bg-hover); box-shadow: var(--m-shadow-control-hover); }
+.btn.is-active { background: var(--m-neutral-bg-active); box-shadow: var(--m-shadow-control); }
+.btn.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control); }
+.btn.is-off { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); box-shadow: none; color: var(--m-text-disabled); }
 .btn.is-off .ic { color: var(--m-text-disabled); }
 .btn.sm { height: var(--m-control-sm); padding: 0 var(--m-space-3); }
 .btn.icon-only { padding: 0; width: var(--m-control-md); justify-content: center; }
 
-.btn.primary { background: var(--m-accent-bg); border-color: var(--m-accent-border); color: var(--m-accent-fg); }
+.btn.primary { background: var(--m-accent-bg); border-color: var(--m-accent-border); box-shadow: none; color: var(--m-accent-fg); }
 .btn.primary .ic { color: var(--m-accent-fg); }
-.btn.primary.is-hover, .btn.primary:not(.is-off):not(.still):hover { background: var(--m-accent-bg-hover); border-color: var(--m-accent-border-hover); }
-.btn.primary.is-active { background: var(--m-accent-bg-active); border-color: var(--m-accent-border-active); }
+.btn.primary.is-hover, .btn.primary:not(.is-off):not(.still):hover { background: var(--m-accent-bg-hover); border-color: var(--m-accent-border-hover); box-shadow: none; }
+.btn.primary.is-active { background: var(--m-accent-bg-active); border-color: var(--m-accent-border-active); box-shadow: none; }
 .btn.primary.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid); }
-.btn.primary.is-off { background: var(--m-accent-bg-disabled); border-color: var(--m-accent-border-disabled); color: var(--m-accent-fg-disabled); }
+.btn.primary.is-off { background: var(--m-accent-bg-disabled); border-color: var(--m-accent-border-disabled); box-shadow: none; color: var(--m-accent-fg-disabled); }
 .btn.primary.is-off .ic { color: var(--m-accent-fg-disabled); }
 
-.btn.quiet { background: transparent; border-color: transparent; }
-.btn.quiet.is-hover, .btn.quiet:not(.is-off):not(.still):hover { background: var(--m-neutral-bg-hover); border-color: transparent; }
-.btn.quiet.is-active { background: var(--m-neutral-bg-active); border-color: transparent; }
-.btn.quiet.is-off { background: transparent; border-color: transparent; }
+.btn.quiet { background: transparent; border-color: transparent; box-shadow: none; }
+.btn.quiet.is-hover, .btn.quiet:not(.is-off):not(.still):hover { background: var(--m-neutral-bg-hover); border-color: transparent; box-shadow: none; }
+.btn.quiet.is-active { background: var(--m-neutral-bg-active); border-color: transparent; box-shadow: none; }
+.btn.quiet.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.btn.quiet.is-off { background: transparent; border-color: transparent; box-shadow: none; }
 
 /* ---------- 2. text field ---------- */
 .fld { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-control-md); width: 200px; padding: 0 var(--m-space-3); background: var(--m-surface-sunken); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-control); color: var(--m-text-primary); }
@@ -140,7 +141,7 @@ figure.wide { width: 100%; align-items: stretch; }
 
 /* ---------- 3. ribbon tabs, 4. ribbon row ---------- */
 .rib { background: var(--m-title-bar-bg); position: relative; }
-.rtabs { display: flex; align-items: stretch; height: var(--m-row-grid); padding: 0 var(--m-space-4); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
+.rtabs { display: flex; align-items: stretch; height: var(--m-control-md); padding: 0 var(--m-space-4); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
 .rtab { position: relative; display: flex; align-items: center; padding: 0 var(--m-space-5); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-bottom: none; }
 .rtab.is-hover, .rtab:hover { color: var(--m-text-primary); }
 .rtab.is-pressed { background: var(--m-surface-frame-active); color: var(--m-text-primary); }
@@ -153,7 +154,7 @@ figure.wide { width: 100%; align-items: stretch; }
 .rrow { display: flex; align-items: center; height: var(--m-band-height); padding: 0 var(--m-space-4); gap: var(--m-space-1); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); overflow: hidden; }
 .rgrp { display: flex; align-items: center; gap: var(--m-space-1); }
 .rgrp + .rgrp::before { content: ""; width: var(--m-hairline); height: var(--m-space-6); background: var(--m-border-subtle); margin: 0 var(--m-space-3); }
-.rrow .btn.bare { padding: 0 calc(var(--m-space-2) - var(--m-hairline)) 0 var(--m-space-3); }
+.rrow .btn.bare { padding: 0 calc(var(--m-keycap-inset-in-control) - var(--m-hairline)) 0 var(--m-space-3); }
 /* A: the open tab is a cell joined to the command row beneath it. */
 .rib.a .rtab.open { background: var(--m-surface-raised); border-color: var(--m-border-subtle); color: var(--m-text-primary); font-weight: 500; box-shadow: 0 var(--m-hairline) 0 var(--m-surface-raised); }
 .rib.a .rtab.ctx.open { background: var(--m-surface-raised); box-shadow: 0 var(--m-hairline) 0 var(--m-surface-raised), inset 0 var(--m-tab-bar-width) 0 var(--m-maritime-9); color: var(--m-maritime-12); }
@@ -165,7 +166,7 @@ figure.wide { width: 100%; align-items: stretch; }
 
 /* composed: the key tip, a keycap on the target's bottom edge */
 .tipped { position: relative; }
-.tipped > .kc.tip { position: absolute; right: 0; bottom: 0; transform: translate(25%, 50%); z-index: 3; box-shadow: var(--m-shadow-overlay); }
+.tipped > .kc.tip { position: absolute; right: 0; bottom: 0; transform: translate(25%, 50%); z-index: 3; box-shadow: var(--m-shadow-control-hover); }
 /* a command's tip sits at the end of its label, which stands the button's full
    height so its bottom corner is the button's; the own keycap is hidden and
    keeps its slot, so nothing moves when tips come on */
@@ -173,19 +174,25 @@ figure.wide { width: 100%; align-items: stretch; }
 .kc.gone { visibility: hidden; }
 
 /* ---------- 5. popover ---------- */
-.pop { background: var(--m-popover-bg); border: var(--m-hairline) solid var(--m-border-default); box-shadow: var(--m-shadow-overlay); color: var(--m-text-primary); }
+.pop { background: var(--m-popover-bg); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-overlay); color: var(--m-text-primary); }
 .pop.reason { width: var(--m-popover-width); padding: var(--m-space-4) var(--m-space-5); display: flex; gap: var(--m-space-4); align-items: flex-start; }
 .pop.reason.wide { width: 320px; } /* the wider reason form, not picked: a candidate, so no token */
 .pop.reason p { margin: 0; flex: 1; color: var(--m-text-primary); }
 .anchor { display: flex; flex-direction: column; align-items: flex-start; gap: var(--m-space-2); }
 .anchor.up { flex-direction: column-reverse; }
-.pop.menu { width: var(--m-popover-width); padding: var(--m-space-2) 0; }
+.pop.menu { width: var(--m-popover-width); padding: var(--m-list-inset); }
+.pop.menu .mi { border-radius: var(--m-radius-control); overflow: hidden; }
+.pop.menu .mi.is-hover { background: var(--m-surface-overlay-hover); }
+.pop.menu .mi.is-pressed { background: var(--m-surface-overlay-active); }
+.pop.menu .msep { margin: var(--m-space-2) var(--m-space-3); }
 .pop.body { padding: 0; }
+.pop.body .btn.quiet:not(.is-off):not(.still):hover { background: var(--m-surface-overlay-hover); }
+.pop.body .btn.quiet.is-active, .pop.body .btn.quiet:not(.is-off):not(.still):active { background: var(--m-surface-overlay-active); }
 
 /* ---------- 6. segmented control ---------- */
 .seg { display: inline-flex; height: var(--m-control-md); }
-.seg .opt { display: flex; align-items: center; gap: var(--m-icon-label-gap); padding: 0 calc(var(--m-space-2) - var(--m-hairline)) 0 var(--m-space-4); color: var(--m-tabs-fg); border: var(--m-hairline) solid transparent; }
-.seg .opt.plain { padding: 0 var(--m-space-4); }
+.seg .opt { display: flex; align-items: center; gap: var(--m-icon-label-gap); padding: 0 calc(var(--m-keycap-inset-in-control) - var(--m-hairline)) 0 var(--m-chrome-pad-x); color: var(--m-tabs-fg); border: var(--m-hairline) solid transparent; }
+.seg .opt.plain { padding: 0 var(--m-chrome-pad-x); }
 .seg .opt.off { color: var(--m-text-disabled); }
 .seg.a { background: var(--m-tabs-segmented-bg); }
 .seg.a .opt.is-hover { color: var(--m-tabs-active-fg); }
@@ -199,15 +206,15 @@ figure.wide { width: 100%; align-items: stretch; }
 .seg.b .opt.on { background: var(--m-neutral-bg-selected); border-color: var(--m-neutral-border-selected); color: var(--m-neutral-fg-selected); }
 .seg.b .opt.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .seg.sm { height: var(--m-control-sm); }
-.phead { display: flex; align-items: center; gap: var(--m-space-3); height: var(--m-control-md); padding: 0 var(--m-space-3); background: var(--m-surface-header); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
+.phead { display: flex; align-items: center; gap: var(--m-space-3); height: var(--m-band-height); padding: 0 var(--m-space-3); background: var(--m-surface-header); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
 .phead .t { font-weight: 500; }
 .phead .ic { color: var(--m-text-secondary); }
 .phead .end { margin-left: auto; color: var(--m-text-secondary); font-variant-numeric: tabular-nums; }
 .phead.tall { padding-right: 0; }
 
 /* ---------- 7. section, 8. distribution bar ---------- */
-.insp { width: 280px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); }
-.sech { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-row-grid); padding: 0 var(--m-space-4) 0 var(--m-space-2); }
+.insp { width: 280px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); }
+.sech { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-control-md); padding: 0 var(--m-space-4) 0 var(--m-space-2); }
 .sech .ic { color: var(--m-text-muted); }
 .sech .n { margin-left: auto; color: var(--m-text-secondary); font-variant-numeric: tabular-nums; }
 .sech.is-hover { background: var(--m-accordion-hover-bg); }
@@ -243,7 +250,8 @@ figure.wide { width: 100%; align-items: stretch; }
 figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 /* ---------- 9. menu item (and the list row it is cut from) ---------- */
-.mi { display: flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-row-grid); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-primary); }
+.mi { display: flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-primary); }
+.mi.lrow { height: var(--m-row-grid); }
 .mi .chk { width: var(--m-icon-sm); height: var(--m-icon-sm); flex: none; color: var(--m-text-primary); }
 .mi .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mi .d { color: var(--m-text-muted); }
@@ -256,8 +264,9 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .msep { height: var(--m-hairline); background: var(--m-border-divider-overlay); margin: var(--m-space-2) 0; }
 
 /* ---------- 10. step row ---------- */
-.steps { width: 100%; max-width: 520px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); }
-.srow { display: flex; align-items: center; height: var(--m-row-grid); padding-right: var(--m-space-4); gap: var(--m-space-3); color: var(--m-text-primary); }
+.steps { width: 100%; max-width: 520px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); }
+.srow { position: relative; display: flex; align-items: center; height: var(--m-row-grid); padding-right: var(--m-space-4); gap: var(--m-space-3); color: var(--m-text-primary); }
+.srow > * { position: relative; z-index: 1; }
 .srow .gut { flex: none; height: var(--m-row-grid); display: block; }
 .srow .gut .edge { fill: none; stroke: var(--m-border-strong); stroke-width: var(--m-gutter-edge-stroke); }
 .srow .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -270,11 +279,23 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .srow .tl i.failed { background: var(--m-status-critical); }
 .srow .tl i.running { background: var(--m-progress-bar); }
 .srow .dur { flex: none; width: var(--m-duration-width); text-align: right; color: var(--m-text-muted); font-variant-numeric: tabular-nums; }
-.srow.is-hover { background: var(--m-rows-hover-bg); }
-.srow.is-pressed { background: var(--m-neutral-bg-active); }
-.srow.is-cursor { background: var(--m-rows-cursor-bg); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
-.fa .srow.is-focused { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
-.fa .srow.is-focused.is-cursor { background: var(--m-rows-selected-bg); box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar), inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
+.srow.is-hover::before,
+.srow.is-pressed::before,
+.srow.is-cursor::before,
+.fa .srow.is-focused::before {
+  content: "";
+  position: absolute;
+  inset: 1px 2px;
+  border-radius: var(--m-radius-chip);
+  z-index: 0;
+  pointer-events: none;
+}
+.srow.is-hover::before { background: var(--m-rows-hover-bg); }
+.srow.is-pressed::before { background: var(--m-neutral-bg-active); }
+.srow.is-cursor::before { background: var(--m-rows-cursor-bg); }
+.srow.is-cursor { box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
+.fa .srow.is-focused::before { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-surface-ring) var(--m-rows-selected-border); }
+.fa .srow.is-focused.is-cursor { box-shadow: inset var(--m-row-bar-width) 0 0 var(--m-rows-cursor-bar); }
 .fb .srow.is-focused .name { font-weight: 600; color: var(--m-text-primary); }
 .fb .srow.is-focused::after { content: ""; width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); background: var(--m-border-focus); flex: none; order: 9; }
 .tb .srow .tl { height: var(--m-row-grid); background: linear-gradient(to right, var(--m-gridline) var(--m-hairline), transparent var(--m-hairline)) 0 0 / 50% 100%; }
@@ -285,19 +306,20 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .mk svg { display: block; }
 .marks { display: grid; grid-template-columns: 210px repeat(5, 64px); align-items: center; row-gap: var(--m-space-4); }
 .marks .h { font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
-.thin { width: var(--m-step-mark-cell); background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); }
-.thin .cell { height: var(--m-row-grid); display: flex; align-items: center; justify-content: center; }
-.thin .cell.is-focused { background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-hairline) var(--m-rows-selected-border); }
-.thin .cell.is-hover { background: var(--m-rows-hover-bg); }
+.thin { width: var(--m-step-mark-cell); background: var(--m-surface-sidebar); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); }
+.thin .cell { position: relative; height: var(--m-row-grid); display: flex; align-items: center; justify-content: center; }
+.thin .cell > * { position: relative; z-index: 1; }
+.thin .cell.is-focused::before { content: ""; position: absolute; inset: 1px; border-radius: var(--m-radius-chip); background: var(--m-rows-selected-bg); box-shadow: inset 0 0 0 var(--m-surface-ring) var(--m-rows-selected-border); z-index: 0; }
+.thin .cell.is-hover { background: var(--m-rows-hover-bg); border-radius: var(--m-radius-chip); }
 /* The thin form straight on the window's frame: no band of its own, the frame's hover fill. */
-.thin.on-frame { background: var(--m-surface-frame); border: none; }
-.thin.on-frame .cell.is-hover { background: var(--m-surface-frame-hover); }
+.thin.on-frame { background: var(--m-surface-frame); border: none; box-shadow: none; }
+.thin.on-frame .cell.is-hover { background: var(--m-surface-frame-hover); border-radius: var(--m-radius-chip); }
 /* A hollow mark shows its ground through, as the component draws it. */
 .thin.on-frame .mk circle[stroke] { fill: none; }
 
 /* ---------- 11. vertical tab ---------- */
 .vtabs { width: 200px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); border-right: none; position: relative; }
-.vt { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-row-grid); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-right: none; border-left: none; }
+.vt { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-control-md); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-right: none; border-left: none; }
 .vt .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vt .l em { font-style: normal; color: var(--m-text-muted); }
 .vt .dirty { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); background: var(--m-text-secondary); flex: none; }
@@ -318,7 +340,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 /* ---------- 12. run status ---------- */
 .band { height: var(--m-band-height); display: flex; align-items: center; justify-content: center; background: var(--m-title-bar-bg); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-divider); padding: 0 var(--m-space-5); }
-.rs { position: relative; display: inline-flex; align-items: center; gap: var(--m-space-3); height: var(--m-row-grid); padding: 0 var(--m-space-4); color: var(--m-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rs { position: relative; display: inline-flex; align-items: center; gap: var(--m-space-3); height: var(--m-control-md); padding: 0 var(--m-space-4); color: var(--m-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rs b { font-weight: 500; color: var(--m-text-primary); }
 .rs .q { color: var(--m-text-muted); }
 .rs.is-hover { background: var(--m-surface-frame-hover); }
@@ -341,7 +363,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .callout .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--m-space-1); }
 .callout .title { font-weight: 500; color: var(--m-text-primary); }
 .callout .desc { color: var(--m-text-secondary); }
-.mcard { background: var(--m-surface-overlay); border: var(--m-hairline) solid var(--m-border-default); box-shadow: var(--m-shadow-modal); padding: var(--m-modal-padding); display: flex; flex-direction: column; gap: var(--m-section-gap); }
+.mcard { background: var(--m-surface-overlay); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-modal); padding: var(--m-modal-padding); display: flex; flex-direction: column; gap: var(--m-section-gap); }
 .w360 { width: 360px; }
 .w520 { width: 520px; }
 
@@ -356,9 +378,9 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .btn.quiet.on-frame.is-active { background: var(--m-surface-frame-active); }
 
 /* ---------- corners ----------
-   Every corner below reads a radius token from tokens.css: chips 2, controls 3,
-   cards 3. Rows, bars under tabs, rules and data marks have no corner to round
-   and stay square. */
+   Every corner below reads a radius token from tokens.css: chips 5, controls 6,
+   panels and cards 10. Rows, bars under tabs, rules, full-width bands and data
+   marks have no corner to round and stay square (--m-radius-none). */
 .kc, .srow .tl i, .vt .x { border-radius: var(--m-radius-chip); }
 .btn, .fld.boxed, .seg, .rs, .rtab.is-focus, .sech.is-focus { border-radius: var(--m-radius-control); }
 .seg .opt:first-child { border-radius: var(--m-radius-control) 0 0 var(--m-radius-control); }
@@ -372,45 +394,1287 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .pop.reason { overflow: visible; }
 .rs .pb, .rs .pb i { border-radius: var(--m-radius-chip); }
 .rs.a { overflow: hidden; }
-.rs.a .pb, .rs.a .pb i { border-radius: 0; }
+.rs.a .pb, .rs.a .pb i { border-radius: var(--m-radius-none); }
+.band, .sband, .rrow, .ltabs, .dist i, .stack i { border-radius: var(--m-radius-none); }
+
+/* =========================================================================
+   Theme visibility and reduced motion parity
+   ========================================================================= */
+html[data-theme-view="light"] .panes { grid-template-columns: 1fr; }
+html[data-theme-view="light"] .pane.dark { display: none; }
+html[data-theme-view="dark"] .panes { grid-template-columns: 1fr; }
+html[data-theme-view="dark"] .pane:not(.dark) { display: none; }
+
+/* Reduced motion parity: instant transitions, no ambient loops, still loading mark */
+html[data-reduced-motion="on"] *,
+html[data-reduced-motion="on"] *::before,
+html[data-reduced-motion="on"] *::after {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+  animation-duration: 0ms !important;
+  animation-iteration-count: 1 !important;
+}
+html[data-reduced-motion="on"] .ibtn:active:not(:disabled),
+html[data-reduced-motion="on"] .lseg.is-pressing .lseg-pill {
+  transform: none;
+}
+.load .still-l, .load .still-d { display: none; }
+html[data-reduced-motion="on"] .load .l,
+html[data-reduced-motion="on"] .load .d { display: none !important; }
+html[data-reduced-motion="on"] .load .still-l { display: block; }
+html[data-reduced-motion="on"] .dark .load .still-l { display: none; }
+html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
+
+/* ---------- Sticky Reference Control Bar ---------- */
+.wb-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--m-surface-raised);
+  border-bottom: var(--m-hairline) solid var(--m-border-subtle);
+  padding: var(--m-space-3) var(--m-space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-2);
+  box-shadow: var(--m-shadow-card);
+}
+.wb-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-3) var(--m-space-6);
+}
+.wb-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  font-weight: 600;
+  color: var(--m-text-primary);
+  margin-right: var(--m-space-2);
+}
+.wb-brand img { width: 16px; height: 16px; display: block; }
+.wb-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+}
+.wb-group-label {
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--m-label-tracking);
+  font-weight: 500;
+}
+.wb-pills {
+  display: inline-flex;
+  background: var(--m-surface-sunken);
+  border: var(--m-hairline) solid var(--m-border-subtle);
+  border-radius: var(--m-radius-control);
+  padding: var(--m-space-1);
+  gap: var(--m-space-1);
+}
+.wb-pill {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--m-text-secondary);
+  font: 500 var(--m-font-size-chart)/18px var(--m-font-sans), sans-serif;
+  padding: 2px 8px;
+  border-radius: calc(var(--m-radius-control) - var(--m-space-1));
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--m-motion-micro) ease, color var(--m-motion-micro) ease;
+}
+.wb-pill:hover { color: var(--m-text-primary); background: var(--m-rows-hover-bg); }
+.wb-pill[aria-pressed="true"] {
+  background: var(--m-surface-raised);
+  color: var(--m-text-primary);
+  box-shadow: var(--m-shadow-control);
+}
+.wb-pill:focus-visible { outline: var(--m-focus-ring-width) solid var(--m-border-focus); outline-offset: -1px; }
+.wb-nav-link {
+  margin-left: auto;
+  color: var(--m-text-link);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: var(--m-font-size-ui);
+  padding: 2px 6px;
+  border-radius: var(--m-radius-control);
+}
+.wb-nav-link:hover { color: var(--m-text-link-hover); background: var(--m-rows-hover-bg); }
+.wb-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-4);
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.wb-readout b { font-weight: 600; color: var(--m-text-primary); }
+.wb-readout .sep { color: var(--m-border-strong); }
+
+/* ---------- Live Feel-Test Playground Cards ---------- */
+.wb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--m-space-5);
+}
+@media (max-width: 1120px) {
+  .wb-grid { grid-template-columns: 1fr; }
+}
+.wb-card-wide { grid-column: 1 / -1; }
+.wb-split-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--m-space-5);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .wb-split-2 { grid-template-columns: 1fr; }
+}
+.wb-stack { display: flex; flex-direction: column; gap: var(--m-space-4); }
+.wb-card {
+  background: var(--m-surface-raised);
+  border: var(--m-hairline) solid transparent;
+  border-radius: var(--m-radius-panel);
+  box-shadow: var(--m-shadow-card);
+  padding: var(--m-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+  min-width: 0;
+  transition: box-shadow var(--m-motion-micro) ease, border-radius var(--m-motion-micro) ease;
+}
+.wb-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+}
+.wb-card-title {
+  margin: 0;
+  font-size: var(--m-font-size-card-title);
+  font-weight: 600;
+  color: var(--m-text-primary);
+}
+.wb-card-sub {
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-muted);
+}
+.wb-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--m-space-3);
+}
+
+/* Interactive buttons with tactile response and smooth width morph */
+.ibtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--m-icon-label-gap);
+  height: var(--m-control-md);
+  padding: 0 var(--m-chrome-pad-x);
+  border-radius: var(--m-radius-control);
+  border: var(--m-hairline) solid transparent;
+  background: var(--m-neutral-bg);
+  color: var(--m-neutral-fg);
+  box-shadow: var(--m-shadow-control);
+  font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background-color var(--m-motion-micro) ease,
+    border-color var(--m-motion-micro) ease,
+    box-shadow var(--m-motion-micro) ease,
+    color var(--m-motion-micro) ease,
+    transform var(--m-motion-micro) var(--m-ease-out);
+}
+.ibtn:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-hairline)); }
+.ibtn .ic { color: var(--m-text-secondary); }
+.ibtn:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: var(--m-shadow-control-hover); }
+.ibtn:active:not(:disabled) { background: var(--m-neutral-bg-active); transform: scale(var(--m-motion-press-scale)); }
+.ibtn:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control); }
+.ibtn:hover:focus-visible:not(:disabled) { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control-hover); }
+.ibtn:disabled { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); box-shadow: none; color: var(--m-text-disabled); cursor: default; }
+.ibtn:disabled .ic { color: var(--m-text-disabled); }
+.ibtn.primary {
+  background: var(--m-accent-bg);
+  border-color: var(--m-accent-border);
+  color: var(--m-accent-fg);
+  box-shadow: none;
+}
+.ibtn.primary .ic { color: var(--m-accent-fg); }
+.ibtn.primary:hover:not(:disabled) { background: var(--m-accent-bg-hover); border-color: var(--m-accent-border-hover); box-shadow: none; }
+.ibtn.primary:active:not(:disabled) { background: var(--m-accent-bg-active); }
+.ibtn.primary:focus-visible:not(:disabled) {
+  outline: none;
+  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
+}
+.ibtn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--m-neutral-fg); }
+.ibtn.quiet:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: none; }
+.ibtn.quiet:active:not(:disabled) { background: var(--m-neutral-bg-active); }
+.ibtn.quiet:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.ibtn.sm { height: var(--m-control-sm); padding: 0 var(--m-space-3); }
+.ibtn.is-unavail { color: var(--m-text-disabled); background: transparent; border-color: transparent; box-shadow: none; }
+.ibtn.is-unavail .ic { color: var(--m-text-disabled); }
+.ibtn.is-unavail:hover { background: transparent; box-shadow: none; }
+.ibtn.is-unavail:active:not(:disabled) { background: transparent; transform: none; }
+.ibtn.is-unavail:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.ibtn .kc, .lseg .kc { line-height: calc(var(--m-keycap-height-in-control) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)); padding: var(--m-hairline) var(--m-space-2) 0; }
+
+/* Interactive Segmented Control with gliding pill + leading-edge physics + morphing count */
+.lseg {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  height: var(--m-control-md);
+  border-radius: var(--m-radius-control);
+  background: var(--m-surface-sunken);
+  box-shadow: var(--m-shadow-control);
+  padding: var(--m-space-1);
+  gap: calc(2 * var(--m-space-1));
+  user-select: none;
+}
+.lseg::-webkit-scrollbar { display: none; }
+.lseg-pill {
+  position: absolute;
+  top: var(--m-space-1);
+  bottom: var(--m-space-1);
+  left: var(--m-space-1);
+  right: 100%;
+  border-radius: calc(var(--m-radius-control) - var(--m-space-1));
+  background: var(--m-neutral-bg-selected);
+  box-shadow: inset 0 0 0 var(--m-hairline) var(--m-neutral-border-selected);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    left var(--m-motion-spatial) var(--m-ease-out),
+    right var(--m-motion-spatial) var(--m-ease-out),
+    transform var(--m-motion-micro) var(--m-ease-out);
+}
+.lseg-pill[data-dir="right"] { transition-duration: var(--m-motion-trail), var(--m-motion-lead), var(--m-motion-micro); }
+.lseg-pill[data-dir="left"] { transition-duration: var(--m-motion-lead), var(--m-motion-trail), var(--m-motion-micro); }
+.lseg.is-pressing .lseg-pill { transform: scale(var(--m-motion-press-scale)); }
+.lseg.sm { height: var(--m-control-sm); }
+.lseg-opt {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-icon-label-gap);
+  padding: 0 calc(var(--m-chrome-pad-x) - var(--m-space-1));
+  border-radius: calc(var(--m-radius-control) - var(--m-space-1));
+  color: var(--m-tabs-fg);
+  font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--m-motion-micro) ease, background-color var(--m-motion-micro) ease, width var(--m-motion-morph) var(--m-ease-out);
+}
+.lseg-opt:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-space-1)); }
+.lseg-opt:hover:not([aria-checked="true"]):not(:disabled):not(.is-off),
+.lseg-opt.is-hover:not([aria-checked="true"]) {
+  color: var(--m-text-primary);
+  background: var(--m-neutral-bg-hover);
+}
+.lseg-opt[aria-checked="true"] { color: var(--m-neutral-fg-selected); }
+.lseg:not([data-live-seg]) .lseg-opt[aria-checked="true"] {
+  background: var(--m-neutral-bg-selected);
+  box-shadow: inset 0 0 0 var(--m-hairline) var(--m-neutral-border-selected);
+}
+.lseg-opt.is-off, .lseg-opt:disabled { color: var(--m-text-disabled); cursor: default; }
+.lseg-opt:focus-visible, .lseg-opt.is-focus,
+.lseg:not([data-live-seg]) .lseg-opt[aria-checked="true"].is-focus { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.lseg-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: var(--m-radius-chip);
+  background: var(--m-surface-raised);
+  color: var(--m-text-secondary);
+  font-size: 10px;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 var(--m-surface-ring) var(--m-border-subtle);
+}
+
+/* Interactive Line Tabs with gliding underline under label text */
+.lltabs {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--m-row-grid);
+  box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-divider);
+  gap: 0;
+}
+.lltabs-bar {
+  position: absolute;
+  bottom: 0;
+  height: var(--m-tab-bar-width);
+  left: 0;
+  right: 100%;
+  background: var(--m-tabs-active-bar);
+  border-radius: var(--m-radius-none);
+  pointer-events: none;
+  transition: left var(--m-motion-spatial) var(--m-ease-out), right var(--m-motion-spatial) var(--m-ease-out);
+}
+.lltabs-bar[data-dir="right"] { transition-duration: var(--m-motion-trail), var(--m-motion-lead); }
+.lltabs-bar[data-dir="left"] { transition-duration: var(--m-motion-lead), var(--m-motion-trail); }
+.lltab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--m-space-4);
+  color: var(--m-tabs-fg);
+  font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--m-motion-micro) ease;
+}
+.lltab:hover { color: var(--m-text-primary); }
+.lltab[aria-selected="true"] { color: var(--m-tabs-active-fg); }
+.lltab:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); border-radius: var(--m-radius-chip); }
+
+/* Interactive Vertical Open-Place List: concentric 4px (--m-list-inset) frame + 6px (--m-radius-control) gliding row highlight */
+.lvtabs {
+  position: relative;
+  width: 236px;
+  max-width: 100%;
+  padding: var(--m-list-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--m-surface-raised);
+  border: var(--m-hairline) solid transparent;
+  box-shadow: var(--m-shadow-card);
+  border-radius: var(--m-radius-panel);
+}
+.lvtabs-glow {
+  position: absolute;
+  top: 0;
+  left: var(--m-list-inset);
+  right: var(--m-list-inset);
+  border-radius: var(--m-radius-control);
+  background: var(--m-rows-hover-bg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--m-motion-spatial) var(--m-ease-out), height var(--m-motion-spatial) var(--m-ease-out), opacity var(--m-motion-micro) ease;
+}
+.lvt {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  width: 100%;
+  height: var(--m-control-md);
+  padding: 0 var(--m-space-2) 0 var(--m-space-3);
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--m-text-secondary);
+  font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--m-motion-micro) ease, color var(--m-motion-micro) ease;
+}
+.lvt .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvt .l em { font-style: normal; font-weight: 400; color: var(--m-text-muted); }
+.lvt .x { width: var(--m-control-xs); height: var(--m-control-xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--m-radius-chip); opacity: 0; color: var(--m-text-muted); transition: opacity var(--m-motion-micro) ease, background-color var(--m-motion-micro) ease; }
+.lvt:hover { color: var(--m-text-primary); }
+.lvt:hover .x, .lvt[aria-selected="true"] .x, .lvt:focus-visible .x { opacity: 1; }
+.lvt[aria-selected="true"] { background: var(--m-neutral-bg-selected); color: var(--m-neutral-fg-selected); font-weight: 500; box-shadow: inset 0 0 0 var(--m-hairline) var(--m-neutral-border-selected); }
+.lvt[aria-selected="true"] .l em { color: var(--m-text-secondary); }
+.lvt:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+
+/* Rolling Odometer Count Ticker (tabular numerals, zero horizontal jitter) */
+.odometer {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2em;
+  white-space: nowrap;
+}
+.odo-col {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.odo-stack {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+.odo-cell, .odo-sep {
+  display: block;
+  height: 1.2em;
+  line-height: 1.2em;
+  text-align: center;
+}
+
+/* Harbour Mini-Chart & Column-Kind Badges */
+.kind-badges { display: flex; flex-wrap: wrap; gap: var(--m-space-2); }
+.kbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--m-radius-chip);
+  font-size: var(--m-font-size-chart);
+  font-weight: 500;
+  background: var(--wash);
+  color: var(--ink);
+  box-shadow: inset 0 2px 0 var(--bar);
+}
+.kbadge.num { --ink: var(--m-column-shading-numeric-ink); --bar: var(--m-column-shading-numeric-accent); --wash: var(--m-column-shading-numeric-wash); }
+.kbadge.txt { --ink: var(--m-column-shading-text-ink); --bar: var(--m-column-shading-text-accent); --wash: var(--m-column-shading-text-wash); }
+.kbadge.tmp { --ink: var(--m-column-shading-temporal-ink); --bar: var(--m-column-shading-temporal-accent); --wash: var(--m-column-shading-temporal-wash); }
+.kbadge.plc { --ink: var(--m-column-shading-place-ink); --bar: var(--m-column-shading-place-accent); --wash: var(--m-column-shading-place-wash); }
+
+.harbour-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-3);
+}
+.harbour-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--m-space-3);
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-secondary);
+}
+.harbour-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.harbour-legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.harbour-bars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: end;
+  gap: 3px;
+  height: 82px;
+  padding: 8px 6px 0;
+  background: var(--m-surface-sunken);
+  border-radius: var(--m-radius-control);
+  border-bottom: var(--m-hairline) solid var(--m-baseline);
+  cursor: crosshair;
+  user-select: none;
+}
+.hbar {
+  border: 0;
+  padding: 0;
+  min-height: 4px;
+  border-radius: var(--m-radius-none);
+  cursor: pointer;
+  transition: opacity var(--m-motion-micro) ease, transform var(--m-motion-micro) var(--m-ease-out);
+}
+.hbar.dim { opacity: 0.24; }
+.hbar:hover { transform: scaleY(1.04); transform-origin: bottom; }
+.hbar:focus-visible { outline: var(--m-focus-ring-width) solid var(--m-border-focus); outline-offset: -1px; }
+.harbour-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-secondary);
+}
+.harbour-stat .big-num {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--m-text-primary);
+}
+.filter-chips { display: flex; flex-wrap: wrap; gap: var(--m-space-2); }
+.fchip {
+  appearance: none;
+  border: var(--m-hairline) solid var(--m-neutral-border);
+  background: var(--m-surface-raised);
+  color: var(--m-text-secondary);
+  font: 500 var(--m-font-size-chart)/18px var(--m-font-sans), sans-serif;
+  padding: 1px 8px;
+  border-radius: var(--m-radius-chip);
+  cursor: pointer;
+  transition: background-color var(--m-motion-micro) ease, color var(--m-motion-micro) ease, border-color var(--m-motion-micro) ease;
+}
+.fchip:hover { color: var(--m-text-primary); background: var(--m-neutral-bg-hover); }
+.fchip[aria-pressed="true"] {
+  background: var(--m-neutral-bg-selected);
+  border-color: var(--m-neutral-border-selected);
+  color: var(--m-neutral-fg-selected);
+}
+.fchip:focus-visible { outline: var(--m-focus-ring-width) solid var(--m-border-focus); outline-offset: -1px; }
+
+/* Smooth Folding Step Row + Honest-Work Shimmer Cue */
+.fold-list {
+  border: var(--m-hairline) solid transparent;
+  box-shadow: var(--m-shadow-card);
+  border-radius: var(--m-radius-panel);
+  background: var(--m-surface-sidebar);
+  overflow: hidden;
+}
+.fold-item + .fold-item { border-top: var(--m-hairline) solid var(--m-border-divider); }
+.fold-trigger {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--m-text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  height: 28px;
+  padding: 0 var(--m-space-4);
+  font: 500 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--m-motion-micro) ease;
+}
+.fold-trigger:hover { background: var(--m-rows-hover-bg); }
+.fold-trigger:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.fold-chev {
+  width: 12px;
+  height: 12px;
+  color: var(--m-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--m-motion-spatial) var(--m-ease-out);
+}
+.fold-item[data-open="true"] .fold-chev { transform: rotate(90deg); }
+.fold-meta { margin-left: auto; font-size: var(--m-font-size-chart); font-weight: 400; color: var(--m-text-secondary); font-variant-numeric: tabular-nums; }
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--m-motion-morph) var(--m-ease-out);
+}
+.fold-item[data-open="true"] .fold-body { grid-template-rows: 1fr; }
+.fold-inner {
+  overflow: hidden;
+}
+.fold-content {
+  padding: var(--m-space-2) var(--m-space-4) var(--m-space-3) 34px;
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Honest waiting cue: calm shimmer sweep over real work label after 100 ms, one animated element per area */
+.work-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  height: 26px;
+  padding: 0 var(--m-space-4);
+  border-radius: var(--m-radius-control);
+  background: var(--m-surface-sunken);
+  border: var(--m-hairline) solid var(--m-border-subtle);
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-secondary);
+  overflow: hidden;
+}
+.work-pill .work-foot {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--m-progress-bar);
+  transition: width var(--m-motion-count) var(--m-ease-out);
+}
+.work-pill[data-state="running"] .work-label {
+  color: var(--m-text-primary);
+}
+html:not([data-reduced-motion="on"]) .work-pill[data-state="running"] .work-label {
+  background-image: linear-gradient(90deg, var(--m-text-secondary) 0%, var(--m-text-secondary) 38%, var(--m-text-primary) 50%, var(--m-text-secondary) 62%, var(--m-text-secondary) 100%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: m-shimmer 1.6s linear var(--m-motion-shimmer-delay) infinite;
+}
+@keyframes m-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+.work-pill[data-state="done"] { border-color: var(--m-success-border); background: var(--m-green-2); color: var(--m-green-12); }
+.work-pill[data-state="failed"] { border-color: var(--m-danger-border); background: var(--m-red-2); color: var(--m-red-12); }
+
+/* Live Anchored Popover: concentric 4px (--m-list-inset) padding + 6px (--m-radius-control) gliding row highlight */
+.pop-anchor { position: relative; display: inline-block; }
+.lpop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 216px;
+  background: var(--m-popover-bg);
+  border: var(--m-hairline) solid transparent;
+  border-radius: var(--m-radius-panel);
+  box-shadow: var(--m-shadow-overlay);
+  padding: var(--m-list-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--m-text-primary);
+  transform-origin: top left;
+  animation: m-pop-in var(--m-motion-spatial) var(--m-ease-out) both;
+}
+.lpop[hidden] { display: none; }
+.lpop.reason-pop { padding: var(--m-space-4) var(--m-space-5); width: var(--m-popover-width); font-size: var(--m-font-size-ui); border-radius: var(--m-radius-panel); }
+.lpop-glow {
+  position: absolute;
+  top: 0;
+  left: var(--m-list-inset);
+  right: var(--m-list-inset);
+  border-radius: var(--m-radius-control);
+  background: var(--m-surface-overlay-hover);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform var(--m-motion-spatial) var(--m-ease-out), height var(--m-motion-spatial) var(--m-ease-out), opacity var(--m-motion-micro) ease;
+}
+.lpop-row {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  border-radius: var(--m-radius-control);
+  background: transparent;
+  color: var(--m-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-3);
+  height: var(--m-control-md);
+  padding: 0 var(--m-chrome-pad-x);
+  font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
+  cursor: pointer;
+  text-align: left;
+  transition: color var(--m-motion-micro) ease;
+}
+.lpop-row:focus { outline: none; }
+.lpop-row:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.lpop-row:active { background: var(--m-surface-overlay-active); }
+.lpop .msep { margin: var(--m-space-2) var(--m-space-3); }
+@keyframes m-pop-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Live Interactive Text Field */
+.lfld-wrap { display: flex; flex-direction: column; gap: 4px; width: 210px; }
+.lfld {
+  display: flex;
+  align-items: center;
+  gap: var(--m-space-2);
+  height: var(--m-control-md);
+  padding: 0 var(--m-space-3);
+  background: var(--m-surface-sunken);
+  border-radius: var(--m-radius-control) var(--m-radius-control) 0 0;
+  box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-control);
+  transition: box-shadow var(--m-motion-micro) ease;
+}
+.lfld:focus-within { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-border-focus); }
+.lfld.has-err { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-danger-border); }
+.lfld.has-err:focus-within { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-danger-border); }
+.lfld input {
+  border: 0;
+  background: transparent;
+  color: var(--m-text-primary);
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+.lfld-msg { font-size: var(--m-font-size-chart); color: var(--m-text-muted); min-height: 16px; }
+.lfld-msg.err { color: var(--m-red-11); }
+
+/* ---------- Interactive Branching & Retry Loop Graph Study ---------- */
+.graph-study {
+  display: flex;
+  flex-direction: column;
+  gap: var(--m-space-4);
+}
+.graph-canvas {
+  position: relative;
+  background: var(--m-surface-sunken);
+  border: var(--m-hairline) solid var(--m-border-divider);
+  border-radius: var(--m-radius-panel);
+  padding: 46px var(--m-space-4) var(--m-space-4);
+  overflow-x: auto;
+}
+.graph-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 16px minmax(132px, 1.18fr) 16px minmax(112px, 1fr) 22px minmax(120px, 1.08fr) 16px minmax(120px, 1.08fr);
+  grid-template-rows: auto 10px auto;
+  align-items: center;
+  min-width: 654px;
+}
+.gnode-slot {
+  position: relative;
+  min-width: 0;
+}
+/* Counted orthogonal return arc anchored directly to the Check quality slot */
+.graph-loop-svg {
+  position: absolute;
+  top: -38px;
+  left: 10%;
+  width: 80%;
+  height: 40px;
+  overflow: visible;
+  pointer-events: none;
+}
+.graph-loop-path {
+  fill: none;
+  stroke: var(--m-border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--m-motion-spatial) ease;
+}
+.graph-loop-path.is-retry {
+  stroke: var(--m-amber-9);
+  stroke-width: 2;
+}
+html:not([data-reduced-motion="on"]) .graph-loop-path.is-retry {
+  stroke-dasharray: 6 4;
+  animation: m-edge-flow 520ms linear infinite;
+}
+@keyframes m-edge-flow {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
+}
+.graph-loop-pill {
+  position: absolute;
+  top: -37px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--m-radius-chip);
+  background: var(--m-surface-raised);
+  border: var(--m-hairline) solid var(--m-border-default);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--m-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  z-index: 2;
+  transition: background-color var(--m-motion-micro) ease, border-color var(--m-motion-micro) ease, color var(--m-motion-micro) ease;
+}
+.graph-loop-pill.is-retry {
+  background: var(--m-amber-2);
+  border-color: var(--m-amber-8);
+  color: var(--m-amber-11);
+}
+.graph-loop-pill.is-passed {
+  background: var(--m-green-2);
+  border-color: var(--m-green-7);
+  color: var(--m-green-11);
+}
+.graph-edge {
+  height: 2px;
+  background: var(--m-border-strong);
+  position: relative;
+  transition: background-color var(--m-motion-micro) ease, opacity var(--m-motion-micro) ease;
+}
+.graph-edge::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -3px;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  color: var(--m-border-strong);
+}
+.graph-edge.is-taken { background: var(--m-maritime-9); }
+.graph-edge.is-taken::after { color: var(--m-maritime-9); }
+.graph-edge.is-dormant { background: var(--m-border-subtle); opacity: 0.65; }
+.graph-edge.is-dormant::after { color: var(--m-border-subtle); }
+
+.graph-fork {
+  grid-column: 6;
+  grid-row: 1 / 4;
+  align-self: stretch;
+  position: relative;
+}
+.graph-fork svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.graph-fork path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: stroke var(--m-motion-micro) ease, opacity var(--m-motion-micro) ease; }
+.graph-fork path.taken { stroke: var(--m-maritime-9); stroke-width: 2; }
+.graph-fork path.dormant { stroke: var(--m-border-strong); stroke-dasharray: 4 3; opacity: 0.55; }
+
+/* Fixed-geometry Protocol graph card (zero layout jump across states) */
+.gcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 86px;
+  padding: var(--m-space-2) var(--m-space-3) var(--m-space-2);
+  border-radius: var(--m-radius-panel);
+  background: var(--m-surface-raised);
+  border: var(--m-hairline) solid transparent;
+  box-shadow: var(--m-shadow-card);
+  overflow: hidden;
+  transition: background-color var(--m-motion-spatial) ease, border-color var(--m-motion-spatial) ease, box-shadow var(--m-motion-spatial) ease, opacity var(--m-motion-spatial) ease;
+}
+.gcard-kind {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--m-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.gcard-title {
+  font-size: var(--m-font-size-ui);
+  font-weight: 600;
+  color: var(--m-text-primary);
+  margin: 2px 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gcard-strip {
+  margin-top: var(--m-space-2);
+  padding-top: var(--m-space-2);
+  border-top: var(--m-hairline) solid var(--m-border-divider);
+  font-size: 11px;
+  color: var(--m-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.gcard-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+}
+.gcard-foot i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--m-progress-bar);
+  transition: width var(--m-motion-count) var(--m-ease-out);
+}
+.gcard[data-gstate="active"] {
+  background: var(--m-maritime-1);
+  border-color: var(--m-maritime-7);
+}
+.dark .gcard[data-gstate="active"] {
+  background: var(--m-maritime-2);
+  border-color: var(--m-maritime-7);
+}
+.gcard[data-gstate="active"] .gcard-foot { background: var(--m-progress-track); }
+.gcard[data-gstate="active"] .gcard-foot i { width: 68%; }
+html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i {
+  background: linear-gradient(90deg, var(--m-progress-bar) 0%, var(--m-maritime-7) 50%, var(--m-progress-bar) 100%);
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  animation: m-shimmer 1.3s linear var(--m-motion-shimmer-delay) infinite;
+}
+.gcard[data-gstate="retry"] {
+  background: var(--m-amber-2);
+  border-color: var(--m-amber-8);
+}
+.gcard[data-gstate="retry"] .gcard-foot { background: var(--m-amber-4); }
+.gcard[data-gstate="retry"] .gcard-foot i { width: 50%; background: var(--m-amber-9); }
+.gcard[data-gstate="done"] .gcard-foot i { width: 100%; background: var(--m-mark-ok); }
+.gcard[data-gstate="waiting"] {
+  border-color: var(--m-amber-7);
+  background: var(--m-amber-1);
+}
+.dark .gcard[data-gstate="waiting"] { background: var(--m-amber-2); }
+.gcard[data-gstate="dormant"] {
+  background: var(--m-surface-sunken);
+  border-color: var(--m-border-divider);
+  box-shadow: none;
+  opacity: 0.72;
+}
+.gcard[data-gstate="dormant"] .gcard-title { color: var(--m-text-secondary); }
+.graph-status-line {
+  font-size: var(--m-font-size-chart);
+  color: var(--m-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--m-space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="off"]) *,
+  html:not([data-reduced-motion="off"]) *::before,
+  html:not([data-reduced-motion="off"]) *::after {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  html:not([data-reduced-motion="off"]) .ibtn:active:not(:disabled),
+  html:not([data-reduced-motion="off"]) .lseg.is-pressing .lseg-pill {
+    transform: none;
+  }
+  html:not([data-reduced-motion="off"]) .work-pill[data-state="running"] .work-label {
+    color: var(--m-text-primary);
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .gcard[data-gstate="active"] .gcard-foot i {
+    background: var(--m-progress-bar);
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
+    stroke-dasharray: none;
+    animation: none;
+  }
+  html:not([data-reduced-motion="off"]) .load .l,
+  html:not([data-reduced-motion="off"]) .load .d { display: none !important; }
+  html:not([data-reduced-motion="off"]) .load .still-l { display: block; }
+  html:not([data-reduced-motion="off"]) .dark .load .still-l { display: none; }
+  html:not([data-reduced-motion="off"]) .dark .load .still-d { display: block; }
+}
+@media (forced-colors: active) {
+  .wb-card, .gcard, .lpop, .insp, .steps, .pop, .mcard { border: 1px solid CanvasText !important; }
+}
+[hidden] { display: none !important; }
 
 </style>
 </head>
 <body>
+<header class="wb-bar" aria-label="Component sheet controls">
+  <div class="wb-bar-row">
+    <span class="wb-brand"><img alt="" src="../meridian-design/brand/meridian_black.svg">Component sheet</span>
+    <div class="wb-group">
+      <span class="wb-group-label" id="lbl-theme">Theme</span>
+      <div class="wb-pills" role="group" aria-labelledby="lbl-theme" data-wb="theme">
+        <button type="button" class="wb-pill" data-val="both" aria-pressed="true">Both</button>
+        <button type="button" class="wb-pill" data-val="light" aria-pressed="false">Light</button>
+        <button type="button" class="wb-pill" data-val="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+    <div class="wb-group">
+      <span class="wb-group-label" id="lbl-motion">Motion</span>
+      <div class="wb-pills" role="group" aria-labelledby="lbl-motion" data-wb="reduced">
+        <button type="button" class="wb-pill" data-val="off" aria-pressed="true">Motion on</button>
+        <button type="button" class="wb-pill" data-val="on" aria-pressed="false">Reduced motion</button>
+      </div>
+    </div>
+    <a class="wb-nav-link" href="file-just-opened.html">Whole screen &rarr;</a>
+  </div>
+  <div class="wb-readout" id="wb-readout" aria-live="polite"></div>
+</header>
 
+<div class="page-shell">
 <h1>Component sheet</h1>
-<p class="lede">The components in <code>meridian-egui</code>, each drawn in every state its entry lists, in light and dark, over the emitted <code>tokens.css</code>. Where a look was open, the candidates are lettered and kept beside the one that was ruled. Hover and pressed states are drawn fixed, so nothing here depends on where the pointer is. Each component ends with the pick, its reason and the ruling; this page with its rulings is the reference each component is built and reviewed against.</p>
+<p class="lede">The components in <code>meridian-egui</code>, each drawn in every state its entry lists, in light and dark, over the emitted <code>tokens.css</code> (5 / 6 / 10 px corners, 0.5 px warm surface rings with diffused shadows, 24 / 28 / 32 px chrome controls alongside dense rows, and bounded UI motion). Use the sticky bar above to switch Theme (Both / Light / Dark) and Motion (Motion on / Reduced motion) across both the live playground below and the static state reference beneath it.</p>
+
+<!-- ================================================================= -->
+<h2 style="margin-top: var(--m-space-6)">Live feel-test playground <small>click, drag, keyboard-navigate, and toggle Theme or Motion in the bar above</small></h2>
+<div class="spec">
+  <div class="cap">Interactive studies <span>synced across Light and Dark panes so you can compare both themes in one click</span></div>
+  <div class="wb-grid">
+    <!-- Card A: View and tab switching -->
+    <div class="wb-card">
+      <div class="wb-card-head">
+        <h3 class="wb-card-title">View and tab switching</h3>
+        <span class="wb-card-sub">Gliding indicator, zero layout shift</span>
+      </div>
+      <div class="wb-controls-row">
+        <div class="lseg" role="radiogroup" aria-label="View mode" data-live-seg>
+          <span class="lseg-pill" aria-hidden="true"></span>
+          <button type="button" class="lseg-opt" role="radio" aria-checked="true" data-opt="grid">Grid <span class="lseg-count" data-seg-count>14,132</span><span class="kc">G</span></button>
+          <button type="button" class="lseg-opt" role="radio" aria-checked="false" data-opt="chart">Chart <span class="kc">C</span></button>
+          <button type="button" class="lseg-opt" role="radio" aria-checked="false" data-opt="model">Model <span class="kc">M</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="lltabs" role="tablist" aria-label="Detail panels" data-live-tabs>
+          <span class="lltabs-bar" aria-hidden="true"></span>
+          <button type="button" class="lltab" role="tab" aria-selected="true" data-tab="log">Run log</button>
+          <button type="button" class="lltab" role="tab" aria-selected="false" data-tab="problems">Problems</button>
+          <button type="button" class="lltab" role="tab" aria-selected="false" data-tab="editor">Editor</button>
+          <button type="button" class="lltab" role="tab" aria-selected="false" data-tab="versions">Versions</button>
+        </div>
+      </div>
+      <div class="lvtabs" role="tablist" aria-orientation="vertical" aria-label="Open places" data-live-vtabs>
+        <span class="lvtabs-glow" aria-hidden="true"></span>
+        <button type="button" class="lvt" role="tab" aria-selected="true" data-vtab="0"><span class="l">ranking <em>· Grid</em></span><span class="x" aria-hidden="true"><i class="ic xs" data-i="x"></i></span></button>
+        <button type="button" class="lvt" role="tab" aria-selected="false" data-vtab="1"><span class="l">ranking <em>· Chart</em></span><span class="x" aria-hidden="true"><i class="ic xs" data-i="x"></i></span></button>
+        <button type="button" class="lvt" role="tab" aria-selected="false" data-vtab="2"><span class="l">rising <em>· Grid</em></span><span class="x" aria-hidden="true"><i class="ic xs" data-i="x"></i></span></button>
+      </div>
+    </div>
+
+    <!-- Card B: Harbour mini-chart, column-kind badges, brush and rolling counts -->
+    <div class="wb-card">
+      <div class="wb-card-head">
+        <h3 class="wb-card-title">Harbour data brightest + live brush</h3>
+        <span class="wb-card-sub">Drag or click bars to filter</span>
+      </div>
+      <div class="kind-badges">
+        <span class="kbadge num">mag · number</span>
+        <span class="kbadge txt">place · words</span>
+        <span class="kbadge tmp">time · date</span>
+        <span class="kbadge plc">coords · place</span>
+      </div>
+      <div class="harbour-box">
+        <div class="harbour-stat">
+          <span>Matching earthquakes</span>
+          <span class="big-num odometer" data-odo="rows">14,132</span>
+        </div>
+        <div class="harbour-bars" data-harbour-bars role="group" aria-label="Magnitude distribution bars"></div>
+        <div class="harbour-legend">
+          <span><i style="background:var(--m-cat-1)"></i>mb</span>
+          <span><i style="background:var(--m-cat-2)"></i>mww</span>
+          <span><i style="background:var(--m-cat-3)"></i>ml</span>
+          <span><i style="background:var(--m-cat-4)"></i>mwr</span>
+          <span><i style="background:var(--m-cat-5)"></i>md</span>
+          <span><i style="background:var(--m-cat-6)"></i>mwb</span>
+        </div>
+        <div class="filter-chips" data-filter-chips>
+          <button type="button" class="fchip" data-preset="all" aria-pressed="true">All rows</button>
+          <button type="button" class="fchip" data-preset="mag45" aria-pressed="false">Mag &ge; 4.5</button>
+          <button type="button" class="fchip" data-preset="shallow" aria-pressed="false">Shallow &le; 50 km</button>
+          <button type="button" class="fchip" data-preset="ring" aria-pressed="false">Pacific ring</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card C: Folding steps, honest waiting, popovers and fields -->
+    <div class="wb-card wb-card-wide">
+      <div class="wb-card-head">
+        <h3 class="wb-card-title">Step fold, honest waiting, overlays, and fields</h3>
+        <span class="wb-card-sub">One animated item per area · smooth height reveal · Escape / outside-click dismiss</span>
+      </div>
+      <div class="wb-split-2">
+        <div class="fold-list" data-fold-list>
+          <div class="fold-item" data-open="true" data-fold-id="0">
+            <button type="button" class="fold-trigger" aria-expanded="true">
+              <span class="fold-chev"><i class="ic xs" data-i="chevron-right"></i></span>
+              <span class="mk" data-mk="ok"></span>
+              <span>loads</span>
+              <span class="fold-meta">3 tables · 1.9 s</span>
+            </button>
+            <div class="fold-body"><div class="fold-inner"><div class="fold-content">
+              <span>earthquakes_2024.csv (14,132 rows)</span>
+              <span>stations_2024.parquet (1,480 rows)</span>
+            </div></div></div>
+          </div>
+          <div class="fold-item" data-open="false" data-fold-id="1">
+            <button type="button" class="fold-trigger" aria-expanded="false">
+              <span class="fold-chev"><i class="ic xs" data-i="chevron-right"></i></span>
+              <span class="mk" data-mk="stale"></span>
+              <span>join_installs</span>
+              <span class="fold-meta">19,028 rows · 1.6 s</span>
+            </button>
+            <div class="fold-body"><div class="fold-inner"><div class="fold-content">
+              <span>Left join on station_id · 412 unmatched</span>
+              <span>Stale: source table updated 3 hours ago</span>
+            </div></div></div>
+          </div>
+        </div>
+
+        <div class="wb-stack">
+          <div class="wb-controls-row">
+            <button type="button" class="ibtn primary" data-run-trigger><i class="ic" data-i="player-play"></i><span data-run-btn-label>Run Protocol</span><span class="kc solid">&#8984;&#8617;</span></button>
+            <div class="work-pill" data-work-pill data-state="idle">
+              <span class="mk" data-work-mk data-mk="notrun"></span>
+              <span class="work-label" data-work-label>Ready to run</span>
+              <span class="work-foot" data-work-foot></span>
+            </div>
+          </div>
+
+          <div class="wb-controls-row">
+            <div class="pop-anchor">
+              <button type="button" class="ibtn" data-pop-btn="menu" aria-haspopup="menu" aria-expanded="false"><i class="ic" data-i="adjustments"></i>Column actions</button>
+              <div class="lpop" data-pop-panel="menu" role="menu" hidden>
+                <span class="lpop-glow" aria-hidden="true"></span>
+                <button type="button" class="lpop-row" role="menuitem"><span>Sort ascending</span><span class="kc">S</span></button>
+                <button type="button" class="lpop-row" role="menuitem"><span>Filter to value</span><span class="kc">F</span></button>
+                <button type="button" class="lpop-row" role="menuitem"><span>Hide column</span><span class="kc">H</span></button>
+                <div class="msep"></div>
+                <button type="button" class="lpop-row" role="menuitem"><span>Derive column</span><span class="kc">D</span></button>
+              </div>
+            </div>
+            <div class="pop-anchor">
+              <button type="button" class="ibtn is-unavail" data-pop-btn="reason" aria-expanded="false"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></button>
+              <div class="lpop reason-pop" data-pop-panel="reason" role="dialog" aria-label="Why Join is unavailable" hidden>
+                Join needs a second table. Bring one in first.
+              </div>
+            </div>
+            <div class="lfld-wrap">
+              <div class="lfld" data-live-field-box>
+                <input type="text" value="30" aria-label="Window in days" data-live-input>
+                <span class="unit">days</span>
+              </div>
+              <span class="lfld-msg" data-live-msg>Type text to test danger focus ring.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card D: Interactive branching and retry loop graph card study -->
+  <div class="wb-card graph-study" style="margin-top: var(--m-space-5)" data-graph-study>
+    <div class="wb-card-head">
+      <div>
+        <h3 class="wb-card-title">Protocol graph: branching, retry loop, and live flow</h3>
+        <span class="wb-card-sub">Counted orthogonal return arc, active card foot bar, dormant branch hierarchy, inline artefact strip</span>
+      </div>
+      <div class="wb-controls-row">
+        <button type="button" class="ibtn primary sm" data-graph-play><i class="ic xs" data-i="player-play"></i>Simulate retry &amp; run</button>
+        <button type="button" class="ibtn sm" data-graph-step>Step forward</button>
+        <button type="button" class="ibtn quiet sm" data-graph-reset>Reset</button>
+      </div>
+    </div>
+    <div class="graph-canvas">
+      <div class="graph-stage">
+        <!-- Column 1: Acquire -->
+        <div class="gcard" style="grid-column: 1; grid-row: 1;" data-gnode="acquire" data-gstate="idle">
+          <div class="gcard-kind"><span>Source</span><span class="mk" data-gmk="acquire" data-mk="notrun"></span></div>
+          <div class="gcard-title">earthquakes_2024.csv</div>
+          <div class="gcard-strip" data-gstrip="acquire">Waiting to load</div>
+          <div class="gcard-foot"><i></i></div>
+        </div>
+
+        <div class="graph-edge" style="grid-column: 2; grid-row: 1;" data-gedge="e1"></div>
+
+        <!-- Column 3: Try again if a check fails (with anchored orthogonal return arc) -->
+        <div class="gnode-slot" style="grid-column: 3; grid-row: 1;">
+          <svg class="graph-loop-svg" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
+            <path class="graph-loop-path" data-loop-path d="M 104 38 L 104 12 Q 104 6 98 6 L 22 6 Q 16 6 16 12 L 16 34" />
+            <path class="graph-loop-path" data-loop-arrow d="M 12 30 L 16 36 L 20 30" />
+          </svg>
+          <span class="graph-loop-pill" data-loop-pill>Retry · 0 of 3</span>
+          <div class="gcard" data-gnode="check" data-gstate="idle">
+            <div class="gcard-kind"><span>Try again if check fails</span><span class="mk" data-gmk="check" data-mk="notrun"></span></div>
+            <div class="gcard-title">Validate magnitudes</div>
+            <div class="gcard-strip" data-gstrip="check">Ready · up to 3 tries</div>
+            <div class="gcard-foot"><i></i></div>
+          </div>
+        </div>
+
+        <div class="graph-edge" style="grid-column: 4; grid-row: 1;" data-gedge="e2"></div>
+
+        <!-- Column 5: Only run if -->
+        <div class="gcard" style="grid-column: 5; grid-row: 1;" data-gnode="branch" data-gstate="idle">
+          <div class="gcard-kind"><span>Only run if</span><span class="mk" data-gmk="branch" data-mk="notrun"></span></div>
+          <div class="gcard-title">mag &ge; 4.5 alerts</div>
+          <div class="gcard-strip" data-gstrip="branch">Condition pending</div>
+          <div class="gcard-foot"><i></i></div>
+        </div>
+
+        <!-- Column 6: Fork connector SVG with smooth rounded orthogonal bends -->
+        <div class="graph-fork" aria-hidden="true">
+          <svg viewBox="0 0 34 196" preserveAspectRatio="none">
+            <path data-gfork="taken" d="M 0 46 L 34 46" />
+            <path data-gfork="dormant" d="M 0 46 L 8 46 Q 14 46 14 52 L 14 144 Q 14 150 20 150 L 34 150" />
+          </svg>
+        </div>
+
+        <!-- Column 7 Row 1: Repeat for each (taken branch) -->
+        <div class="gcard" style="grid-column: 7; grid-row: 1;" data-gnode="repeat" data-gstate="idle">
+          <div class="gcard-kind"><span>Repeat for each</span><span class="mk" data-gmk="repeat" data-mk="notrun"></span></div>
+          <div class="gcard-title">Summarise region</div>
+          <div class="gcard-strip" data-gstrip="repeat">4 regions queued</div>
+          <div class="gcard-foot"><i></i></div>
+        </div>
+
+        <div class="graph-edge" style="grid-column: 8; grid-row: 1;" data-gedge="e3"></div>
+
+        <!-- Column 9 Row 1: Wait for -->
+        <div class="gcard" style="grid-column: 9; grid-row: 1;" data-gnode="wait" data-gstate="idle">
+          <div class="gcard-kind"><span>Wait for</span><span class="mk" data-gmk="wait" data-mk="notrun"></span></div>
+          <div class="gcard-title">Review before publish</div>
+          <div class="gcard-strip" data-gstrip="wait">
+            <span data-gwait-text>Waiting on branch</span>
+            <button type="button" class="ibtn primary sm" style="height: 20px; padding: 0 7px; font-size: 10px;" data-graph-approve hidden>Approve</button>
+          </div>
+          <div class="gcard-foot"><i></i></div>
+        </div>
+
+        <!-- Column 7 Row 3: Dormant branch -->
+        <div class="gcard" style="grid-column: 7; grid-row: 3;" data-gnode="dormant" data-gstate="idle">
+          <div class="gcard-kind"><span>Alternate path</span><span class="mk" data-gmk="dormant" data-mk="notrun"></span></div>
+          <div class="gcard-title">Archive quiet day</div>
+          <div class="gcard-strip" data-gstrip="dormant">Skipped when alerts exist</div>
+          <div class="gcard-foot"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="graph-status-line">
+      <span data-graph-narration>State 0 of 7: Click "Simulate retry &amp; run" or "Step forward" to walk the flow.</span>
+      <span style="font-variant-numeric: tabular-nums;">One animated node at a time · Fixed card geometry</span>
+    </div>
+  </div>
+</div>
 
 <table class="open">
 <tr><th>Choice</th><th>Candidates</th><th>Ruled, 22 November 2026</th></tr>
-<tr><td>1 · a key inside a control</td><td>A a 16 cap · B the key as the last cell · C a 30 button</td><td>A</td></tr>
+<tr><td>1 · a key inside a control</td><td>A a 16 cap · B the key as the last cell · C a 32 button</td><td>A</td></tr>
 <tr><td>1 · keycap on a primary button</td><td>A keeps the chip · B draws it in the on-solid ink</td><td>B</td></tr>
 <tr><td>1 · keycap on an unavailable command</td><td>A unchanged · B dimmed with its label</td><td>B</td></tr>
 <tr><td>2 · text field's edge</td><td>A a rule under the fill · B a box with a heavier foot</td><td>A</td></tr>
 <tr><td>3 · ribbon's open tab</td><td>A a cell joined to the command row · B a bar on the top edge</td><td>A</td></tr>
 <tr><td>5 · reason popover's width</td><td>240 · 320</td><td>240</td></tr>
-<tr><td>6 · segmented control's selected option</td><td>A a raised cell on a track · B the selection wash in a ruled box</td><td>B</td></tr>
+<tr><td>6 · segmented control's selected option</td><td>A a raised cell on a track · B the selection wash in a ruled box</td><td>B (updated 29 December 2026: gliding inset pill on a sunken ringed track)</td></tr>
 <tr><td>7 · section header</td><td>A a small capital label over a hairline · B the pane header's band</td><td>A</td></tr>
 <tr><td>8 · top values of a category</td><td>A bars, as the bins are · B one stacked bar</td><td>A</td></tr>
 <tr><td>10 · state marks</td><td>A round, told apart by ink · B told apart by shape and ink · C Tabler icons</td><td>B</td></tr>
 <tr><td>10 · the timeline bar</td><td>A a 6 bar · B a 12 bar inside a rule, on gridlines</td><td>B</td></tr>
-<tr><td>10 · the focused step</td><td>A the selection wash · B a heavier name and a dot</td><td>A</td></tr>
-<tr><td>11 · vertical tab's current place</td><td>A a cell joined to the canvas · B a bar on the canvas edge</td><td>A</td></tr>
+<tr><td>10 · the focused step</td><td>A the selection wash · B a heavier name and a dot</td><td>A (updated 29 December 2026: chip-rounded inset pill with 0.5px ring)</td></tr>
+<tr><td>11 · vertical tab's current place</td><td>A a cell joined to the canvas · B a bar on the canvas edge</td><td>A (updated 29 December 2026: concentric 6px pill in a 4px inset rail)</td></tr>
 <tr><td>12 · run status while running</td><td>A the bar along the foot · B the bar inline</td><td>A</td></tr>
 <tr><td>13 · callout ground</td><td>A step-2 tone wash · B sunken neutral ground</td><td>A (2 December 2026)</td></tr>
 </table>
 
 <!-- ================================================================= -->
 <h2>0 · What is already settled <small>drawn for comparison, not reopened</small></h2>
-<p>The keycap, the list row and the line tabs, as <code>key_chip</code>, <code>list_row</code> and <code>line_tabs</code> draw them today. One measurement governs much of what follows: the keycap is 21 tall. It fits a 24 row, which draws no ring. It does not fit inside a 24 control, whose focus ring is 2px inside its edge and leaves 20. Section 1 settles what a key looks like inside a control.</p>
+<p>The keycap, the list row and the line tabs, as <code>key_chip</code>, <code>list_row</code> and <code>line_tabs</code> draw them today. One measurement governs much of what follows: the keycap is 21 tall. It fits a 24 row, which draws no ring. It does not clear a 2px-inset focus ring cleanly inside a chrome control. Section 1 settles what a key looks like inside a control.</p>
 <div class="spec">
   <div class="row">
     <figure><span class="kc">⌘↩</span><figcaption>keycap</figcaption></figure>
     <figure><kbd class="kc"><kbd>⌘</kbd><kbd>K</kbd></kbd><figcaption>chord, one kbd per key</figcaption></figure>
     <figure><span class="kc">Esc</span><figcaption>keycap</figcaption></figure>
-    <figure class="w240"><div class="mi"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
-    <figure class="w240"><div class="mi is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>
-    <figure class="w240"><div class="mi is-cursor"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>cursor</figcaption></figure>
+    <figure class="w240"><div class="mi lrow"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
+    <figure class="w240"><div class="mi lrow is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>
+    <figure class="w240"><div class="mi lrow is-cursor"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>cursor</figcaption></figure>
   </div>
   <div class="row">
     <figure class="w360"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span><span>Versions</span></div><figcaption>line tabs</figcaption></figure>
@@ -419,7 +1683,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 <!-- ================================================================= -->
 <h2>1 · Button <small>earned by 32 hand-built buttons in Brightfield; the ribbon command is this, laid out in a row</small></h2>
-<p>An optional icon, a label and an optional keycap, in three weights. The default weight is a sunken fill inside a rule. The primary weight is the accent fill, for the one action a surface is for. The quiet weight has no fill and no rule until the pointer is on it, and is what a toolbar and the ribbon use. An unavailable button keeps its place and its keycap, and reports its reason for the popover (5).</p>
+<p>An optional icon, a label and an optional keycap, in three weights. The default weight is a neutral fill wearing a 0.5px warm surface ring and diffused shadow (<code>--m-shadow-control</code>). The primary weight is the accent fill, for the one action a surface is for. The quiet weight has no fill and no rule until the pointer is on it, and is what a toolbar and the ribbon use. An unavailable button keeps its place and its keycap, and reports its reason for the popover (5).</p>
 <div class="spec"><div class="cap">Default</div>
   <div class="row">
     <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>rest</figcaption></figure>
@@ -428,17 +1692,17 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
     <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>keyboard focus</figcaption></figure>
     <figure><span class="btn still">Choose…</span><figcaption>label only</figcaption></figure>
     <figure><span class="btn icon-only still"><i class="ic" data-i="refresh"></i></span><figcaption>icon only</figcaption></figure>
-    <figure><span class="btn sm still">Rename</span><figcaption>20 rung, no keycap</figcaption></figure>
+    <figure><span class="btn sm still">Rename</span><figcaption>24 rung, no keycap</figcaption></figure>
   </div>
 </div>
 <div class="spec"><div class="cap">A key inside a control<span>candidates; each shown at rest and with keyboard focus</span></div>
   <div class="row">
     <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>the problem: the 21 cap, at rest</figcaption></figure>
-    <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>the ring runs through the cap</figcaption></figure>
+    <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>the ring crowds the cap</figcaption></figure>
     <figure><span class="btn primary is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid full">⌘↩</span></span><figcaption>and on the solid fill</figcaption></figure>
   </div>
   <div class="row">
-    <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · a 16 cap, 4 from three edges</figcaption></figure>
+    <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · a 16 cap, 6 from three edges</figcaption></figure>
     <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · focus</figcaption></figure>
     <figure><span class="btn primary still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>A · primary</figcaption></figure>
     <figure><span class="btn primary is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>A · primary, focus</figcaption></figure>
@@ -451,7 +1715,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
     <figure><span class="btn primary flush is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="key">⌘↩</span></span><figcaption>B · primary, focus</figcaption></figure>
   </div>
   <div class="row">
-    <figure><span class="btn lg still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>C · a 30 button, the 21 cap kept</figcaption></figure>
+    <figure><span class="btn lg still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>C · a 32 button, the 21 cap kept</figcaption></figure>
     <figure><span class="btn lg is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>C · focus</figcaption></figure>
     <figure><span class="btn primary lg still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid full">⌘↩</span></span><figcaption>C · primary</figcaption></figure>
     <figure><span class="btn primary lg is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid full">⌘↩</span></span><figcaption>C · primary, focus</figcaption></figure>
@@ -489,6 +1753,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <p class="pick"><b>Pick: A for the key inside a control.</b> It keeps the keycap's look, its foot included, and the ribbon keeps its 24 rung. It does mean the keycap has two sizes, 21 in a row and 16 in a control, which the chrome guideline's "it keeps the key chip's size" has to be rewritten to allow; the alternative that keeps one size is to make every keycap 16. B has no overlap by construction and loses the cap. C keeps everything and no longer fits the 32 band.</p>
 <p class="pick"><b>Pick: B and B for the two keycap inks.</b> On the accent fill the grey chip reads as a hole in the button; the on-solid keycap keeps the chip's size and foot. Dimming an unavailable command's key with its label says the key will not act either, which is true, and the chip's box still shows where the key is.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> a key inside a control is A, the smaller cap. It is 16 tall and sits 4 from the control's top, bottom and trailing edge, so it clears the focus ring by 2 on all three. The two keycap inks are B and B: the on-solid ink on a primary button, and dimmed with its label on an unavailable command.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> chrome controls moved to the 24 / 28 / 32 ladder (<code>--m-control-sm</code>, <code>--m-control-md</code>, <code>--m-control-lg</code>) inside a 36 band (<code>--m-band-height</code>), with default buttons wearing a 0.5px warm ring and diffused shadow instead of a 1px border. Inside a 28 control, the 16 cap now sits 6 (<code>--m-keycap-inset-in-control</code>) from the top, bottom and trailing edges, keeping the 2px-inset focus ring clear on all three sides.</p>
 
 <!-- ================================================================= -->
 <h2>2 · Text field <small>earned by 14 hand-built inputs; wraps egui's own text editing</small></h2>
@@ -504,7 +1769,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
     <figure><div class="fld"><i class="ic" data-i="search"></i><span class="v ph">Find a column</span></div><figcaption>leading icon</figcaption></figure>
     <figure><div class="fld"><span class="v">30</span><span class="unit">days</span></div><figcaption>unit</figcaption></figure>
     <figure><div class="fld is-off"><span class="v">analytics_30d</span></div><figcaption>unavailable</figcaption></figure>
-    <figure><div class="fld sm"><span class="v">ranking</span></div><figcaption>20 rung</figcaption></figure>
+    <figure><div class="fld sm"><span class="v">ranking</span></div><figcaption>24 rung</figcaption></figure>
   </div>
   <div class="row">
     <figure><div class="frow"><label>Window</label><div class="fld"><span class="v">30</span><span class="unit">days</span></div><span class="msg">How far back installs are counted.</span></div><figcaption>in a field row, with help</figcaption></figure>
@@ -540,7 +1805,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 <!-- ================================================================= -->
 <h2>3 · Ribbon tabs &nbsp;and&nbsp; 4 · Ribbon row</h2>
-<p>The stage tabs, then the contextual tab set apart by a divider and a tint and named for the focused activity and node. The row beneath holds quiet buttons (1) in groups divided by a rule, in a 32 band with its contents at the 24 rung. The open tab must not read as a line tab, whose mark is a bar under the word.</p>
+<p>The stage tabs, then the contextual tab set apart by a divider and a tint and named for the focused activity and node. The row beneath holds quiet buttons (1) in groups divided by a rule, in a 36 band (<code>--m-band-height</code>) with its contents at the 28 rung (<code>--m-control-md</code>). The open tab must not read as a line tab, whose mark is a bar under the word.</p>
 <div class="spec"><div class="cap">A<span>the open tab is a cell joined to the command row</span></div>
   <figure class="wide"><div class="rib a">
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab is-hover">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
@@ -597,7 +1862,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
     <div class="rrow" style="overflow: visible">
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="filter"></i>Filter<span class="kc">F</span></span><span class="btn quiet bare still"><i class="ic" data-i="arrows-sort"></i>Sort<span class="kc">S</span></span><span class="btn quiet bare still"><i class="ic" data-i="eye-off"></i>Hide<span class="kc">H</span></span></div>
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="math-function"></i>Derive<span class="kc">D</span></span><span class="btn quiet bare is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span></div>
-    </div></div><figcaption>first, a tip on each tab: a keycap at the tab's trailing bottom corner, on a layer above, casting the overlay shadow</figcaption></figure>
+    </div></div><figcaption>first, a tip on each tab: a keycap at the tab's trailing bottom corner, on a layer above, casting a subtle diffused control shadow</figcaption></figure>
   <div class="row"></div>
   <figure class="wide"><div class="rib a" style="padding-bottom: var(--m-space-5)">
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
@@ -611,7 +1876,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 <!-- ================================================================= -->
 <h2>5 · Popover <small>the reason popover and the anchored layer as one component</small></h2>
-<p>An overlay card anchored below a rect, or above it when there is no room below, holding any body. It casts the overlay shadow (3px), not the modal's (6px), and has no arrow. The reason form is one sentence and, when given, the command's keycap. The width scale has only the modal's 480 and 560, which are too wide for a sentence, so a popover width is a new token.</p>
+<p>An overlay card anchored below a rect, or above it when there is no room below, holding any body. It casts the overlay shadow (<code>--m-shadow-overlay</code>), not the modal's (<code>--m-shadow-modal</code>), and has no arrow. The reason form is one sentence and, when given, the command's keycap. The width scale has only the modal's 480 and 560, which are too wide for a sentence, so a popover width is a new token.</p>
 <div class="spec">
   <div class="row" style="align-items: flex-start">
     <figure><div class="anchor"><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span><div class="pop reason"><p>Join needs a second table. Bring one in first.</p><span class="kc">J</span></div></div><figcaption>240, below its anchor</figcaption></figure>
@@ -629,27 +1894,36 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 <!-- ================================================================= -->
 <h2>6 · Segmented control <small>the activity switcher</small></h2>
-<p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 24; without them it draws at 20.</p>
-<div class="spec"><div class="cap">A<span>a raised cell on a track</span></div>
+<p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 28 (<code>--m-control-md</code>); without them it draws at 24 (<code>--m-control-sm</code>).</p>
+<div class="spec"><div class="cap">Settled look (29 December 2026)<span>gliding concentric 4px inset pill on a sunken 6px ringed track; 10px slot padding (8px inside the pill)</span></div>
+  <div class="row">
+    <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt" aria-checked="false">Model<span class="kc">M</span></span></div><figcaption>Grid selected (28 rung)</figcaption></figure>
+    <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt is-hover" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt is-off" aria-checked="false">Model<span class="kc dim">M</span></span></div><figcaption>Chart hovered; Model unavailable</figcaption></figure>
+    <figure><div class="lseg"><span class="lseg-opt is-focus" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span></div><figcaption>keyboard focus</figcaption></figure>
+    <figure><div class="lseg sm"><span class="lseg-opt" aria-checked="true">Grid</span><span class="lseg-opt" aria-checked="false">Chart</span></div><figcaption>24 rung, no keycaps</figcaption></figure>
+  </div>
+</div>
+<div class="spec"><div class="cap">A (historical)<span>a raised cell on a track</span></div>
   <div class="row">
     <figure><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt">Model<span class="kc">M</span></span></div><figcaption>Grid selected</figcaption></figure>
     <figure><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt is-hover">Chart<span class="kc">C</span></span><span class="opt is-pressed">Model<span class="kc">M</span></span></div><figcaption>hover, pressed</figcaption></figure>
     <figure><div class="seg a"><span class="opt on is-focus">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt off">Model<span class="kc dim">M</span></span></div><figcaption>keyboard focus; Model unavailable</figcaption></figure>
-    <figure><div class="seg a sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>20 rung, no keycaps</figcaption></figure>
+    <figure><div class="seg a sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>24 rung, no keycaps</figcaption></figure>
   </div>
   <figure class="w520" style="margin-top: var(--m-space-6)"><div class="phead tall"><i class="ic" data-i="table"></i><span class="t">ranking</span><span class="end">19,028 rows</span><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div></div><figcaption>in a pane header</figcaption></figure>
 </div>
-<div class="spec"><div class="cap">B<span>the selection wash in a ruled box</span></div>
+<div class="spec"><div class="cap">B (historical)<span>the selection wash in a ruled box</span></div>
   <div class="row">
     <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt">Model<span class="kc">M</span></span></div><figcaption>Grid selected</figcaption></figure>
     <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt is-hover">Chart<span class="kc">C</span></span><span class="opt is-pressed">Model<span class="kc">M</span></span></div><figcaption>hover, pressed</figcaption></figure>
     <figure><div class="seg b"><span class="opt on is-focus">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt off">Model<span class="kc dim">M</span></span></div><figcaption>keyboard focus; Model unavailable</figcaption></figure>
-    <figure><div class="seg b sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>20 rung, no keycaps</figcaption></figure>
+    <figure><div class="seg b sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>24 rung, no keycaps</figcaption></figure>
   </div>
   <figure class="w520" style="margin-top: var(--m-space-6)"><div class="phead tall"><i class="ic" data-i="table"></i><span class="t">ranking</span><span class="end">19,028 rows</span><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div></div><figcaption>in a pane header</figcaption></figure>
 </div>
 <p class="pick"><b>Pick: B.</b> The chrome guideline keeps the selection wash for a toggle that is on, and an option here is one. The ruled box makes it one control with parts, where the track in A sits on the header's own grey and loses its edge.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> superseded by the softened chrome treatment shown in the live interactive playground above (and implemented in <code>meridian_egui::segmented</code>): a sunken track at <code>--m-radius-control</code> (6px) wearing a 0.5px warm surface ring (<code>--m-surface-ring</code>) and diffused control shadow (<code>--m-shadow-control</code>), with no dividers and a gliding concentric 4px inset pill (<code>--m-radius-control - --m-space-1</code>). Candidates A and B above are retained as history.</p>
 
 <!-- ================================================================= -->
 <h2>7 · Section with a count &nbsp;and&nbsp; 8 · Distribution bar</h2>
@@ -712,8 +1986,8 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
     </div><figcaption>rest, hover, cursor; checked; submenu; unavailable; unavailable with the cursor</figcaption></figure>
     <figure class="w360"><div class="mi is-pressed"><span class="chk"></span><span class="l">Filter to this value</span><span class="kc">F</span></div><figcaption>pressed</figcaption></figure>
     <figure class="w360"><div style="width: 100%">
-      <div class="mi" style="padding-left: var(--m-space-4)"><span class="l">Open a Protocol <span class="d">&nbsp; from a folder</span></span><span class="kc">⌘O</span></div>
-      <div class="mi is-off is-cursor" style="padding-left: var(--m-space-4)"><span class="l">Run this step <span class="d">&nbsp; Nothing is focused.</span></span><span class="kc dim">⌘↩</span></div>
+      <div class="mi lrow" style="padding-left: var(--m-space-4)"><span class="l">Open a Protocol <span class="d">&nbsp; from a folder</span></span><span class="kc">⌘O</span></div>
+      <div class="mi lrow is-off is-cursor" style="padding-left: var(--m-space-4)"><span class="l">Run this step <span class="d">&nbsp; Nothing is focused.</span></span><span class="kc dim">⌘↩</span></div>
     </div><figcaption>the picker row's disabled state: the reason is its detail</figcaption></figure>
   </div>
 </div>
@@ -752,6 +2026,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <p class="pick"><b>Pick: timeline B.</b> Measured from a live Flight Explainer run: its rows are 30, its bar is 16 with a 1px rule and a 2px corner, and its marks sit on their lane in the gutter, 7 across with a 1.5 stroke, as they are drawn here. At 6 the bar reads as an underline; at half the row it reads as a span of time. Flight Explainer draws its marks in one grey and tells state apart by fill alone; the marks here keep an ink per state as well.</p>
 <p class="pick"><b>Pick: marks B, focused A.</b> Round marks told apart by ink alone fail for a reader who cannot tell red from green, and the icons at 14 are busier than a list of forty steps wants. The shapes are a ring, a half disc, a disc, a diamond and a ring with a centre: five outlines that differ in grey. For the focused step, the selection wash is what the guideline keeps for a thing that is selected, and it stays visible beside the cursor's bar when both land on one row.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> compact 24px spine step rows (2px horizontal, 1px vertical inset) draw their hover, pressed, cursor, and focused fills as chip-rounded pills (<code>--m-radius-chip</code>, 5px) with a 0.5px focused surface ring (<code>--m-surface-ring</code>), keeping the square 3px cursor bar on the leading edge; 24x24 thin step marks keep a full-cell hover fill and draw a 1px-inset chip-rounded focused pill with the same 0.5px ring. Data-grid rows and table cells stay square (<code>--m-radius-none</code>).</p>
 <p class="pick"><b>Before a run, my call.</b> A list none of whose rows has a timeline draws no timeline column: its gridlines mark out a run that has not happened, and in a 240 rail the column and the duration take about half the row, so a table named after a file is cut to its first nine letters. The list makes the call for every row, so its rows keep one lattice, and the column returns with the first timing.</p>
 <p class="pick"><b>Readouts, my call.</b> A row no click acts on yet is inert: it draws no hover or pressed fill and takes no click or keyboard focus, so it does not offer a gesture that does nothing, and its cursor, wash and fold control stay. A step removed and not yet saved is struck: its name takes the secondary ink, as a table's does, with a hairline rule through it in that ink, both drawn inside the row so they fade with it. A folded group whose fold the list does not change shows its member count alone where the fold control sits, in the control's muted ink, with no chevron, since a chevron reads as a control.</p>
 
@@ -789,6 +2064,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 </div>
 <p class="pick"><b>Pick: A.</b> It is the ribbon's joined cell turned on its side: the current place is the tab whose edge opens onto the canvas. B is a line tab rotated, which is consistent, and at a glance it is the list row's cursor moved to the other edge.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> superseded by the concentric inset rail shown in the live interactive playground above (and implemented in <code>meridian_egui::vertical_tab</code>): a 28px (<code>--m-control-md</code>) row inside a 4px (<code>--m-list-inset</code>) inset rail whose current place wears a concentric 6px (<code>--m-radius-control</code>) selected pill with a 1px (<code>--m-hairline</code>) border and gliding hover pill. Candidates A and B above are retained as history.</p>
 <p class="pick"><b>The only place open, my call.</b> Closing the last place does nothing, since a window always shows one, so a caller marks that tab as not closable and its close control is neither drawn nor offered to the keys or a screen reader. Its room stays empty rather than going to the label, so the dot and the cut do not move when a second place opens and the control returns.</p>
 
 <!-- ================================================================= -->
@@ -848,8 +2124,8 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 <h2 id="loading">14 · Loading <small>the Meridian mark forming, in place of a spinner</small></h2>
 <p>Shown where work can pass 100 ms. The motion is the tracked brand animation (<code>brand/motion/form.svg</code> here, its Lottie twin in egui) and nothing redraws it. The words are required, because a mark that has settled for a reader who asked for less motion says the brand and not that anything is happening. In egui the pen never goes under a point, so the strokes hold at the small size.</p>
 <div class="spec"><div class="row">
-  <figure><span class="load"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg">Downloading the map</span><figcaption>beside its words</figcaption></figure>
-  <figure><span class="load big"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg">Reading earthquakes_2024.csv</span><figcaption>large, for a pane with nothing else in it</figcaption></figure>
+  <figure><span class="load"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg"><img class="still-l" alt="" src="../meridian-design/brand/meridian_black.svg"><img class="still-d" alt="" src="../meridian-design/brand/meridian_white.svg">Downloading the map</span><figcaption>beside its words</figcaption></figure>
+  <figure><span class="load big"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg"><img class="still-l" alt="" src="../meridian-design/brand/meridian_black.svg"><img class="still-d" alt="" src="../meridian-design/brand/meridian_white.svg">Reading earthquakes_2024.csv</span><figcaption>large, for a pane with nothing else in it</figcaption></figure>
 </div></div>
 
 <!-- ================================================================= -->
@@ -861,17 +2137,17 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 <!-- ================================================================= -->
 <h2>The three treatments together <small>with the line tabs that exist today</small></h2>
-<p>The chrome plan requires that the ribbon's tabs, the activity switcher and the open places cannot be mistaken for one another. These are the picks, side by side.</p>
+<p>The chrome plan requires that the ribbon's tabs, the activity switcher and the open places cannot be mistaken for one another. These are the settled treatments, side by side.</p>
 <div class="spec">
   <div class="row" style="align-items: flex-start">
     <figure class="w240"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span></div><figcaption>line tabs: a bar under the word</figcaption></figure>
     <figure><div class="rib a"><div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab">Model</span></div><div class="rrow" style="height: var(--m-space-4)"></div></div><figcaption>ribbon tabs: a cell joined to its row</figcaption></figure>
-    <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div><figcaption>segmented control: a wash in a ruled box</figcaption></figure>
-    <figure><div class="vwrap" style="width: 260px"><div class="vtabs a" style="width: 170px">
-      <div class="vt"><span class="l">ranking <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
-      <div class="vt cur"><span class="l">ranking <em>· Chart</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
-      <div class="vt"><span class="l">rising <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
-    </div><div class="canvas-stub">canvas</div></div><figcaption>vertical tabs: a cell joined to the canvas</figcaption></figure>
+    <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span></div><figcaption>segmented control: gliding inset pill on a sunken track</figcaption></figure>
+    <figure><div class="vwrap" style="width: 260px"><div class="lvtabs" style="width: 170px">
+      <div class="lvt"><span class="l">ranking <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt" aria-selected="true"><span class="l">ranking <em>· Chart</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt"><span class="l">rising <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+    </div><div class="canvas-stub">canvas</div></div><figcaption>vertical tabs: concentric selected pill in an inset rail</figcaption></figure>
   </div>
 </div>
 
@@ -1021,6 +2297,682 @@ document.querySelectorAll('.spec').forEach(spec => {
   panes.append(light, dark); spec.appendChild(panes);
 });
 
+// =========================================================================
+// Live reference controller (synced across Light and Dark panes)
+// =========================================================================
+(function initSheetReference() {
+  const STORAGE_KEY = 'meridian-reference-v1';
+  const VALID_THEMES = new Set(['both', 'light', 'dark']);
+  const VALID_REDUCED = new Set(['off', 'on']);
+  const rmMedia = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function loadSettings() {
+    const state = { theme: 'both', reducedOverride: null, saveTheme: false, saveReduced: false };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (VALID_THEMES.has(saved.theme)) { state.theme = saved.theme; state.saveTheme = true; }
+      if (VALID_REDUCED.has(saved.reduced)) { state.reducedOverride = saved.reduced; state.saveReduced = true; }
+    } catch (_) {}
+    const params = new URLSearchParams(window.location.search);
+    if (VALID_THEMES.has(params.get('theme'))) state.theme = params.get('theme');
+    if (VALID_REDUCED.has(params.get('reduced'))) state.reducedOverride = params.get('reduced');
+    return state;
+  }
+
+  const settings = loadSettings();
+  const root = document.documentElement;
+  const readoutEl = document.getElementById('wb-readout');
+
+  function effectiveReduced() {
+    if (settings.reducedOverride !== null) return settings.reducedOverride;
+    return rmMedia && rmMedia.matches ? 'on' : 'off';
+  }
+
+  function isMotionLive() {
+    return effectiveReduced() !== 'on';
+  }
+
+  function persistSettings() {
+    const toSave = {};
+    if (settings.saveTheme) toSave.theme = settings.theme;
+    if (settings.saveReduced && settings.reducedOverride !== null) toSave.reduced = settings.reducedOverride;
+    try {
+      if (Object.keys(toSave).length) localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    } catch (_) {}
+  }
+
+  function readToken(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+
+  function updateReadout() {
+    const rChip = readToken('--m-radius-chip').replace(/px$/i, '');
+    const rCtrl = readToken('--m-radius-control').replace(/px$/i, '');
+    const rPanel = readToken('--m-radius-panel').replace(/px$/i, '');
+    const ring = readToken('--m-surface-ring');
+    const cSm = readToken('--m-control-sm').replace(/px$/i, '');
+    const cMd = readToken('--m-control-md').replace(/px$/i, '');
+    const cLg = readToken('--m-control-lg').replace(/px$/i, '');
+    const ease = readToken('--m-ease-out');
+    const tMicro = readToken('--m-motion-micro').replace(/ms$/i, '');
+    const tTrail = readToken('--m-motion-trail');
+    const tCount = readToken('--m-motion-count');
+    const tShimmer = readToken('--m-motion-shimmer-delay');
+    const motionNote = effectiveReduced() === 'on'
+      ? 'Reduced motion ON (instant snap, still loading mark, zero ambient loops)'
+      : `${ease} · ${tMicro} to ${tTrail} glide · ${tCount} rolling counts · shimmer after ${tShimmer}`;
+    readoutEl.innerHTML =
+      `<span><b>Tokens:</b> ${rChip}/${rCtrl}/${rPanel} px corners · ${ring} warm ring + diffused shadows · ${cSm}/${cMd}/${cLg} px chrome (dense rows)</span>` +
+      `<span class="sep">|</span>` +
+      `<span><b>Motion:</b> ${motionNote}</span>`;
+  }
+
+  function applySettings() {
+    const reduced = effectiveReduced();
+    root.dataset.themeView = settings.theme;
+    if (settings.reducedOverride === null) delete root.dataset.reducedMotion;
+    else root.dataset.reducedMotion = settings.reducedOverride;
+    document.querySelectorAll('[data-wb]').forEach(group => {
+      const key = group.dataset.wb;
+      const cur = key === 'reduced' ? reduced : settings[key];
+      group.querySelectorAll('.wb-pill').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.val === cur));
+      });
+    });
+    updateReadout();
+    requestAnimationFrame(() => {
+      syncAllSegs(false);
+      syncAllTabs(false);
+    });
+  }
+
+  document.querySelectorAll('[data-wb]').forEach(group => {
+    const key = group.dataset.wb;
+    group.addEventListener('click', e => {
+      const btn = e.target.closest('.wb-pill');
+      if (!btn) return;
+      if (key === 'reduced') {
+        settings.reducedOverride = btn.dataset.val;
+        settings.saveReduced = true;
+      } else {
+        settings[key] = btn.dataset.val;
+        settings.saveTheme = true;
+      }
+      persistSettings();
+      applySettings();
+    });
+  });
+
+  if (rmMedia && rmMedia.addEventListener) {
+    rmMedia.addEventListener('change', () => {
+      if (settings.reducedOverride === null) applySettings();
+    });
+  }
+
+  // ---- Odometer helper (tabular numerals, vertical digit roll, zero horizontal shift)
+  const odoState = new WeakMap();
+  const mod10 = n => ((n % 10) + 10) % 10;
+  const easeOutQuart = t => 1 - Math.pow(1 - t, 4);
+
+  function setOdometer(el, targetValue, animate) {
+    const formatted = new Intl.NumberFormat('en-US').format(targetValue);
+    let st = odoState.get(el);
+    if (!st) {
+      st = { value: targetValue, raf: 0, rolls: new Map() };
+      odoState.set(el, st);
+    }
+    const prevValue = st.value;
+    const goingUp = targetValue >= prevValue;
+    st.value = targetValue;
+    cancelAnimationFrame(st.raf);
+
+    const chars = Array.from(formatted);
+    const parts = [];
+    let dIdx = 0;
+    let sIdx = 0;
+    for (let i = chars.length - 1; i >= 0; i--) {
+      const ch = chars[i];
+      if (ch >= '0' && ch <= '9') parts.unshift({ key: 'd' + dIdx++, digit: ch.charCodeAt(0) - 48 });
+      else parts.unshift({ key: 's' + sIdx++, ch });
+    }
+
+    el.setAttribute('aria-label', formatted);
+    el.innerHTML = parts.map(p => {
+      if ('digit' in p) {
+        return `<span class="odo-col" data-k="${p.key}"><span class="odo-stack" data-k="${p.key}">${[0,1,2,3,4,5,6,7,8,9,0].map(n => `<span class="odo-cell">${n}</span>`).join('')}</span></span>`;
+      }
+      return `<span class="odo-sep">${p.ch}</span>`;
+    }).join('');
+
+    const stacks = new Map();
+    el.querySelectorAll('.odo-stack').forEach(s => stacks.set(s.dataset.k, s));
+    const placeStack = (stack, pos) => {
+      stack.style.transform = `translateY(${(-mod10(pos) / 11) * 100}%)`;
+    };
+
+    const nextRolls = new Map();
+    for (const p of parts) {
+      if (!('digit' in p)) continue;
+      const old = st.rolls.get(p.key);
+      const from = old ? old.pos : p.digit;
+      const delta = goingUp ? mod10(p.digit - from) : -mod10(from - p.digit);
+      nextRolls.set(p.key, { pos: animate ? from : p.digit, from, to: from + delta });
+    }
+    st.rolls = nextRolls;
+
+    const applyAll = () => {
+      for (const [k, r] of st.rolls) {
+        const s = stacks.get(k);
+        if (s) placeStack(s, r.pos);
+      }
+    };
+    if (!animate || !isMotionLive()) {
+      for (const r of st.rolls.values()) r.pos = r.to;
+      applyAll();
+      return;
+    }
+
+    const t0 = performance.now();
+    const dur = parseFloat(getComputedStyle(root).getPropertyValue('--m-motion-count')) || 320;
+    const tick = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = easeOutQuart(t);
+      for (const r of st.rolls.values()) r.pos = r.from + (r.to - r.from) * e;
+      applyAll();
+      if (t < 1) st.raf = requestAnimationFrame(tick);
+    };
+    st.raf = requestAnimationFrame(tick);
+  }
+
+  // ---- Segmented control with gliding pill & leading-edge physics
+  let activeSeg = 'grid';
+  function placeSeg(seg, animate) {
+    const pill = seg.querySelector('.lseg-pill');
+    const btn = seg.querySelector(`.lseg-opt[data-opt="${activeSeg}"]`);
+    if (!pill || !btn || !seg.clientWidth) return;
+    const x = btn.offsetLeft;
+    const w = btn.offsetWidth;
+    const prevX = parseFloat(pill.style.left);
+    if (animate && !Number.isNaN(prevX) && x !== prevX) {
+      pill.dataset.dir = x > prevX ? 'right' : 'left';
+    }
+    if (!animate || !isMotionLive()) pill.style.transition = 'none';
+    pill.style.left = x + 'px';
+    pill.style.right = (seg.clientWidth - x - w) + 'px';
+    if (!animate || !isMotionLive()) {
+      void pill.offsetWidth;
+      pill.style.transition = '';
+    }
+  }
+  function syncAllSegs(animate) {
+    document.querySelectorAll('[data-live-seg]').forEach(seg => {
+      seg.querySelectorAll('.lseg-opt').forEach(opt => {
+        const on = opt.dataset.opt === activeSeg;
+        opt.setAttribute('aria-checked', String(on));
+        opt.tabIndex = on ? 0 : -1;
+      });
+      placeSeg(seg, animate);
+    });
+  }
+  document.querySelectorAll('[data-live-seg]').forEach(seg => {
+    seg.addEventListener('pointerdown', () => seg.classList.add('is-pressing'));
+    window.addEventListener('pointerup', () => seg.classList.remove('is-pressing'));
+    seg.addEventListener('click', e => {
+      const opt = e.target.closest('.lseg-opt');
+      if (!opt) return;
+      activeSeg = opt.dataset.opt;
+      syncAllSegs(true);
+    });
+    seg.addEventListener('keydown', e => {
+      const opts = [...seg.querySelectorAll('.lseg-opt')];
+      const idx = opts.findIndex(o => o.dataset.opt === activeSeg);
+      let next = idx;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % opts.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + opts.length) % opts.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = opts.length - 1;
+      else return;
+      e.preventDefault();
+      activeSeg = opts[next].dataset.opt;
+      syncAllSegs(true);
+      opts[next].focus();
+    });
+  });
+
+  // ---- Line tabs with gliding underline
+  let activeTab = 'log';
+  function placeTabBar(strip, animate) {
+    const bar = strip.querySelector('.lltabs-bar');
+    const btn = strip.querySelector(`.lltab[data-tab="${activeTab}"]`);
+    if (!bar || !btn || !strip.clientWidth) return;
+    const x = btn.offsetLeft;
+    const w = btn.offsetWidth;
+    const prevX = parseFloat(bar.style.left);
+    if (animate && !Number.isNaN(prevX) && x !== prevX) {
+      bar.dataset.dir = x > prevX ? 'right' : 'left';
+    }
+    if (!animate || !isMotionLive()) bar.style.transition = 'none';
+    bar.style.left = x + 'px';
+    bar.style.right = (strip.clientWidth - x - w) + 'px';
+    if (!animate || !isMotionLive()) {
+      void bar.offsetWidth;
+      bar.style.transition = '';
+    }
+  }
+  function syncAllTabs(animate) {
+    document.querySelectorAll('[data-live-tabs]').forEach(strip => {
+      strip.querySelectorAll('.lltab').forEach(btn => {
+        const on = btn.dataset.tab === activeTab;
+        btn.setAttribute('aria-selected', String(on));
+        btn.tabIndex = on ? 0 : -1;
+      });
+      placeTabBar(strip, animate);
+    });
+  }
+  document.querySelectorAll('[data-live-tabs]').forEach(strip => {
+    strip.addEventListener('click', e => {
+      const btn = e.target.closest('.lltab');
+      if (!btn) return;
+      activeTab = btn.dataset.tab;
+      syncAllTabs(true);
+    });
+    strip.addEventListener('keydown', e => {
+      const tabs = [...strip.querySelectorAll('.lltab')];
+      const idx = tabs.findIndex(t => t.dataset.tab === activeTab);
+      let next = idx;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      else return;
+      e.preventDefault();
+      activeTab = tabs[next].dataset.tab;
+      syncAllTabs(true);
+      tabs[next].focus();
+    });
+  });
+
+  // ---- Vertical open-place list with gliding row highlight
+  let activeVtab = '0';
+  function syncVtabs() {
+    document.querySelectorAll('[data-live-vtabs]').forEach(list => {
+      list.querySelectorAll('.lvt').forEach(btn => {
+        btn.setAttribute('aria-selected', String(btn.dataset.vtab === activeVtab));
+      });
+    });
+  }
+  function wireRowGlow(container, rowSel, glowSel) {
+    const glow = container.querySelector(glowSel);
+    if (!glow) return;
+    const hide = () => { glow.style.opacity = '0'; };
+    const move = row => {
+      if (!row || !container.contains(row)) { hide(); return; }
+      const wasHidden = glow.style.opacity !== '1';
+      if (wasHidden) glow.style.transition = 'none';
+      glow.style.transform = `translateY(${row.offsetTop}px)`;
+      glow.style.height = row.offsetHeight + 'px';
+      if (wasHidden) {
+        void glow.offsetHeight;
+        glow.style.transition = '';
+      }
+      glow.style.opacity = '1';
+    };
+    container.addEventListener('pointermove', e => {
+      const row = e.target.closest(rowSel);
+      if (row) move(row);
+    });
+    container.addEventListener('focusin', e => {
+      const row = e.target.closest(rowSel);
+      if (row) move(row);
+    });
+    container.addEventListener('pointerleave', () => {
+      const active = document.activeElement;
+      if (active && container.contains(active) && active.matches(':focus-visible')) {
+        move(active.closest(rowSel));
+      } else {
+        hide();
+      }
+    });
+    container.addEventListener('focusout', e => {
+      if (!e.relatedTarget || !container.contains(e.relatedTarget)) hide();
+    });
+  }
+  document.querySelectorAll('[data-live-vtabs]').forEach(list => {
+    wireRowGlow(list, '.lvt', '.lvtabs-glow');
+    list.addEventListener('click', e => {
+      const btn = e.target.closest('.lvt');
+      if (!btn) return;
+      activeVtab = btn.dataset.vtab;
+      syncVtabs();
+    });
+  });
+
+  // ---- Harbour mini-chart + interactive brush + rolling odometer counts
+  const HARBOUR_BINS = [
+    { h: 88, rows: 2410, cat: 1, label: '4.0' },
+    { h: 96, rows: 2680, cat: 1, label: '4.2' },
+    { h: 100, rows: 2790, cat: 1, label: '4.4' },
+    { h: 82, rows: 2140, cat: 2, label: '4.6' },
+    { h: 66, rows: 1490, cat: 2, label: '4.8' },
+    { h: 52, rows: 980, cat: 3, label: '5.0' },
+    { h: 42, rows: 680, cat: 3, label: '5.3' },
+    { h: 32, rows: 412, cat: 4, label: '5.6' },
+    { h: 24, rows: 260, cat: 5, label: '6.0' },
+    { h: 18, rows: 158, cat: 6, label: '6.4' },
+    { h: 12, rows: 88, cat: 7, label: '6.8' },
+    { h: 8, rows: 44, cat: 8, label: '7.2+' },
+  ];
+  const PRESET_RANGES = {
+    all: [0, 11],
+    mag45: [3, 11],
+    shallow: [1, 6],
+    ring: [4, 10],
+  };
+  let brushRange = [0, 11];
+  let activeFilterPreset = 'all';
+  let dragStart = null;
+
+  function renderHarbour(animateCount) {
+    const [lo, hi] = [Math.min(brushRange[0], brushRange[1]), Math.max(brushRange[0], brushRange[1])];
+    let total = 0;
+    HARBOUR_BINS.forEach((b, i) => { if (i >= lo && i <= hi) total += b.rows; });
+
+    document.querySelectorAll('[data-harbour-bars]').forEach(container => {
+      if (!container.children.length) {
+        container.innerHTML = HARBOUR_BINS.map((b, i) =>
+          `<button type="button" class="hbar" data-bidx="${i}" aria-label="Magnitude ${b.label}: ${b.rows.toLocaleString('en-US')} rows" title="Magnitude ${b.label}: ${b.rows.toLocaleString('en-US')} rows" style="height:${b.h}%;background:var(--m-cat-${b.cat})"></button>`
+        ).join('');
+      }
+      container.querySelectorAll('.hbar').forEach((bar, i) => {
+        bar.classList.toggle('dim', i < lo || i > hi);
+      });
+    });
+
+    document.querySelectorAll('[data-odo="rows"]').forEach(el => setOdometer(el, total, animateCount));
+    document.querySelectorAll('[data-seg-count]').forEach(el => {
+      el.textContent = total.toLocaleString('en-US');
+    });
+    document.querySelectorAll('[data-filter-chips]').forEach(wrap => {
+      wrap.querySelectorAll('.fchip').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.preset === activeFilterPreset));
+      });
+    });
+    requestAnimationFrame(() => syncAllSegs(animateCount));
+  }
+
+  function harbourBinFromEvent(container, e) {
+    const rect = container.getBoundingClientRect();
+    const cs = getComputedStyle(container);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const innerW = Math.max(1, rect.width - padL - padR);
+    const rel = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / innerW));
+    return Math.min(HARBOUR_BINS.length - 1, Math.floor(rel * HARBOUR_BINS.length));
+  }
+
+  document.querySelectorAll('[data-harbour-bars]').forEach(container => {
+    container.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const idx = harbourBinFromEvent(container, e);
+      dragStart = idx;
+      activeFilterPreset = '';
+      brushRange = [idx, idx];
+      try { container.setPointerCapture(e.pointerId); } catch (_) {}
+      renderHarbour(true);
+    });
+    container.addEventListener('pointermove', e => {
+      if (dragStart === null) return;
+      const idx = harbourBinFromEvent(container, e);
+      if (brushRange[1] !== idx) {
+        brushRange = [dragStart, idx];
+        renderHarbour(true);
+      }
+    });
+    const endDrag = () => { dragStart = null; };
+    container.addEventListener('pointerup', endDrag);
+    container.addEventListener('pointercancel', endDrag);
+    container.addEventListener('click', e => {
+      if (e.detail !== 0) return;
+      const bar = e.target.closest('.hbar');
+      if (!bar) return;
+      const idx = Number(bar.dataset.bidx);
+      if (Number.isNaN(idx)) return;
+      activeFilterPreset = '';
+      brushRange = [idx, idx];
+      renderHarbour(true);
+    });
+  });
+  window.addEventListener('pointerup', () => { dragStart = null; });
+  window.addEventListener('pointercancel', () => { dragStart = null; });
+
+  document.querySelectorAll('[data-filter-chips]').forEach(wrap => {
+    wrap.addEventListener('click', e => {
+      const btn = e.target.closest('.fchip');
+      if (!btn) return;
+      activeFilterPreset = btn.dataset.preset;
+      brushRange = [...PRESET_RANGES[activeFilterPreset]];
+      renderHarbour(true);
+    });
+  });
+
+  // ---- Folding step rows + honest-work run cue
+  const foldOpen = { '0': true, '1': false };
+  function syncFolds() {
+    document.querySelectorAll('.fold-item').forEach(item => {
+      const open = !!foldOpen[item.dataset.foldId];
+      item.dataset.open = String(open);
+      const trig = item.querySelector('.fold-trigger');
+      if (trig) trig.setAttribute('aria-expanded', String(open));
+    });
+  }
+  document.querySelectorAll('.fold-trigger').forEach(trig => {
+    trig.addEventListener('click', () => {
+      const id = trig.closest('.fold-item').dataset.foldId;
+      foldOpen[id] = !foldOpen[id];
+      syncFolds();
+    });
+  });
+
+  let runTimer = 0;
+  let runPhase = 0;
+  function setWorkState(state, mark, label, footPct, btnText) {
+    document.querySelectorAll('[data-work-pill]').forEach(pill => {
+      pill.dataset.state = state;
+      pill.querySelector('[data-work-mk]').innerHTML = markSvg(mark);
+      pill.querySelector('[data-work-label]').textContent = label;
+      pill.querySelector('[data-work-foot]').style.width = footPct + '%';
+    });
+    document.querySelectorAll('[data-run-btn-label]').forEach(el => { el.textContent = btnText; });
+  }
+  document.querySelectorAll('[data-run-trigger]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      clearTimeout(runTimer);
+      runPhase = (runPhase + 1) % 2;
+      setWorkState('running', 'running', 'Joining 19,028 rows…', 58, 'Running…');
+      const delay = isMotionLive() ? 1100 : 300;
+      runTimer = window.setTimeout(() => {
+        if (runPhase === 1) {
+          setWorkState('done', 'ok', 'Ran · 19,028 rows in 1.6 s', 100, 'Run Protocol');
+        } else {
+          setWorkState('failed', 'failed', 'Failed at join_installs · key mismatch', 100, 'Retry Protocol');
+        }
+      }, delay);
+    });
+  });
+
+  // ---- Anchored popovers + live error field
+  function closeAllPopovers() {
+    document.querySelectorAll('[data-pop-panel]').forEach(p => {
+      p.hidden = true;
+      const glow = p.querySelector('.lpop-glow');
+      if (glow) glow.style.opacity = '0';
+    });
+    document.querySelectorAll('[data-pop-btn]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  }
+  document.querySelectorAll('[data-pop-btn]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const key = btn.dataset.popBtn;
+      const panel = btn.parentElement.querySelector(`[data-pop-panel="${key}"]`);
+      const willOpen = panel.hidden;
+      closeAllPopovers();
+      if (willOpen) {
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        const firstRow = panel.querySelector('.lpop-row');
+        if (firstRow) firstRow.focus({ preventScroll: true });
+      }
+    });
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.pop-anchor')) closeAllPopovers();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeAllPopovers();
+  });
+  document.querySelectorAll('[data-pop-panel="menu"]').forEach(panel => {
+    wireRowGlow(panel, '.lpop-row', '.lpop-glow');
+    panel.addEventListener('keydown', e => {
+      const rows = [...panel.querySelectorAll('.lpop-row')];
+      const idx = rows.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); rows[(idx + 1) % rows.length]?.focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); rows[(idx - 1 + rows.length) % rows.length]?.focus(); }
+    });
+    panel.addEventListener('click', e => {
+      if (e.target.closest('.lpop-row')) closeAllPopovers();
+    });
+  });
+
+  document.querySelectorAll('[data-live-input]').forEach(input => {
+    input.addEventListener('input', () => {
+      const val = input.value;
+      const valid = /^\s*\d+\s*$/.test(val);
+      document.querySelectorAll('[data-live-input]').forEach(other => {
+        if (other !== input) other.value = val;
+        const box = other.closest('[data-live-field-box]');
+        const msg = box.parentElement.querySelector('[data-live-msg]');
+        box.classList.toggle('has-err', !valid);
+        msg.classList.toggle('err', !valid);
+        msg.textContent = valid ? 'Whole number of days accepted.' : 'Enter a whole number of days.';
+      });
+    });
+  });
+
+  // ---- Interactive branching and retry loop graph study
+  const GRAPH_STEPS = [
+    {
+      narration: 'State 0 of 7: Ready. Click "Simulate retry & run" or "Step forward" to walk the flow.',
+      nodes: { acquire: ['idle','notrun','Waiting to load'], check: ['idle','notrun','Ready · up to 3 tries'], branch: ['idle','notrun','Condition pending'], repeat: ['idle','notrun','4 regions queued'], wait: ['idle','notrun','Waiting on branch'], dormant: ['idle','notrun','Skipped when alerts exist'] },
+      edges: { e1: '', e2: '', e3: '' }, fork: { taken: '', dormant: '' }, loop: ['', 'Retry limit · 0 of 3'], approve: false,
+    },
+    {
+      narration: 'State 1 of 7: Acquire is active (only animated node; flush 2 px foot bar).',
+      nodes: { acquire: ['active','running','Loading 14,132 rows…'], check: ['idle','notrun','Ready · up to 3 tries'], branch: ['idle','notrun','Condition pending'], repeat: ['idle','notrun','4 regions queued'], wait: ['idle','notrun','Waiting on branch'], dormant: ['idle','notrun','Skipped when alerts exist'] },
+      edges: { e1: '', e2: '', e3: '' }, fork: { taken: '', dormant: '' }, loop: ['', 'Retry limit · 0 of 3'], approve: false,
+    },
+    {
+      narration: 'State 2 of 7: Acquire finished with inline artefact strip; Check quality fails attempt 1 and triggers the counted orthogonal return arc.',
+      nodes: { acquire: ['done','ok','14,132 rows · 22 cols'], check: ['retry','failed','Attempt 1 failed · 3 nulls'], branch: ['idle','notrun','Condition pending'], repeat: ['idle','notrun','4 regions queued'], wait: ['idle','notrun','Waiting on branch'], dormant: ['idle','notrun','Skipped when alerts exist'] },
+      edges: { e1: 'is-taken', e2: '', e3: '' }, fork: { taken: '', dormant: '' }, loop: ['is-retry', 'Attempt 2 of 3'], approve: false,
+    },
+    {
+      narration: 'State 3 of 7: Retry attempt 2 runs cleanly inside Validate magnitudes.',
+      nodes: { acquire: ['done','ok','14,132 rows · 22 cols'], check: ['active','running','Re-checking after fallback…'], branch: ['idle','notrun','Condition pending'], repeat: ['idle','notrun','4 regions queued'], wait: ['idle','notrun','Waiting on branch'], dormant: ['idle','notrun','Skipped when alerts exist'] },
+      edges: { e1: 'is-taken', e2: '', e3: '' }, fork: { taken: '', dormant: '' }, loop: ['is-retry', 'Attempt 2 of 3'], approve: false,
+    },
+    {
+      narration: 'State 4 of 7: Check passed on 2nd try; Only run if evaluates mag >= 4.5 (3,842 alerts found) and dims the untaken path.',
+      nodes: { acquire: ['done','ok','14,132 rows · 22 cols'], check: ['done','ok','Passed · 2nd try'], branch: ['active','running','3,842 alerts · taking path'], repeat: ['idle','notrun','4 regions queued'], wait: ['idle','notrun','Waiting on branch'], dormant: ['dormant','notrun','Not taken (dormant)'] },
+      edges: { e1: 'is-taken', e2: 'is-taken', e3: '' }, fork: { taken: 'taken', dormant: 'dormant' }, loop: ['is-passed', 'Recovered · 2 of 3'], approve: false,
+    },
+    {
+      narration: 'State 5 of 7: Repeat for each iterates across 4 active regions while Archive quiet day stays quiet and dormant.',
+      nodes: { acquire: ['done','ok','14,132 rows · 22 cols'], check: ['done','ok','Passed · 2nd try'], branch: ['done','ok','Taken · 3,842 alerts'], repeat: ['active','running','Region 3 of 4 · Tonga'], wait: ['idle','notrun','Waiting on branch'], dormant: ['dormant','notrun','Not taken (dormant)'] },
+      edges: { e1: 'is-taken', e2: 'is-taken', e3: '' }, fork: { taken: 'taken', dormant: 'dormant' }, loop: ['is-passed', 'Recovered · 2 of 3'], approve: false,
+    },
+    {
+      narration: 'State 6 of 7: Wait for pauses cleanly in place awaiting human approval. Click "Approve" on the card or "Step forward" to complete.',
+      nodes: { acquire: ['done','ok','14,132 rows · 22 cols'], check: ['done','ok','Passed · 2nd try'], branch: ['done','ok','Taken · 3,842 alerts'], repeat: ['done','ok','4 regions · 384 summary rows'], wait: ['waiting','stale','Paused · needs review'], dormant: ['dormant','notrun','Not taken (dormant)'] },
+      edges: { e1: 'is-taken', e2: 'is-taken', e3: 'is-taken' }, fork: { taken: 'taken', dormant: 'dormant' }, loop: ['is-passed', 'Recovered · 2 of 3'], approve: true,
+    },
+    {
+      narration: 'State 7 of 7: Approved and settled. Every artefact strip stays visible in place with zero idle motion.',
+      nodes: { acquire: ['done','ok','14,132 rows · 22 cols'], check: ['done','ok','Passed · 2nd try'], branch: ['done','ok','Taken · 3,842 alerts'], repeat: ['done','ok','4 regions · 384 summary rows'], wait: ['done','ok','Approved · published'], dormant: ['dormant','notrun','Not taken (dormant)'] },
+      edges: { e1: 'is-taken', e2: 'is-taken', e3: 'is-taken' }, fork: { taken: 'taken', dormant: 'dormant' }, loop: ['is-passed', 'Recovered · 2 of 3'], approve: false,
+    },
+  ];
+  let graphStepIdx = 0;
+  let graphTimer = 0;
+
+  function renderGraph() {
+    const s = GRAPH_STEPS[graphStepIdx];
+    document.querySelectorAll('[data-graph-study]').forEach(study => {
+      study.querySelector('[data-graph-narration]').textContent = s.narration;
+      for (const [id, [gstate, mk, strip]] of Object.entries(s.nodes)) {
+        const card = study.querySelector(`[data-gnode="${id}"]`);
+        card.dataset.gstate = gstate;
+        card.querySelector(`[data-gmk="${id}"]`).innerHTML = markSvg(mk);
+        if (id === 'wait') {
+          card.querySelector('[data-gwait-text]').textContent = strip;
+          card.querySelector('[data-graph-approve]').hidden = !s.approve;
+        } else {
+          card.querySelector(`[data-gstrip="${id}"]`).textContent = strip;
+        }
+      }
+      for (const [eid, cls] of Object.entries(s.edges)) {
+        const edge = study.querySelector(`[data-gedge="${eid}"]`);
+        edge.className = 'graph-edge' + (cls ? ' ' + cls : '');
+      }
+      study.querySelector('[data-gfork="taken"]').setAttribute('class', s.fork.taken);
+      study.querySelector('[data-gfork="dormant"]').setAttribute('class', s.fork.dormant);
+      const [loopCls, loopTxt] = s.loop;
+      study.querySelector('[data-loop-path]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' : ''));
+      study.querySelector('[data-loop-arrow]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' : ''));
+      const pill = study.querySelector('[data-loop-pill]');
+      pill.className = 'graph-loop-pill' + (loopCls ? ' ' + loopCls : '');
+      pill.textContent = loopTxt;
+    });
+  }
+
+  function stopGraphAuto() { clearTimeout(graphTimer); graphTimer = 0; }
+  function playGraph() {
+    stopGraphAuto();
+    graphStepIdx = 1;
+    renderGraph();
+    const advance = () => {
+      if (graphStepIdx >= 6) return; // pause at Wait for so user can approve
+      graphStepIdx += 1;
+      renderGraph();
+      if (graphStepIdx < 6) {
+        graphTimer = window.setTimeout(advance, isMotionLive() ? 950 : 450);
+      }
+    };
+    graphTimer = window.setTimeout(advance, isMotionLive() ? 950 : 450);
+  }
+
+  document.querySelectorAll('[data-graph-play]').forEach(btn => btn.addEventListener('click', playGraph));
+  document.querySelectorAll('[data-graph-step]').forEach(btn => btn.addEventListener('click', () => {
+    stopGraphAuto();
+    graphStepIdx = (graphStepIdx + 1) % GRAPH_STEPS.length;
+    renderGraph();
+  }));
+  document.querySelectorAll('[data-graph-reset]').forEach(btn => btn.addEventListener('click', () => {
+    stopGraphAuto();
+    graphStepIdx = 0;
+    renderGraph();
+  }));
+  document.querySelectorAll('[data-graph-approve]').forEach(btn => btn.addEventListener('click', () => {
+    stopGraphAuto();
+    graphStepIdx = 7;
+    renderGraph();
+  }));
+
+  // Initial paint
+  renderHarbour(false);
+  renderGraph();
+  applySettings();
+  window.addEventListener('resize', () => { syncAllSegs(false); syncAllTabs(false); });
+})();
+
 </script>
+</div>
 </body>
 </html>

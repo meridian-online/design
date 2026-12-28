@@ -198,6 +198,66 @@ fn the_frame_is_darker_than_the_content_and_a_step_apart() {
     }
 }
 
+/// Hover and active fills on an overlay card must separate from the overlay
+/// ground in both modes (in dark mode `rows.hover_background` equals
+/// `surfaces.overlay` at 1.00:1) and keep overlay text and focus legible.
+#[test]
+fn overlay_hover_and_active_separate_from_overlay_and_keep_text_legible() {
+    use meridian_design::validate::delta_e;
+    for (mode, s) in modes() {
+        let overlay = s.surfaces.overlay;
+        let hover = s.surfaces.overlay_hover;
+        let active = s.surfaces.overlay_active;
+        assert_ne!(hover, overlay, "{mode}: overlay hover matches overlay");
+        assert!(
+            delta_e(hover, overlay) > 2.5,
+            "{mode}: overlay hover is too close to overlay ({:.2})",
+            delta_e(hover, overlay)
+        );
+        assert!(
+            delta_e(active, overlay) > delta_e(hover, overlay),
+            "{mode}: overlay active must read further from overlay than hover"
+        );
+        for (name, ink, ground, floor) in [
+            ("text.primary on overlay_hover", s.text.primary, hover, TEXT),
+            (
+                "text.secondary on overlay_hover",
+                s.text.secondary,
+                hover,
+                TEXT,
+            ),
+            ("text.muted on overlay_hover", s.text.muted, hover, NON_TEXT),
+            (
+                "borders.focus on overlay_hover",
+                s.borders.focus,
+                hover,
+                NON_TEXT,
+            ),
+            (
+                "text.primary on overlay_active",
+                s.text.primary,
+                active,
+                TEXT,
+            ),
+            (
+                "text.secondary on overlay_active",
+                s.text.secondary,
+                active,
+                TEXT,
+            ),
+            (
+                "borders.focus on overlay_active",
+                s.borders.focus,
+                active,
+                NON_TEXT,
+            ),
+        ] {
+            let c = contrast(ink, ground);
+            assert!(c >= floor, "{mode}: {name} is {c:.2}:1, below {floor}");
+        }
+    }
+}
+
 #[test]
 fn load_bearing_text_clears_aa_on_every_surface() {
     for (mode, s) in modes() {
@@ -565,7 +625,7 @@ fn semantic_muted_ink_is_one_step_quieter_than_chrome_allows_itself() {
 /// still be recognisably one of the anchors.
 #[test]
 fn every_wash_is_an_anchor_at_low_alpha() {
-    use meridian_design::elevation::Elevation;
+    use meridian_design::elevation::{self, Elevation};
 
     let light = semantic(false);
     assert!(
@@ -588,13 +648,28 @@ fn every_wash_is_an_anchor_at_low_alpha() {
             "the drop wash must be the Maritime anchor"
         );
     }
-    for e in [Elevation::Overlay, Elevation::Modal] {
+    for e in [Elevation::Raised, Elevation::Overlay, Elevation::Modal] {
         assert!(e
             .shadow(false)
             .unwrap()
             .colour
             .same_paint(&INK_LIGHT.ink_primary));
         assert!(e.shadow(true).unwrap().colour.same_paint(&black));
+        assert!(e.ring(false).unwrap().same_paint(&INK_LIGHT.ink_primary));
+        assert!(e.ring(true).unwrap().same_paint(&INK_DARK.ink_primary));
+    }
+    for (light_el, dark_el) in [
+        (elevation::card_hover(false), elevation::card_hover(true)),
+        (elevation::control(false), elevation::control(true)),
+        (
+            elevation::control_hover(false),
+            elevation::control_hover(true),
+        ),
+    ] {
+        assert!(light_el.ring.same_paint(&INK_LIGHT.ink_primary));
+        assert!(dark_el.ring.same_paint(&INK_DARK.ink_primary));
+        assert!(light_el.drop.colour.same_paint(&INK_LIGHT.ink_primary));
+        assert!(dark_el.drop.colour.same_paint(&black));
     }
 }
 

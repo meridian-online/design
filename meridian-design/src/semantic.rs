@@ -67,8 +67,9 @@ const SHAPE_FILL_DARK: f32 = 0.16;
 const SHAPE_RULE_DARK: f32 = 0.75;
 
 /// The planes. "Raised" here is [`crate::elevation::Elevation::Raised`]: a
-/// distinct region on the working plane, separated by a hairline and casting
-/// nothing.
+/// distinct card or sheet on the working plane, wearing the `0.5 px` warm
+/// surface ring ([`crate::elevation::SURFACE_RING`]) and a subtle diffused
+/// shadow; only [`crate::elevation::Elevation::Flat`] casts nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surfaces {
     /// The window's frame: the title band, the foot, and the ground showing
@@ -105,22 +106,31 @@ pub struct Surfaces {
     ///
     /// **Asymmetric by mode, deliberately.** In light this equals
     /// [`Self::raised`]: a popover over a panel has *zero* surface contrast
-    /// and is separated by its hairline and its shadow alone. In dark it
-    /// takes its own lighter step. That is not an oversight and not a
-    /// missing light-mode step — it is the quiet-chrome rule
-    /// (`guidelines/identity.md`) applied per mode. Light chrome separates
-    /// by edge: the light scale's steps 1–3 span a few percent of luminance,
-    /// so a distinct overlay tint reads as a dirty panel rather than as
-    /// depth, while the shadow ([`crate::elevation::Elevation::Overlay`])
-    /// already carries "floating". Dark chrome cannot separate by shadow —
-    /// a dark shadow on a dark plane is invisible — so lightening the
-    /// surface is the only signal left, and dark's steps climb fast enough
-    /// for one step to read.
+    /// and is separated by its `0.5 px` warm surface ring and diffused shadow
+    /// alone. In dark it takes its own lighter step. That is not an oversight
+    /// and not a missing light-mode step - it is the quiet-chrome rule
+    /// (`guidelines/identity.md`) applied per mode. Light chrome separates by
+    /// edge: the light scale's steps 1 to 3 span a few percent of luminance,
+    /// so a distinct overlay tint reads as a dirty panel rather than as depth,
+    /// while the diffused shadow ([`crate::elevation::Elevation::Overlay`])
+    /// already carries "floating". Dark chrome cannot separate by shadow alone,
+    /// so lightening the surface is the primary signal, and dark's steps climb
+    /// fast enough for one step to read.
     ///
     /// Consequence for consumers: in light mode an overlay **must** paint
-    /// its hairline and its shadow. It is the only thing distinguishing it.
-    /// Asserted in `tests/chrome_gate.rs`.
+    /// its warm surface ring and diffused shadow. It is the only thing
+    /// distinguishing it. Asserted in `tests/chrome_gate.rs`.
     pub overlay: Rgba,
+    /// The hover fill for rows and quiet controls drawn directly on
+    /// [`Self::overlay`] (menu items inside a popover, dropped ribbon commands).
+    /// Equals [`Rows::hover_background`] in light, and steps one rung above
+    /// [`Self::overlay`] in dark (`GRAY_DARK[3]`) where `rows.hover_background`
+    /// (`GRAY_DARK[2]`) equals the overlay ground (1.00:1).
+    pub overlay_hover: Rgba,
+    /// The pressed/active fill for rows and quiet controls drawn directly on
+    /// [`Self::overlay`]. Equals `neutral.background.active` in light, and
+    /// steps one rung above [`Self::overlay_hover`] in dark (`GRAY_DARK[4]`).
+    pub overlay_active: Rgba,
     /// Navigation rail / sidebar plane.
     pub sidebar: Rgba,
     /// Title bar, tab bar, status bar — the chrome bands.
@@ -764,6 +774,8 @@ pub const LIGHT: Semantic = {
         raised: INK_LIGHT.surface,
         sunken: g[1],
         overlay: INK_LIGHT.surface,
+        overlay_hover: g[2],
+        overlay_active: g[3],
         sidebar: g[0],
         header: g[1],
         // The primary ink at 20% — a scrim is the page's own ink dimming the
@@ -1071,6 +1083,8 @@ pub const DARK: Semantic = {
         // Step 1, not 2 — see `Surfaces::sunken`.
         sunken: g[0],
         overlay: g[2],
+        overlay_hover: g[3],
+        overlay_active: g[4],
         sidebar: g[0],
         header: g[1],
         // True black at 40%, and this one is *not* the primary ink: dimming

@@ -25,10 +25,12 @@
 //! is left. No two parts are drawn over each other or over the gutter.
 //!
 //! The row has two marks of place. The cursor ([`StepRow::cursor`]) is the list
-//! row's: where the keys act, a fill and a bar. Focused ([`StepRow::focused`])
-//! is the node the canvas shows: the selection wash with a 1px inside rule.
-//! A row with both takes the wash, the rule and the bar. Hover and pressed are
-//! the list row's. An inert row ([`StepRow::inert`]) is a readout: it takes no
+//! row's: where the keys act, a chip-rounded inset fill and a square bar on its
+//! leading edge. Focused ([`StepRow::focused`]) is the node the canvas shows:
+//! the selection wash in a chip-rounded inset pill with a `0.5px` inside surface
+//! ring (`elevation::SURFACE_RING`). A row with both takes the wash, the ring
+//! and the bar. Hover fills ease over `DURATION_MICRO_S` (snapping under
+//! reduced motion). An inert row ([`StepRow::inert`]) is a readout: it takes no
 //! click, no hover or pressed fill and no keyboard focus, while its cursor,
 //! its wash and its fold control stay. A struck row ([`StepRow::struck`]) is
 //! one that is going: its name in the secondary ink with a rule through it in
@@ -49,9 +51,9 @@
 //! focus ring at the chip radius, as a vertical tab's close control does.
 //!
 //! [`step_mark`] is the thin form: the mark alone in a `STEP_MARK_CELL` square,
-//! with the focused treatment and the hover fill, and a square focus ring on
-//! its cell while it has keyboard focus. A cell standing straight on the
-//! window's frame takes the frame's hover fill ([`ThinMark::on_frame`]).
+//! with the chip-rounded focused wash and hover fill, and a chip-rounded focus
+//! ring on its cell while it has keyboard focus. A cell standing straight on
+//! the window's frame takes the frame's hover fill ([`ThinMark::on_frame`]).
 //!
 //! Not drawn: the sheet's output, count and duration use tabular figures, but
 //! egui 0.35's `TextFormat` has no OpenType feature switch, so their digits
@@ -61,7 +63,7 @@ use egui::epaint::CubicBezierShape;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 use meridian_design::chrome::{INK_DARK, INK_LIGHT};
 // The fold chevron's size is not in `Tokens`, so it is read from `control`.
-use meridian_design::control::{HAIRLINE, ICON_XS};
+use meridian_design::control::{HAIRLINE, ICON_XS, ROW_BAR_WIDTH};
 use meridian_design::focus;
 use meridian_design::marks::{glyph, word, MarkShape};
 use meridian_design::typography::UI_SIZE;
@@ -71,8 +73,11 @@ use meridian_design::{radius, semantic};
 pub use meridian_design::marks::StepMark;
 
 use crate::button::label_galley;
-use crate::icons::Icon;
-use crate::list_row::{list_row, paint_wash, ListRow, RowHeight};
+use crate::list_row::{list_row, ListRow, RowHeight};
+use crate::motion::{
+    animate_eased, clear_transition, motion_settings, paint_rotating_chevron, scale_alpha,
+    DURATION_MICRO_S, DURATION_MORPH_S,
+};
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, focus_ring_corners, mode_of};
 use crate::{MeridianUi, Mode, Tokens};
@@ -270,9 +275,10 @@ pub struct StepRowResponse {
 
 /// Draw a step row across the width `ui` has left and report what was clicked.
 pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
+    let settings = motion_settings(ui.ctx());
     let mut list = ListRow::new(RowHeight::Grid)
         .selected(row.cursor)
-        .wash(row.focused);
+        .no_background();
     if row.inert {
         list = list.inert();
     }
@@ -321,11 +327,63 @@ pub fn step_row(ui: &mut egui::Ui, row: StepRow<'_>) -> StepRowResponse {
     }
 
     if ui.is_rect_visible(rect) {
-        paint_row(ui, rect, &row, &cols, name.map(|g| (g, name_rect)));
+        let dark = mode_of(ui).is_dark();
+        let sem = semantic(dark);
+        let t = ui.tokens();
+        let inset = rect.shrink2(Vec2::new(2.0, 1.0));
+        let corners = egui::CornerRadius::same(t.radius_chip.round() as u8);
+        let hover_id = response.id.with("step_hover");
+        let pressed = !row.inert && response.is_pointer_button_down_on();
+        if row.focused || row.cursor || row.inert || pressed {
+            // Keep hover state cleared while another state owns the row so
+            // deselecting later never flashes a stale hover fill.
+            clear_transition(ui.ctx(), hover_id);
+        }
+        let (hover_bg, active_bg) = crate::overlay::row_hover_active(ui.ctx(), dark);
+        if row.focused {
+            paint_selection_wash(ui.painter(), inset, t, dark);
+        } else if row.cursor {
+            ui.painter()
+                .rect_filled(inset, corners, to_color32(sem.rows.cursor_background));
+        } else if pressed {
+            ui.painter()
+                .rect_filled(inset, corners, to_color32(active_bg));
+        } else if !row.inert {
+            let hovered = response.contains_pointer();
+            let hover_t = animate_eased(
+                ui.ctx(),
+                hover_id,
+                if hovered { 1.0 } else { 0.0 },
+                DURATION_MICRO_S,
+                settings.reduced_motion,
+            )
+            .0;
+            if hover_t > 0.001 {
+                ui.painter().rect_filled(
+                    inset,
+                    corners,
+                    scale_alpha(to_color32(hover_bg), hover_t),
+                );
+            }
+        }
+        if row.cursor {
+            let bar = Rect::from_min_size(rect.min, Vec2::new(ROW_BAR_WIDTH, rect.height()));
+            ui.painter()
+                .rect_filled(bar, radius::NONE, to_color32(sem.rows.cursor_bar));
+        }
+
+        paint_row(
+            ui,
+            response.id,
+            rect,
+            &row,
+            &cols,
+            name.map(|g| (g, name_rect)),
+        );
         // The chevron reads as a control, so its ring takes the chip's corner,
         // as a vertical tab's close control does.
         if let Some(fold_rect) = fold_focus {
-            let r = focus::ring_radius(ui.tokens().radius_chip).round() as u8;
+            let r = focus::ring_radius(t.radius_chip).round() as u8;
             focus_ring_corners(ui, fold_rect, egui::CornerRadius::same(r));
         }
     }
@@ -372,11 +430,25 @@ impl From<StepMark> for ThinMark {
     }
 }
 
+/// Paint the chip-cornered focused selection wash with an inside `0.5 px`
+/// surface ring (`elevation::SURFACE_RING`), shared by [`step_row`] and
+/// [`step_mark`].
+fn paint_selection_wash(painter: &egui::Painter, rect: Rect, t: &Tokens, dark: bool) {
+    let rows = &semantic(dark).rows;
+    painter.rect(
+        rect,
+        egui::CornerRadius::same(t.radius_chip.round() as u8),
+        to_color32(rows.selected_background),
+        Stroke::new(t.surface_ring, to_color32(rows.selected_border)),
+        StrokeKind::Inside,
+    );
+}
+
 /// The thin form: `mark` alone in a `STEP_MARK_CELL` square cell, in the
-/// selection wash with its rule while `focused`, and in the hover fill under the
-/// pointer otherwise. While it has keyboard focus its cell carries a square
-/// focus ring. Its accessibility node is named by the state word and selected
-/// while focused.
+/// chip-rounded selection wash with its `0.5 px` ring while `focused`, and in
+/// the chip-rounded hover fill under the pointer otherwise. While it has
+/// keyboard focus its cell carries a chip-rounded focus ring. Its accessibility
+/// node is named by the state word and selected while focused.
 pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) -> egui::Response {
     let ThinMark { mark, on_frame } = mark.into();
     let t = ui.tokens();
@@ -390,21 +462,22 @@ pub fn step_mark(ui: &mut egui::Ui, mark: impl Into<ThinMark>, focused: bool) ->
 
     if ui.is_rect_visible(rect) {
         let mode = mode_of(ui);
-        let sem = semantic(mode.is_dark());
+        let dark = mode.is_dark();
+        let sem = semantic(dark);
         let hover = if on_frame {
             sem.surfaces.frame_hover
         } else {
-            sem.rows.hover_background
+            crate::overlay::row_hover_active(ui.ctx(), dark).0
         };
         let painter = ui.painter();
         if focused {
-            paint_wash(painter, rect, mode.is_dark());
+            paint_selection_wash(painter, rect.shrink(1.0), t, dark);
         } else if response.hovered() {
-            painter.rect_filled(rect, radius::NONE, to_color32(hover));
+            painter.rect_filled(rect, t.radius_chip, to_color32(hover));
         }
         paint_mark(painter, t, rect.center(), mark, mode);
         if response.has_focus() {
-            focus_ring(ui, rect, radius::NONE);
+            focus_ring(ui, rect, t.radius_chip);
         }
     }
     response
@@ -595,6 +668,7 @@ fn count_galley(ui: &egui::Ui, members: usize, ink: Color32) -> std::sync::Arc<e
 
 fn paint_row(
     ui: &egui::Ui,
+    id: egui::Id,
     rect: Rect,
     row: &StepRow<'_>,
     cols: &Columns,
@@ -605,6 +679,7 @@ fn paint_row(
     let dark = mode.is_dark();
     let sem = semantic(dark);
     let c = to_color32;
+    let settings = motion_settings(ui.ctx());
     let painter = ui.painter_at(rect);
     let centre_y = rect.center().y;
 
@@ -625,18 +700,30 @@ fn paint_row(
             rect.y_range(),
         )));
         let muted = c(sem.text.muted);
-        let (chevron, count) = match part {
-            FoldPart::Control(Fold::Folded { members }) => (Some("chevron-right"), Some(members)),
-            FoldPart::Control(Fold::Unfolded) => (Some("chevron-down"), None),
-            FoldPart::Count(members) => (None, Some(members)),
+        let (has_chevron, count) = match part {
+            FoldPart::Control(Fold::Folded { members }) => (true, Some(members)),
+            FoldPart::Control(Fold::Unfolded) => (true, None),
+            FoldPart::Count(members) => (false, Some(members)),
         };
         let mut x = left;
-        if let Some(icon) = chevron.and_then(Icon::by_name) {
+        if has_chevron {
             let at = Rect::from_center_size(
                 egui::pos2(left + ICON_XS / 2.0, centre_y),
                 Vec2::splat(ICON_XS),
             );
-            icon.paint(&painter, at, muted);
+            let target = if matches!(part, FoldPart::Control(Fold::Unfolded)) {
+                1.0
+            } else {
+                0.0
+            };
+            let (fold_t, _) = animate_eased(
+                ui.ctx(),
+                id.with("step_fold_rot"),
+                target,
+                DURATION_MORPH_S,
+                settings.reduced_motion,
+            );
+            paint_rotating_chevron(&painter, at.center(), ICON_XS, fold_t, muted);
             x += ICON_XS + t.space[1];
         }
         if let Some(members) = count {

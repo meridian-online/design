@@ -1,15 +1,17 @@
 //! The button: an optional icon, a label, an optional keycap.
 //!
-//! Three weights — [`Weight::Default`] (the neutral role's fill in its rule),
-//! [`Weight::Primary`] (the accent's solid) and [`Weight::Quiet`] (no fill and
-//! no rule until the pointer is over it). 24 tall, or 20 with
+//! Three weights - [`Weight::Default`] (the neutral role's fill with a `0.5px`
+//! warm surface ring and diffused control lift), [`Weight::Primary`] (the
+//! accent's solid) and [`Weight::Quiet`] (no fill and no ring until the pointer
+//! is over it). `28px` (`CHROME_MD`) tall, or `24px` (`CHROME_SM`) with
 //! [`Button::dense`]; an icon-only button is square. A button is as wide as its
 //! contents, never wider than the space it is given: a label too long for that
 //! is cut with an ellipsis and the keycap keeps its place.
 //!
 //! The text is the caller's: the label, the keystroke (`"⌘↩"`) and the reason
-//! an unavailable button gives are strings it passes. Nothing here animates;
-//! every state shows on the next frame.
+//! an unavailable button gives are strings it passes. Hover colour and tactile
+//! press-scale (`0.975`) transitions are bounded (`DURATION_MICRO_S`), honour
+//! [`crate::MotionSettings`], and stop requesting repaints at `t >= 1.0`.
 //!
 //! An unavailable button ([`Button::unavailable`]) keeps its place, senses the
 //! pointer, reports no click and reports its rect when pointed at
@@ -23,12 +25,16 @@
 
 use egui::epaint::text::{FontId, LayoutJob, TextFormat};
 use egui::{Color32, CornerRadius, Rect, Sense, Stroke, StrokeKind, Vec2};
-use meridian_design::control::{HEIGHT_MD, HEIGHT_SM, ICON_SM};
+use meridian_design::control::{CHROME_MD, CHROME_SM, HAIRLINE, ICON_SM};
 use meridian_design::typography::UI_SIZE;
 use meridian_design::{semantic, Role};
 
 use crate::icons::Icon;
 use crate::key_chip::{control_key_rect, key_size, paint_key, KeyInk, KeySize};
+use crate::motion::{
+    animate_eased, control_ring, control_shadow, lerp_color, motion_settings, paint_soft_shadow,
+    scale_rect_centered, DURATION_MICRO_S, PRESS_SCALE,
+};
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, focus_ring_on_solid};
 use crate::MeridianUi;
@@ -65,7 +71,7 @@ pub struct Button<'a> {
 }
 
 impl<'a> Button<'a> {
-    /// A button labelled `label`, default weight, 24 tall.
+    /// A button labelled `label`, default weight, `28px` (`CHROME_MD`) tall.
     pub fn new(label: &'a str) -> Self {
         Self {
             icon: None,
@@ -111,7 +117,7 @@ impl<'a> Button<'a> {
         self
     }
 
-    /// The dense rung: 20 tall, `SPACE_3` of padding, no keycap.
+    /// The dense rung: `24px` (`CHROME_SM`) tall, `SPACE_3` of padding, no keycap.
     pub fn dense(mut self) -> Self {
         self.dense = true;
         self
@@ -171,9 +177,9 @@ impl<'a> Button<'a> {
 
     fn height(&self) -> f32 {
         if self.dense {
-            HEIGHT_SM
+            CHROME_SM
         } else {
-            HEIGHT_MD
+            CHROME_MD
         }
     }
 }
@@ -206,6 +212,8 @@ pub(crate) struct ButtonPaint {
     pub label: bool,
     /// Draw the keycap, if the button has one.
     pub key: bool,
+    /// Widget id for bounded hover/press micro-feedback transitions.
+    pub id: Option<egui::Id>,
 }
 
 impl ButtonPaint {
@@ -216,6 +224,7 @@ impl ButtonPaint {
         focused: false,
         label: true,
         key: true,
+        id: None,
     };
 }
 
@@ -296,6 +305,8 @@ fn inks(ui: &egui::Ui, button: &Button<'_>, p: &ButtonPaint) -> Inks {
         (Weight::Quiet, false) => {
             let (hover, active) = if button.on_frame {
                 (sem.surfaces.frame_hover, sem.surfaces.frame_active)
+            } else if crate::overlay::on_overlay_ground(ui.ctx()) {
+                (sem.surfaces.overlay_hover, sem.surfaces.overlay_active)
             } else {
                 (neutral.background.hover, neutral.background.active)
             };
@@ -341,7 +352,7 @@ fn padding(ui: &egui::Ui, button: &Button<'_>) -> f32 {
     if button.dense {
         t.space[3]
     } else {
-        t.space[4]
+        t.chrome_pad_x
     }
 }
 
@@ -467,36 +478,124 @@ pub(crate) fn paint_button(ui: &egui::Ui, rect: Rect, button: &Button<'_>, p: Bu
         focused: p.focused && !off,
         ..p
     };
-    let ink = inks(ui, button, &p);
+    let settings = motion_settings(ui.ctx());
+    let dark = ui.visuals().dark_mode;
     let t = ui.tokens();
     let painter = ui.painter();
 
-    if ink.fill != Color32::TRANSPARENT || ink.rule != Color32::TRANSPARENT {
+    let hover_target = if p.hovered { 1.0 } else { 0.0 };
+    let press_target = if p.pressed { 1.0 } else { 0.0 };
+    let (hover_t, press_t) = match p.id {
+        Some(id) => (
+            animate_eased(
+                ui.ctx(),
+                id.with("btn_hover"),
+                hover_target,
+                DURATION_MICRO_S,
+                settings.reduced_motion,
+            )
+            .0,
+            animate_eased(
+                ui.ctx(),
+                id.with("btn_press"),
+                press_target,
+                DURATION_MICRO_S,
+                settings.reduced_motion,
+            )
+            .0,
+        ),
+        None => (hover_target, press_target),
+    };
+
+    let rest_ink = inks(
+        ui,
+        button,
+        &ButtonPaint {
+            hovered: false,
+            pressed: false,
+            ..p
+        },
+    );
+    let hover_ink = inks(
+        ui,
+        button,
+        &ButtonPaint {
+            hovered: !off,
+            pressed: false,
+            ..p
+        },
+    );
+    let active_ink = inks(
+        ui,
+        button,
+        &ButtonPaint {
+            hovered: !off,
+            pressed: !off,
+            ..p
+        },
+    );
+    let fill = lerp_color(
+        lerp_color(rest_ink.fill, hover_ink.fill, hover_t),
+        active_ink.fill,
+        press_t,
+    );
+    let rule = lerp_color(
+        lerp_color(rest_ink.rule, hover_ink.rule, hover_t),
+        active_ink.rule,
+        press_t,
+    );
+    let scale = if settings.reduced_motion || off {
+        1.0
+    } else {
+        1.0 - (1.0 - PRESS_SCALE) * press_t
+    };
+    let paint_rect = scale_rect_centered(rect, scale);
+    let radius = t.radius_control;
+    let corners = CornerRadius::same(radius.round() as u8);
+
+    if button.weight == Weight::Default && !off {
+        paint_soft_shadow(painter, paint_rect, corners, control_shadow(dark, hover_t));
+        let ring = if p.focused {
+            Color32::TRANSPARENT
+        } else {
+            control_ring(dark, hover_t)
+        };
         painter.rect(
-            rect,
-            CornerRadius::same(t.radius_control.round() as u8),
-            ink.fill,
-            Stroke::new(1.0, ink.rule),
+            paint_rect,
+            corners,
+            fill,
+            Stroke::new(t.surface_ring, ring),
+            StrokeKind::Inside,
+        );
+    } else if fill != Color32::TRANSPARENT || rule != Color32::TRANSPARENT {
+        painter.rect(
+            paint_rect,
+            corners,
+            fill,
+            Stroke::new(HAIRLINE, rule),
             StrokeKind::Inside,
         );
     }
+
     if p.focused {
         if button.weight == Weight::Primary {
-            focus_ring_on_solid(ui, rect, t.radius_control);
+            focus_ring_on_solid(ui, paint_rect, radius);
         } else {
-            focus_ring(ui, rect, t.radius_control);
+            focus_ring(ui, paint_rect, radius);
         }
     }
 
-    let parts = parts(ui, rect, button, &p, ink.label);
+    // Lay out contents against the unscaled rect so tactile press scale
+    // shrinks only the box, shadow and focus ring without truncating labels.
+    let parts = parts(ui, rect, button, &p, rest_ink.label);
     if let Some((r, k)) = parts.key {
-        paint_key(ui, r, k, KeySize::Control, ink.key);
+        paint_key(ui, r, k, KeySize::Control, rest_ink.key);
     }
     if let (Some(icon), Some(r)) = (button.icon, parts.icon) {
-        icon.paint(painter, r, ink.icon);
+        icon.paint(painter, r, rest_ink.icon);
     }
     if let Some((at, galley)) = parts.label {
-        painter.galley(at, galley, ink.label);
+        painter.galley(at, galley, rest_ink.label);
     }
 }
 
@@ -539,6 +638,7 @@ pub fn button(ui: &mut egui::Ui, button: Button<'_>) -> ButtonResponse {
                 hovered: response.hovered(),
                 pressed: response.is_pointer_button_down_on(),
                 focused: response.has_focus(),
+                id: Some(response.id),
                 ..ButtonPaint::REST
             },
         );

@@ -10,9 +10,10 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{HEIGHT_MD, ICON_SM, ROW_BAR_WIDTH};
+use meridian_design::control::{CHROME_MD, ICON_SM, ROW_BAR_WIDTH};
+use meridian_design::radius::CONTROL;
 use meridian_design::semantic::{semantic, Role};
-use meridian_design::spacing::{ICON_LABEL_GAP, SPACE_2, SPACE_4};
+use meridian_design::spacing::{ICON_LABEL_GAP, SPACE_2, SPACE_3, SPACE_4};
 use meridian_egui::{menu_item, menu_separator, theme, MenuItem, MenuItemResponse, Mode};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -125,24 +126,33 @@ fn interacted(mode: Mode, spec: Spec, how: Interact) -> (Vec<Painted>, Rect) {
     (painted(&harness, mode), rect)
 }
 
-/// What the frame painted over the row's whole box: the fills of the state.
+/// What the frame painted over the row's whole box: the fills of the state
+/// (excluding the 3 px leading cursor bar clipped to the row's rounded rect).
 fn on_row(rects: &[Painted], row: Rect) -> Vec<Painted> {
-    rects
-        .iter()
-        .filter(|r| r.fill != Color32::TRANSPARENT && near_rect(r.rect, row))
-        .copied()
-        .collect()
-}
-
-/// The 3px rects on the row's leading edge.
-fn bars(rects: &[Painted], row: Rect) -> Vec<Painted> {
     rects
         .iter()
         .filter(|r| {
             r.fill != Color32::TRANSPARENT
-                && near(r.rect.width(), ROW_BAR_WIDTH)
-                && near(r.rect.left(), row.left())
-                && near(r.rect.height(), row.height())
+                && near_rect(r.rect, row)
+                && !near(r.clip.width(), ROW_BAR_WIDTH)
+        })
+        .copied()
+        .collect()
+}
+
+/// The full-height 3px cursor bar clipped to the leading edge of the 6 px
+/// rounded menu row, matching `.mi.is-cursor` on the component sheet.
+fn bars(rects: &[Painted], row: Rect) -> Vec<Painted> {
+    let want_r = egui::CornerRadius::same(CONTROL as u8);
+    rects
+        .iter()
+        .filter(|r| {
+            r.fill != Color32::TRANSPARENT
+                && near_rect(r.rect, row)
+                && r.radius == want_r
+                && near(r.clip.width(), ROW_BAR_WIDTH)
+                && near(r.clip.left(), row.left())
+                && near(r.clip.height(), row.height())
         })
         .copied()
         .collect()
@@ -199,11 +209,11 @@ fn icon_paths(harness: &Harness<'_, Out>) -> Vec<(Color32, Rect)> {
 }
 
 #[test]
-fn a_menu_item_is_a_list_row_at_24_and_fills_its_width() {
+fn a_menu_item_is_chrome_md_tall_and_fills_its_width() {
     for mode in MODES {
         let harness = drawn(mode, Spec::new());
         let r = harness.state().rect;
-        assert!(near(r.height(), HEIGHT_MD), "{mode:?}: {r:?}");
+        assert!(near(r.height(), CHROME_MD), "{mode:?}: {r:?}");
         assert!(near(r.width(), 240.0), "{mode:?}: {r:?}");
     }
 }
@@ -585,7 +595,12 @@ fn a_separator_is_a_one_pixel_divider_with_space_2_above_and_below() {
         assert!(near(rule.height(), 1.0), "{mode:?}: {rule:?}");
         assert!(near(rule.top() - slot.top(), SPACE_2), "{mode:?}");
         assert!(near(slot.bottom() - rule.bottom(), SPACE_2), "{mode:?}");
-        assert!(near(rule.width(), 240.0), "{mode:?}: {rule:?}");
+        assert!(
+            near(rule.left() - slot.left(), SPACE_3)
+                && near(slot.right() - rule.right(), SPACE_3)
+                && near(rule.width(), 240.0 - 2.0 * SPACE_3),
+            "{mode:?}: {rule:?} in {slot:?}"
+        );
     }
 }
 
@@ -608,7 +623,7 @@ fn in_dark_the_separator_draws_the_overlay_divider_not_the_overlay_surface() {
     harness.run();
     let fills: Vec<Color32> = painted(&harness, mode)
         .into_iter()
-        .filter(|r| near(r.rect.height(), 1.0) && near(r.rect.width(), 240.0))
+        .filter(|r| near(r.rect.height(), 1.0) && near(r.rect.width(), 240.0 - 2.0 * SPACE_3))
         .map(|r| r.fill)
         .collect();
     assert_eq!(fills, vec![ink(sem.borders.divider_overlay)], "{fills:?}");

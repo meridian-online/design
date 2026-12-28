@@ -1,43 +1,49 @@
 //! The vertical tab: one open place in the rail beside the canvas.
 //!
-//! [`vertical_tab`] is a 24 row filling its width, with `SPACE_4` before its
-//! label and `SPACE_2` after its last part, and `SPACE_2` between parts. The
-//! label is the node, then " · " and the activity in the muted ink, on one line
-//! and cut with "…" when the room runs out; the node is in the secondary ink at
-//! rest and the primary one under the pointer. A dot (`DOT` across, secondary)
-//! stands before the close control while the place holds an unsaved draft. The
-//! close control is an 18 square holding a 12 "x" in the muted ink; it is drawn
-//! only under the pointer, on the current place, or while the row or the control
-//! has keyboard focus (so a keyboard or screen-reader user can close any place),
-//! and never on a tab the caller marks as not closable, such as the only place
-//! open; a tab that cannot be closed keeps the control's room, so nothing moves
-//! when it becomes closable. The control takes the active wash and the primary
-//! ink when the pointer is on it or it has focus, with a focus ring at the chip
-//! radius while it has focus.
+//! [`vertical_tab`] is a `28px` (`CHROME_MD`) row filling its width, with
+//! `SPACE_3` (`6px`) before its label, `SPACE_2` after its last part,
+//! and `SPACE_2` between parts. The label is the node, then " · " and the
+//! activity in the muted ink, on one line and cut with "…" when the room runs
+//! out; the node is in the secondary ink at rest and the primary one under the
+//! pointer. A dot (`DOT` across, secondary) stands before the close control
+//! while the place holds an unsaved draft. The close control is an 18 square
+//! holding a 12 "x" in the muted ink; it is drawn only under the pointer, on
+//! the current place, or while the row or the control has keyboard focus (so a
+//! keyboard or screen-reader user can close any place), and never on a tab the
+//! caller marks as not closable, such as the only place open; a tab that cannot
+//! be closed keeps the control's room, so nothing moves when it becomes
+//! closable. The control takes the active wash and the primary ink when the
+//! pointer is on it or it has focus, with a focus ring at the chip radius while
+//! it has focus.
 //!
-//! The current place is a cell joined to the canvas: the raised surface with a
-//! 1px rule on its top, bottom and leading side, the leading corners at the
-//! control radius, and no rule on the trailing side. The cell reaches 1px past
-//! the row's trailing edge, so it covers the rule the rail ends in. Its node is
-//! Medium in the primary ink and its activity is secondary.
+//! The current place wears a concentric selected pill at the control radius
+//! (`radius::CONTROL`, `6px`) inside the rail's `LIST_INSET` (`4px`) padding,
+//! filled with the neutral selected wash and a `1px` (`HAIRLINE`) border; its
+//! node is Medium in the primary ink and its activity is secondary. Hover fills
+//! glide inside a parent [`crate::row_highlight_scope`] or ease over
+//! `DURATION_MICRO_S` when standing alone.
 //!
-//! The caller holds which place is current and which holds a draft; nothing is
-//! kept between frames. A click on the close control reports `close_clicked`
-//! and not `clicked`. The node and activity are the caller's strings.
+//! The caller holds which place is current and which holds a draft; transient
+//! hover transitions are bounded and honour [`crate::MotionSettings`]. A click
+//! on the close control reports `close_clicked` and not `clicked`. The node
+//! and activity are the caller's strings.
 
 use egui::text::LayoutJob;
-use egui::{Color32, CornerRadius, FontId, Rect, Sense, TextFormat, UiBuilder, Vec2};
-use meridian_design::control::{HEIGHT_XS, ICON_XS};
+use egui::{
+    Color32, CornerRadius, FontId, Rect, Sense, Stroke, StrokeKind, TextFormat, UiBuilder, Vec2,
+};
+use meridian_design::control::{CHROME_MD, HAIRLINE, HEIGHT_XS, ICON_XS};
 use meridian_design::focus;
-use meridian_design::spacing::ROW_GRID;
 use meridian_design::typography::UI_SIZE;
 use meridian_design::{semantic, Role};
 
 use crate::icons::Icon;
-use crate::theme::to_color32;
-use crate::widgets::{
-    cap_centred_galley_top, focus_ring_corners, medium_family, paint_open_cell, OpenSide,
+use crate::motion::{
+    animate_eased, clear_transition, has_active_row_highlight, lerp_color, motion_settings,
+    register_row_highlight, scale_alpha, DURATION_MICRO_S,
 };
+use crate::theme::to_color32;
+use crate::widgets::{cap_centred_galley_top, focus_ring_corners, medium_family};
 use crate::MeridianUi;
 
 /// One open place: the node it shows and the activity it is in.
@@ -99,7 +105,7 @@ pub struct VerticalTabResponse {
 pub fn vertical_tab(ui: &mut egui::Ui, tab: VerticalTab<'_>) -> VerticalTabResponse {
     let t = ui.tokens();
     let (rect, slot) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(0.0), ROW_GRID),
+        Vec2::new(ui.available_width().max(0.0), CHROME_MD),
         Sense::hover(),
     );
 
@@ -155,6 +161,7 @@ pub fn vertical_tab(ui: &mut egui::Ui, tab: VerticalTab<'_>) -> VerticalTabRespo
     if row.is_rect_visible(rect) {
         paint(
             &row,
+            response.id,
             rect,
             &tab,
             &Paint {
@@ -184,42 +191,53 @@ struct Paint {
     close_rect: Rect,
 }
 
-fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
+fn paint(ui: &egui::Ui, id: egui::Id, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
     let t = ui.tokens();
     let dark = ui.visuals().dark_mode;
     let sem = semantic(dark);
     let c = to_color32;
     let neutral = sem.role(Role::Neutral);
-    let corner = t.radius_control.round() as u8;
+    let settings = motion_settings(ui.ctx());
+    let inner_corners = CornerRadius::same(t.radius_control.round() as u8);
     let centre_y = rect.center().y;
 
-    // The ground: the current place's cell, or the hover fill.
-    if tab.current {
-        // The cell reaches 1px past the trailing edge. Its rule is drawn one
-        // pixel further on the trailing side and clipped away, leaving the
-        // top, bottom and leading runs.
-        let cell = Rect::from_min_max(rect.min, egui::pos2(rect.right() + 1.0, rect.bottom()));
-        // A clip that ends at the row (a scroll area, a side panel) would cut
-        // the cell's extra column: widen the parent's clip by that column and
-        // no more, and hold the cell to it.
-        let mut painter = ui.painter().clone();
-        let parent = painter.clip_rect();
-        painter.set_clip_rect(
-            Rect::from_min_max(parent.min, egui::pos2(parent.max.x + 1.0, parent.max.y))
-                .intersect(cell),
+    // Concentric 6 px rounded pills inside a 4 px inset open-place rail, with
+    // shared gliding hover highlight when enclosed in `row_highlight_scope`.
+    let hover_id = id.with("vtab_hover");
+    let hover_t = if tab.current {
+        clear_transition(ui.ctx(), hover_id);
+        ui.painter().rect(
+            rect,
+            inner_corners,
+            c(neutral.background.selected),
+            Stroke::new(HAIRLINE, c(neutral.border.selected)),
+            StrokeKind::Inside,
         );
-        paint_open_cell(
-            &painter,
-            cell,
-            leading_corners(corner),
-            c(sem.surfaces.raised),
-            c(sem.borders.subtle),
-            OpenSide::Trailing,
-        );
-    } else if p.hovered {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::ZERO, c(sem.rows.hover_background));
-    }
+        0.0
+    } else {
+        let active_hl = has_active_row_highlight(ui.ctx());
+        if active_hl {
+            if p.hovered {
+                let _ = register_row_highlight(ui.ctx(), rect, true);
+            } else if p.focused {
+                let _ = register_row_highlight(ui.ctx(), rect, false);
+            }
+        }
+        let ht = animate_eased(
+            ui.ctx(),
+            hover_id,
+            if p.hovered { 1.0 } else { 0.0 },
+            DURATION_MICRO_S,
+            settings.reduced_motion,
+        )
+        .0;
+        if !active_hl && ht > 0.001 {
+            let hover_bg = crate::overlay::row_hover_active(ui.ctx(), dark).0;
+            ui.painter()
+                .rect_filled(rect, inner_corners, scale_alpha(c(hover_bg), ht));
+        }
+        ht
+    };
 
     let painter = ui.painter_at(rect);
 
@@ -248,34 +266,28 @@ fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
     }
 
     // The label: the node, then the activity, on one line cut to the room.
-    let left = rect.left() + t.space[4];
+    let left = rect.left() + t.space[3];
     let regular = FontId::proportional(UI_SIZE);
     let (node_font, node_ink, activity_ink) = if tab.current {
         (
             FontId::new(UI_SIZE, medium_family(ui)),
-            sem.text.primary,
-            sem.text.secondary,
+            c(neutral.foreground.selected),
+            c(sem.text.secondary),
         )
     } else {
         (
             regular.clone(),
-            if p.hovered {
-                sem.text.primary
-            } else {
-                sem.text.secondary
-            },
-            sem.text.muted,
+            lerp_color(c(sem.text.secondary), c(sem.text.primary), hover_t),
+            c(sem.text.muted),
         )
     };
-    let mut job = LayoutJob::single_section(
-        tab.node.to_owned(),
-        TextFormat::simple(node_font, c(node_ink)),
-    );
+    let mut job =
+        LayoutJob::single_section(tab.node.to_owned(), TextFormat::simple(node_font, node_ink));
     if !tab.activity.is_empty() {
         job.append(
             &format!(" · {}", tab.activity),
             0.0,
-            TextFormat::simple(regular, c(activity_ink)),
+            TextFormat::simple(regular, activity_ink),
         );
     }
     job.wrap.max_width = (right - left).max(0.0);
@@ -290,20 +302,7 @@ fn paint(ui: &egui::Ui, rect: Rect, tab: &VerticalTab<'_>, p: &Paint) {
         focus_ring_corners(ui, p.close_rect, CornerRadius::same(r));
     }
     if p.focused {
-        let ring = if tab.current {
-            leading_corners(focus::ring_radius(t.radius_control).round() as u8)
-        } else {
-            CornerRadius::ZERO
-        };
-        focus_ring_corners(ui, rect, ring);
-    }
-}
-
-fn leading_corners(radius: u8) -> CornerRadius {
-    CornerRadius {
-        nw: radius,
-        ne: 0,
-        sw: radius,
-        se: 0,
+        let r = focus::ring_radius(t.radius_control).round() as u8;
+        focus_ring_corners(ui, rect, CornerRadius::same(r));
     }
 }

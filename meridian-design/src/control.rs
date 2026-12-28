@@ -46,25 +46,39 @@
 //! anywhere a row carries its own inline controls or must meet 2.5.8 on its
 //! own.
 
-use crate::spacing::{ROW_COMFORTABLE, ROW_DENSE, ROW_GRID, ROW_PREVIEW, SPACE_2};
+use crate::spacing::{ROW_COMFORTABLE, ROW_DENSE, ROW_GRID, ROW_PREVIEW, SPACE_3};
 use crate::typography::UI_SIZE;
 
-/// `18` — controls inside a dense row. Also, coincidentally, the stock
+/// `18` - controls inside a dense row. Also, coincidentally, the stock
 /// control height of the immediate-mode desktop framework (`interact_size.y`
-/// is `18.0` in 0.35) — its stock *width* floor of `40.0` and its stock
+/// is `18.0` in 0.35) - its stock *width* floor of `40.0` and its stock
 /// item spacing are the parts an adapter must override, not the height.
 pub const HEIGHT_XS: f32 = 18.0;
-/// `20` — controls inside a data-grid row; the default toolbar control.
+/// `20` - controls inside a data-grid row (`ROW_GRID`).
 pub const HEIGHT_SM: f32 = 20.0;
-/// `24` — controls on a preview/detail surface; the smallest height that
+/// `24` - controls on a preview/detail surface; the smallest height that
 /// satisfies the 24px pointer-target minimum by itself.
 pub const HEIGHT_MD: f32 = 24.0;
-/// `30` — controls on comfortable surfaces: settings forms, modal footers,
-/// primary actions.
+/// `30` - controls inside comfortable rows (`ROW_COMFORTABLE`).
 pub const HEIGHT_LG: f32 = 30.0;
 
-/// The control-height ladder in ascending order.
+/// The in-row control-height ladder in ascending order, bound to `BINDINGS`.
 pub const HEIGHTS: [f32; 4] = [HEIGHT_XS, HEIGHT_SM, HEIGHT_MD, HEIGHT_LG];
+
+/// `24` - small chrome control height (dense chrome buttons, dense fields,
+/// segmented controls without key hints).
+pub const CHROME_SM: f32 = 24.0;
+/// `28` - standard chrome control height (buttons, text fields, segmented
+/// controls with keys, section headers, vertical tabs).
+pub const CHROME_MD: f32 = 28.0;
+/// `32` - large chrome control height (primary dialog actions, spacious bars).
+pub const CHROME_LG: f32 = 32.0;
+
+/// The chrome control-height ladder in ascending order.
+pub const CHROME_HEIGHTS: [f32; 3] = [CHROME_SM, CHROME_MD, CHROME_LG];
+
+/// `10` - horizontal padding inside a standard chrome control.
+pub const CHROME_PAD_X: f32 = 10.0;
 
 /// `12` — inline glyph inside dense text (a sort caret, a NULL dot).
 pub const ICON_XS: f32 = 12.0;
@@ -82,10 +96,12 @@ pub const ICON_XL: f32 = 24.0;
 /// The icon ladder in ascending order.
 pub const ICONS: [f32; 5] = [ICON_XS, ICON_SM, ICON_MD, ICON_LG, ICON_XL];
 
-/// `1` — the hairline: the width of every rule, border and divider in the
-/// chrome. A rule is one pixel throughout the system, so the heavier bars
-/// below ([`ROW_BAR_WIDTH`], [`TAB_BAR_WIDTH`], [`KEYCAP_FOOT_WIDTH`]) are
-/// read against it.
+/// `1` - the hairline: the width of grid rules, dividers, field underlines,
+/// and distribution bars. Kept at one pixel throughout the system so the
+/// heavier bars below ([`ROW_BAR_WIDTH`], [`TAB_BAR_WIDTH`],
+/// [`KEYCAP_FOOT_WIDTH`]) read against it; separate from the `0.5 px` warm
+/// surface ring ([`crate::elevation::SURFACE_RING`]) worn by cards, sheets,
+/// controls, overlays, and modals.
 pub const HAIRLINE: f32 = 1.0;
 
 /// `3` — the bar on the leading edge of a row under the cursor
@@ -112,10 +128,11 @@ pub const KEYCAP_HEIGHT: f32 = 21.0;
 /// control's own edge and focus ring clear.
 pub const KEYCAP_HEIGHT_IN_CONTROL: f32 = 16.0;
 
-/// `4` — the gap between a keycap inside a control and that control's edge.
-/// With [`KEYCAP_HEIGHT_IN_CONTROL`] it centres the keycap in a
-/// [`HEIGHT_MD`] control, and it leaves the focus ring two pixels clear.
-pub const KEYCAP_INSET_IN_CONTROL: f32 = SPACE_2;
+/// `6` - the gap between a keycap inside a control and that control's top,
+/// bottom, and trailing edges. With [`KEYCAP_HEIGHT_IN_CONTROL`] (`16`) it
+/// centres the keycap in a [`CHROME_MD`] (`28`) control and keeps the `2 px`
+/// inset focus ring cleanly clear.
+pub const KEYCAP_INSET_IN_CONTROL: f32 = SPACE_3;
 
 /// `12` — the width of the narrow lane at a row's leading edge that holds a
 /// gutter mark.
@@ -335,6 +352,9 @@ mod tests {
     #[test]
     fn ladders_ascend() {
         for w in HEIGHTS.windows(2) {
+            assert!(w[1] > w[0]);
+        }
+        for w in CHROME_HEIGHTS.windows(2) {
             assert!(w[1] > w[0]);
         }
         for w in ICONS.windows(2) {

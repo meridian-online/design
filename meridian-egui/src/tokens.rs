@@ -14,7 +14,7 @@
 //! straight from a `meridian-design` constant, never a literal, so the two
 //! cannot drift.
 
-use meridian_design::{control, radius, spacing, typography};
+use meridian_design::{control, elevation, radius, spacing, typography};
 
 /// The Meridian box-model tokens a UI surface reaches for, in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -39,8 +39,16 @@ pub struct Tokens {
 
     /// The row-height ladder (dense → comfortable).
     pub rows: [f32; 4],
-    /// The control-height ladder (xs → lg).
+    /// The in-row control-height ladder (xs → lg).
     pub control_heights: [f32; 4],
+    /// The chrome control-height ladder (sm → lg: 24 / 28 / 32).
+    pub chrome_heights: [f32; 3],
+    /// Horizontal padding inside a standard chrome control (`10 px`).
+    pub chrome_pad_x: f32,
+    /// Concentric inset padding inside menus (`Popover::show_menu`) and vertical lists (`4 px`).
+    pub list_inset: f32,
+    /// Warm surface ring stroke width (`0.5 px`), separate from `1 px` hairlines.
+    pub surface_ring: f32,
 
     /// Inline chips, badges, tags, swatches.
     pub radius_chip: f32,
@@ -125,6 +133,10 @@ pub static TOKENS: Tokens = Tokens {
 
     rows: spacing::ROWS,
     control_heights: control::HEIGHTS,
+    chrome_heights: control::CHROME_HEIGHTS,
+    chrome_pad_x: control::CHROME_PAD_X,
+    list_inset: spacing::LIST_INSET,
+    surface_ring: elevation::SURFACE_RING,
 
     radius_chip: radius::CHIP,
     radius_control: radius::CONTROL,
@@ -189,6 +201,10 @@ mod tests {
         assert_eq!(TOKENS.chip_padding_x, spacing::CHIP_PADDING_X);
         assert_eq!(TOKENS.rows, spacing::ROWS);
         assert_eq!(TOKENS.control_heights, control::HEIGHTS);
+        assert_eq!(TOKENS.chrome_heights, control::CHROME_HEIGHTS);
+        assert_eq!(TOKENS.chrome_pad_x, control::CHROME_PAD_X);
+        assert_eq!(TOKENS.list_inset, spacing::LIST_INSET);
+        assert_eq!(TOKENS.surface_ring, elevation::SURFACE_RING);
         assert_eq!(TOKENS.radius_control, radius::CONTROL);
         assert_eq!(TOKENS.radius_panel, radius::PANEL);
         assert_eq!(TOKENS.modal_width_default, spacing::MODAL_WIDTH_DEFAULT);

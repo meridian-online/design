@@ -191,7 +191,7 @@ fn a_field_at_rest_is_a_sunken_fill_over_a_one_pixel_control_rule() {
             1.0,
         );
         let h = drawn(mode, Spec::new());
-        assert!(near(h.state().rect.height(), control::HEIGHT_MD));
+        assert!(near(h.state().rect.height(), control::CHROME_MD));
     }
 }
 
@@ -467,14 +467,14 @@ fn a_leading_icon_is_drawn_in_the_muted_ink() {
 }
 
 #[test]
-fn a_dense_field_is_twenty_tall() {
+fn a_dense_field_is_chrome_sm_tall() {
     let mut spec = Spec::new();
     spec.dense = true;
     let h = drawn(Mode::Light, spec);
-    assert!(near(h.state().rect.height(), control::HEIGHT_SM));
+    assert!(near(h.state().rect.height(), control::CHROME_SM));
     assert!(near(
         drawn(Mode::Light, Spec::new()).state().rect.height(),
-        control::HEIGHT_MD
+        control::CHROME_MD
     ));
 }
 
@@ -507,7 +507,7 @@ fn a_help_line_sits_beneath_in_the_muted_ink_at_label_size() {
             "{mode:?}: {size}"
         );
         // The field's own response is the field, not the message line.
-        assert!(near(h.state().rect.height(), control::HEIGHT_MD));
+        assert!(near(h.state().rect.height(), control::CHROME_MD));
     }
 }
 

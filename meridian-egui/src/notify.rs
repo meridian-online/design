@@ -12,15 +12,17 @@
 //! - [`ToastLayer`] holds **transient, self-expiring toasts**. No identity,
 //!   no dedup — a toast is a moment, and stacking moments is correct.
 //!
-//! Both draw from the semantic tokens only: overlay surface, a 1px rule in the
-//! default border ink, panel radius, a hard overlay shadow, a severity dot from
-//! the matching interaction role. Severity maps to a token [`Role`] ([`Severity::role`]) rather than
-//! to any colour named here.
+//! Both draw from the semantic tokens only: overlay surface, a 0.5px warm
+//! surface ring (`elevation::SURFACE_RING`), panel radius, a diffused overlay
+//! shadow, and a severity dot from the matching interaction role. Severity maps
+//! to a token [`Role`] ([`Severity::role`]) rather than to any colour named here.
 
 use egui::{Align, Align2, Layout, Margin, RichText};
 use meridian_design::{semantic, Role, Semantic};
 
 use crate::button::{button, Button, Weight};
+use crate::motion::motion_settings;
+use crate::overlay::overlay_surface;
 use crate::theme::to_color32;
 use crate::MeridianUi;
 
@@ -274,72 +276,78 @@ impl NotificationLayer {
         egui::Area::new(egui::Id::new("meridian_notification_layer"))
             .anchor(Align2::RIGHT_TOP, egui::vec2(-t.pane_gap, t.pane_gap))
             .order(egui::Order::Foreground)
+            .fade_in(!motion_settings(ctx).reduced_motion)
             .show(ctx, |ui| {
                 for n in &self.items {
                     ui.push_id(n.id, |ui| {
                         card_frame(&style, t).show(ui, |ui| {
-                            let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
-                            ui.set_width(inner_w);
-                            let card_left = ui.cursor().left();
-                            let card_right = card_left + inner_w;
-                            let mut text_left = card_left;
-                            ui.horizontal(|ui| {
-                                severity_dot(ui, sem, n.severity);
-                                ui.add_space(t.icon_label_gap);
-                                text_left = ui.cursor().left();
-                                let dismiss_reserve = if n.dismissible {
-                                    t.control_heights[1] + t.control_gap
-                                } else {
-                                    0.0
-                                };
-                                let text_w = (card_right - text_left - dismiss_reserve).max(0.0);
-                                ui.vertical(|ui| {
-                                    ui.set_max_width(text_w);
-                                    ui.label(RichText::new(&n.title).strong());
-                                    if let Some(body) = &n.body {
-                                        ui.label(
-                                            RichText::new(body).color(to_color32(sem.text.muted)),
-                                        );
+                            crate::overlay::with_overlay_ground(ctx, || {
+                                let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
+                                ui.set_width(inner_w);
+                                let card_left = ui.cursor().left();
+                                let card_right = card_left + inner_w;
+                                let mut text_left = card_left;
+                                ui.horizontal(|ui| {
+                                    severity_dot(ui, sem, n.severity);
+                                    ui.add_space(t.icon_label_gap);
+                                    text_left = ui.cursor().left();
+                                    let dismiss_reserve = if n.dismissible {
+                                        t.control_heights[1] + t.control_gap
+                                    } else {
+                                        0.0
+                                    };
+                                    let text_w =
+                                        (card_right - text_left - dismiss_reserve).max(0.0);
+                                    ui.vertical(|ui| {
+                                        ui.set_max_width(text_w);
+                                        ui.label(RichText::new(&n.title).strong());
+                                        if let Some(body) = &n.body {
+                                            ui.label(
+                                                RichText::new(body)
+                                                    .color(to_color32(sem.text.muted)),
+                                            );
+                                        }
+                                    });
+                                    if n.dismissible {
+                                        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                                            if ui.small_button("×").clicked() {
+                                                dismissed.push(n.id);
+                                            }
+                                        });
                                     }
                                 });
-                                if n.dismissible {
-                                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                                        if ui.small_button("×").clicked() {
-                                            dismissed.push(n.id);
-                                        }
+                                if !n.actions.is_empty() {
+                                    ui.add_space(t.control_gap);
+                                    let lead = (text_left - card_left).max(0.0);
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 0.0;
+                                        ui.add_space(lead);
+                                        ui.horizontal_wrapped(|ui| {
+                                            ui.spacing_mut().item_spacing =
+                                                egui::vec2(t.control_gap, t.space[2]);
+                                            for action in &n.actions {
+                                                let btn = button(
+                                                    ui,
+                                                    Button::new(&action.label)
+                                                        .weight(action.weight),
+                                                );
+                                                let rect = btn.response.rect;
+                                                let clicked = btn.clicked;
+                                                if let Some(tip) = &action.hover_text {
+                                                    btn.response.on_hover_text(tip);
+                                                }
+                                                if clicked {
+                                                    activated = Some(NotificationActionClick {
+                                                        notification: n.id,
+                                                        action: action.id.clone(),
+                                                        rect,
+                                                    });
+                                                }
+                                            }
+                                        });
                                     });
                                 }
                             });
-                            if !n.actions.is_empty() {
-                                ui.add_space(t.control_gap);
-                                let lead = (text_left - card_left).max(0.0);
-                                ui.horizontal(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 0.0;
-                                    ui.add_space(lead);
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.spacing_mut().item_spacing =
-                                            egui::vec2(t.control_gap, t.space[2]);
-                                        for action in &n.actions {
-                                            let btn = button(
-                                                ui,
-                                                Button::new(&action.label).weight(action.weight),
-                                            );
-                                            let rect = btn.response.rect;
-                                            let clicked = btn.clicked;
-                                            if let Some(tip) = &action.hover_text {
-                                                btn.response.on_hover_text(tip);
-                                            }
-                                            if clicked {
-                                                activated = Some(NotificationActionClick {
-                                                    notification: n.id,
-                                                    action: action.id.clone(),
-                                                    rect,
-                                                });
-                                            }
-                                        }
-                                    });
-                                });
-                            }
                         });
                     });
                     ui.add_space(t.control_gap);
@@ -504,8 +512,13 @@ impl ToastLayer {
             ctx.memory_mut(|m| m.areas_mut().move_to_top(layer));
             now
         });
-        let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
-        let fade = egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0);
+        let settings = motion_settings(ctx);
+        let fade = if settings.reduced_motion {
+            1.0
+        } else {
+            let age = (now - since) as f32 + ctx.input(|i| i.predicted_dt) / 2.0;
+            egui::remap_clamp(age, 0.0..=style.animation_time, 0.0..=1.0)
+        };
         let mut painter = ctx.layer_painter(layer);
         painter.multiply_opacity(egui::emath::easing::quadratic_out(fade));
         if fade < 1.0 {
@@ -518,8 +531,10 @@ impl ToastLayer {
         let dot = t.space[4];
         let lead = dot + style.spacing.item_spacing.x + t.icon_label_gap;
         // No wider than a banner, nor than the window leaves.
+        // `Frame::total_margin()` already includes `frame.stroke.width`.
+        let margin = frame.total_margin();
         let card_width = t.modal_width_narrow.min(window.width() - 2.0 * t.pane_gap);
-        let text_width = (card_width - frame.total_margin().sum().x - lead).max(0.0);
+        let text_width = (card_width - margin.sum().x - lead).max(0.0);
         let font = egui::TextStyle::Body.resolve(&style);
         let ink = style.visuals.text_color();
         let galleys: Vec<_> = self
@@ -530,7 +545,6 @@ impl ToastLayer {
 
         // The stack shares one left edge, its widest card's, and is drawn from the
         // top so assistive technology reads it in arrival order.
-        let margin = frame.total_margin();
         let gap = style.spacing.item_spacing.y + t.control_gap;
         let row_height = |g: &egui::Galley| g.size().y.max(style.spacing.interact_size.y);
         let widest = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max);
@@ -538,10 +552,12 @@ impl ToastLayer {
             .iter()
             .map(|g| row_height(g) + margin.sum().y + gap)
             .sum();
-        // On a whole pixel, rounded away from the corner so the gap is never cut.
+        // On a whole pixel, rounded away from the corner so the gap is never
+        // cut, while clamping the leading edge inside `pane_gap` on narrow windows.
         let ppp = ctx.pixels_per_point();
         let snap = |v: f32| (v * ppp).floor() / ppp;
-        let left = snap(window.right() - t.pane_gap - margin.right - widest - lead);
+        let min_left = window.left() + t.pane_gap + margin.left;
+        let left = snap(window.right() - t.pane_gap - margin.right - widest - lead).max(min_left);
         let mut top = snap(window.bottom() - t.pane_gap - stack);
         for (i, (entry, galley)) in self.items.iter().zip(galleys).enumerate() {
             let content = egui::Rect::from_min_size(
@@ -577,15 +593,11 @@ impl ToastLayer {
     }
 }
 
-/// The banner/toast card: overlay surface, a 1px rule in the default border
-/// ink, panel radius, overlay elevation shadow — a hard shadow with no blur.
-/// The toast keeps this card and takes its own margin.
+/// The banner/toast card: overlay surface, a `0.5 px` warm surface ring,
+/// panel radius (`10 px`), and diffused overlay shadow. The toast keeps this
+/// card and takes its own margin.
 fn card_frame(style: &egui::Style, t: &crate::tokens::Tokens) -> egui::Frame {
-    let sem = semantic(style.visuals.dark_mode);
-    egui::Frame::new()
-        .fill(to_color32(sem.surfaces.overlay))
-        .stroke(egui::Stroke::new(1.0, to_color32(sem.borders.default_)))
-        .corner_radius(t.radius_panel)
+    overlay_surface(style, t)
         .inner_margin(Margin::same(t.panel_padding as i8))
         .shadow(style.visuals.popup_shadow)
 }

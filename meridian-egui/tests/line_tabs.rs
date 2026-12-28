@@ -545,7 +545,7 @@ fn a_strip_s_words_share_a_baseline_with_a_button_beside_it() {
                     ui.allocate_ui(egui::vec2(300.0, TOKENS.rows[1]), |ui| {
                         line_tabs(ui, LineTabs::new(&MIXED, 0));
                     });
-                    button(ui, Button::new("Rows"));
+                    button(ui, Button::new("Rows").dense());
                 });
             });
         harness.run();
@@ -560,4 +560,49 @@ fn a_strip_s_words_share_a_baseline_with_a_button_beside_it() {
             );
         }
     }
+}
+
+#[test]
+fn line_tab_bar_snaps_when_label_widths_change_on_fixed_open_tab() {
+    struct DynState {
+        names: [&'static str; 3],
+        open: usize,
+    }
+    let bar_ink = ink(semantic(false).tabs.active_bar);
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(500.0, 120.0))
+        .build_ui_state(
+            |ui, st: &mut DynState| {
+                theme::apply(ui.ctx(), Mode::Light);
+                line_tabs(ui, LineTabs::new(&st.names, st.open));
+            },
+            DynState {
+                names: ["Problems", "Run log", "Editor"],
+                open: 1,
+            },
+        );
+    harness.step();
+
+    // Lengthen the earlier tab's label while keeping the open tab index fixed;
+    // the bar must snap directly under the shifted open cell on the very next
+    // frame instead of gliding from the old x coordinate.
+    harness.state_mut().names[0] = "Problems 12";
+    harness.input_mut().time = Some(0.01);
+    harness.step();
+
+    let open_rect = harness
+        .get_by_role_and_label(A11yRole::Tab, "Run log")
+        .rect();
+    let rects = common::painted(&harness, Mode::Light);
+    let bars = common::filled(&rects, bar_ink);
+    assert_eq!(bars.len(), 1, "one active bar; painted {rects:?}");
+    assert!(
+        near(bars[0].rect.left(), open_rect.left())
+            && near(bars[0].rect.right(), open_rect.right()),
+        "bar should snap to shifted open cell {}..{}, got {}..{}",
+        open_rect.left(),
+        open_rect.right(),
+        bars[0].rect.left(),
+        bars[0].rect.right(),
+    );
 }

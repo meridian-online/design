@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-27
-date-modified: 2026-08-16
+date-modified: 2026-12-29
 ---
 # 0012. Brand motion lives on brand surfaces, and there are three of it
 
@@ -173,3 +173,10 @@ One thing was verified rather than assumed before saying so, because the lockup 
 What is *not* covered is unchanged from the 2026-08-16 note above: vello painting that compositing on the GPU, which the desktop shell exercises for every scene it draws.
 
 **What does not move.** Brand motion is still confined to brand surfaces, still capped at three, and the mark still does not move in application chrome or on a data surface. The lockup is emphatically a front-door asset — `guidelines/speed.md` admits the honest-work cue as the mark's one in-app appearance, and that cue is `form`, not this.
+
+### Update (2026-12-29 - in-app timing tiers supersede the 150 ms ceiling)
+
+ADR 0010's 2026-12-29 update replaced the single `~150 ms` in-app continuity ceiling referenced above with bounded timing tiers (`120 / 160 / 180 / 200 / 215 / 320 ms` and a `100 ms` shimmer delay).
+
+- **Narrows:** the in-app `150 ms` ceiling cited in the decision body and 2026-08-05 update is superseded by ADR 0010's 2026-12-29 timing tiers in `guidelines/speed.md`.
+- **Stands:** the three-asset brand-motion cap, confinement of brand motion to brand surfaces, and the ban on the mark moving in application chrome or on a data surface (outside the `form` honest-work cue).

@@ -11,11 +11,11 @@ use egui::accesskit::Role as AccessRole;
 use egui::{Color32, CornerRadius, FontFamily, Rect, Vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{HAIRLINE, KEYCAP_HEIGHT, TAB_BAR_WIDTH};
+use meridian_design::control::{CHROME_MD, HAIRLINE, KEYCAP_HEIGHT, TAB_BAR_WIDTH};
 use meridian_design::radius::{CHIP, CONTROL};
 use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
 use meridian_design::semantic::semantic;
-use meridian_design::spacing::{ROW_GRID, SPACE_2, SPACE_4, SPACE_5};
+use meridian_design::spacing::{SPACE_2, SPACE_4, SPACE_5};
 use meridian_design::validate::contrast;
 use meridian_egui::{
     key_tip, ribbon_tabs, theme, Mode, RibbonTab, RibbonTabs, RibbonTabsResponse, TabPick,
@@ -266,12 +266,12 @@ fn rule_in(rects: &[Painted], strip: Rect, mode: Mode) -> Option<usize> {
 // ─── the strip ──────────────────────────────────────────────────────────────
 
 #[test]
-fn the_strip_is_a_grid_row_on_the_title_bar_with_a_subtle_rule_along_its_foot() {
+fn the_strip_is_chrome_md_on_the_title_bar_with_a_subtle_rule_along_its_foot() {
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         let h = drawn(mode, Spec::new(Some(TabPick::Stage(1))));
         let strip = h.state().strip;
-        assert!(near(strip.height(), ROW_GRID), "{mode:?}: {strip:?}");
+        assert!(near(strip.height(), CHROME_MD), "{mode:?}: {strip:?}");
         assert!(near(strip.width(), 600.0), "{mode:?}: {strip:?}");
         let all = all_rects(&h);
         let bar = ink(sem.containers.title_bar_background);
@@ -294,7 +294,7 @@ fn tabs_pad_their_labels_and_start_inside_the_strip_s_side_padding() {
         assert!(near(first.left(), strip.left() + SPACE_4), "{first:?}");
         for pick in [0, 1, 2, 3].map(TabPick::Stage) {
             let r = rect_of(&h, pick);
-            assert!(near(r.height(), ROW_GRID), "{pick:?}: {r:?}");
+            assert!(near(r.height(), CHROME_MD), "{pick:?}: {r:?}");
             assert!(near(r.top(), strip.top()));
             let w = text_of(&h, label_of(pick)).size.x;
             assert!(near(r.width(), w + 2.0 * SPACE_5), "{pick:?}: {r:?} vs {w}");
@@ -625,14 +625,19 @@ fn the_open_contextual_tab_is_the_raised_cell_with_a_maritime_bar_on_its_top_edg
         let bar = filled(&rects, maritime(mode, 9));
         assert_eq!(bar.len(), 1, "{mode:?}: {rects:?}");
         let b = bar[0];
-        assert!(near(b.rect.height(), TAB_BAR_WIDTH), "{b:?}");
+        // The accent bar is clipped to the top `TAB_BAR_WIDTH` band and
+        // follows the rounded interior top corners (`CONTROL - 1`).
+        assert!(near(b.clip.height(), TAB_BAR_WIDTH), "{b:?}");
         assert!(
-            b.rect.top() >= ctx.top() - 0.01 && b.rect.top() <= ctx.top() + 1.01,
+            b.clip.top() >= ctx.top() - 0.01 && b.clip.top() <= ctx.top() + 1.01,
             "{b:?}"
         );
         assert!(b.rect.left() >= ctx.left() - 0.01 && b.rect.right() <= ctx.right() + 0.01);
         assert!(b.rect.width() >= ctx.width() - 2.01, "{b:?}");
-        assert_eq!(b.radius, CornerRadius::ZERO);
+        assert_eq!(
+            b.radius,
+            corners(CONTROL as u8 - 1, CONTROL as u8 - 1, 0, 0)
+        );
         let t = text_of(&h, CTX);
         assert_eq!(t.family, medium());
         assert_eq!(t.colour, maritime(mode, 12));
@@ -775,11 +780,15 @@ fn key_tips_draw_one_key_per_tab_with_a_keystroke_and_do_not_move_the_tabs() {
                 .unwrap_or_else(|| panic!("{pick:?}: no key at the corner of {t:?} in {keys:?}"));
             assert!(near(k.rect.height(), KEYCAP_HEIGHT), "{k:?}");
         }
-        // The overlay shadow sits under each key, in the shadow's colour.
-        let shadow = theme::meridian_visuals(mode).popup_shadow;
+        // A diffused control shadow sits under each key tip at the chip radius.
         let casts: Vec<_> = painted(&on, mode)
             .into_iter()
-            .filter(|p| p.fill == shadow.color && p.rect.width() > 4.0 && p.rect.height() > 4.0)
+            .filter(|p| {
+                p.blur > 0.0
+                    && p.radius == CornerRadius::same(CHIP as u8)
+                    && p.rect.width() > 4.0
+                    && p.rect.height() > 4.0
+            })
             .collect();
         assert_eq!(casts.len(), 5, "{mode:?}: {casts:?}");
         // The keystrokes are in the frame.
@@ -838,7 +847,7 @@ fn no_stages_and_no_contextual_draws_the_empty_strip() {
         let h = drawn(mode, spec);
         assert!(h.state().rects.is_empty());
         let strip = h.state().strip;
-        assert!(near(strip.height(), ROW_GRID), "{strip:?}");
+        assert!(near(strip.height(), CHROME_MD), "{strip:?}");
         let rects = painted(&h, mode);
         assert!(rule_in(&rects, strip, mode).is_some(), "{mode:?}: the rule");
         assert!(faces(&rects, mode).is_empty());

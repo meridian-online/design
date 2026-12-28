@@ -1,10 +1,13 @@
 //! The popover: an overlay card anchored to a rect.
 //!
-//! It is the card [`crate::overlay`] draws for a modal (overlay surface, 1px
-//! rule, panel corner) minus the scrim, floated at `SPACE_2` from the rect it
-//! belongs to and cast with the overlay's hard shadow. There is no arrow.
-//! Menus are a popover whose body is menu items ([`Popover::show_menu`]); a
-//! greyed command's reason is its one-sentence form ([`Popover::show_reason`]).
+//! It is the card [`crate::overlay`] draws for a modal (overlay surface, `0.5px`
+//! warm surface ring, `10px` panel corner) minus the scrim, floated at `SPACE_2`
+//! from the rect it belongs to and cast with the diffused overlay shadow. There
+//! is no arrow. Reveal transitions ease over `DURATION_SPATIAL_S` and snap
+//! immediately under reduced motion. Menus are a popover whose body is menu
+//! items ([`Popover::show_menu`]) inside a concentric `LIST_INSET` (`4px`)
+//! frame with a gliding highlight scope; a greyed command's reason is its
+//! one-sentence form ([`Popover::show_reason`]).
 //!
 //! Stateless, like [`crate::ModalLayer`]: whether a popover is open is the
 //! caller's state, and it reports `dismissed` so the caller can close it. The
@@ -44,7 +47,11 @@ use egui::{Id, Key, LayerId, Modifiers, Order, PointerButton, Pos2, Rect, Vec2};
 use meridian_design::semantic;
 
 use crate::key_chip::{chip_width, key_chip_with, KeyInk, KeySize};
-use crate::overlay::overlay_surface;
+use crate::motion::{
+    animate_eased_from, clear_transition, motion_settings, reset_row_highlight,
+    row_highlight_scope_id, scale_alpha, DURATION_SPATIAL_S,
+};
+use crate::overlay::{overlay_surface, with_overlay_ground};
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
@@ -101,9 +108,9 @@ fn place(anchor: Rect, size: Vec2, side: Anchor, screen: Rect, gap: f32) -> Pos2
 /// How the card's body is padded and sized.
 #[derive(Clone, Copy)]
 enum Form {
-    /// As wide as the body, no padding.
+    /// As wide as the body, no padding of its own.
     General,
-    /// 240 wide, vertical padding only.
+    /// 240 wide, concentric `LIST_INSET` (`4px`) padding on all sides.
     Menu,
     /// 240 wide, padded on all sides.
     Reason,
@@ -112,6 +119,7 @@ enum Form {
 /// One popover shown in a pass.
 #[derive(Clone, Copy)]
 struct Shown {
+    id: Id,
     layer: LayerId,
     dismissable: bool,
     /// It reported `dismissed` in that pass, so its caller is closing it.
@@ -155,6 +163,16 @@ fn registry<T>(ctx: &egui::Context, f: impl FnOnce(&mut Registry) -> T) -> T {
     })
 }
 
+/// True while executing the body of a general [`Popover::show`], so full-bleed
+/// bands like [`crate::ribbon_row`] omit their own square band fill and bottom
+/// rule and sit directly on the popover's rounded overlay card.
+pub(crate) fn in_general_popover(ctx: &egui::Context) -> bool {
+    ctx.data(|d| {
+        d.get_temp::<bool>(Id::new("meridian_in_general_popover"))
+            .unwrap_or(false)
+    })
+}
+
 fn show_card<R>(
     ctx: &egui::Context,
     id_salt: impl Hash + std::fmt::Debug,
@@ -166,25 +184,64 @@ fn show_card<R>(
 ) -> (egui::Response, R, bool) {
     let t: &Tokens = ctx.tokens();
     let style = ctx.style_of(ctx.theme());
+    let settings = motion_settings(ctx);
     let gap = t.space[2];
     let id = Id::new(("meridian_popover", id_salt));
     let size = egui::AreaState::load(ctx, id)
         .and_then(|s| s.size)
         .unwrap_or(Vec2::ZERO);
-    let pos = place(anchor, size, side, ctx.content_rect(), gap);
+    let mut pos = place(anchor, size, side, ctx.content_rect(), gap);
+
+    let menu_glow_id = id.with("pop_menu_glow");
+    let was_open = registry(ctx, |r| r.prev.iter().any(|e| e.id == id));
+    if !was_open {
+        clear_transition(ctx, id.with("pop_reveal"));
+        reset_row_highlight(ctx, menu_glow_id);
+    }
+    let (reveal_t, _) = animate_eased_from(
+        ctx,
+        id.with("pop_reveal"),
+        0.0,
+        1.0,
+        DURATION_SPATIAL_S,
+        settings.reduced_motion,
+    );
+    if !settings.reduced_motion {
+        let offset = 4.0 * (1.0 - reveal_t);
+        match side {
+            Anchor::Below => {
+                if pos.y >= anchor.center().y {
+                    pos.y -= offset;
+                } else {
+                    pos.y += offset;
+                }
+            }
+            Anchor::Beside => {
+                if pos.x >= anchor.center().x {
+                    pos.x -= offset;
+                } else {
+                    pos.x += offset;
+                }
+            }
+        }
+    }
 
     let margin = match form {
         Form::General => egui::Margin::ZERO,
-        Form::Menu => egui::Margin::symmetric(0, gap as i8),
+        Form::Menu => egui::Margin::same(t.list_inset as i8),
         Form::Reason => egui::Margin::symmetric(t.space[5] as i8, t.space[4] as i8),
     };
-    let frame = overlay_surface(&style, t)
+    let mut shadow = style.visuals.popup_shadow;
+    shadow.color = scale_alpha(shadow.color, reveal_t);
+    let mut frame = overlay_surface(&style, t)
         .inner_margin(margin)
-        .shadow(style.visuals.popup_shadow);
-    let rule = 1.0;
+        .shadow(shadow);
+    frame.fill = scale_alpha(frame.fill, reveal_t);
+    frame.stroke.color = scale_alpha(frame.stroke.color, reveal_t);
+    let rule = t.surface_ring;
     let width = match form {
         Form::General => None,
-        Form::Menu => Some(t.popover_width - 2.0 * rule),
+        Form::Menu => Some(t.popover_width - 2.0 * rule - 2.0 * t.list_inset),
         Form::Reason => Some(t.popover_width - 2.0 * rule - 2.0 * t.space[5]),
     };
 
@@ -192,18 +249,35 @@ fn show_card<R>(
         .order(Order::Foreground)
         .fixed_pos(pos)
         .constrain(false)
+        .fade_in(false)
         .show(ctx, |ui| {
             frame
                 .show(ui, |ui| {
+                    if reveal_t < 1.0 {
+                        ui.multiply_opacity(reveal_t);
+                    }
                     if let Some(w) = width {
                         ui.set_width(w);
                     }
                     if matches!(form, Form::Menu) {
-                        // Menu items and separators abut: a row's own height is
-                        // the whole of its place.
-                        ui.spacing_mut().item_spacing.y = 0.0;
+                        // Concentric inset menu rows carry a 1 px gap inside
+                        // the 4 px inset frame so highlights never clip.
+                        ui.spacing_mut().item_spacing.y = 1.0;
+                        let ctx = ui.ctx().clone();
+                        with_overlay_ground(&ctx, || {
+                            row_highlight_scope_id(ui, menu_glow_id, t.radius_control, body)
+                        })
+                    } else if matches!(form, Form::General) {
+                        let ctx = ui.ctx().clone();
+                        let gen_key = Id::new("meridian_in_general_popover");
+                        let prev_gen = ctx.data(|d| d.get_temp::<bool>(gen_key)).unwrap_or(false);
+                        ctx.data_mut(|d| d.insert_temp(gen_key, true));
+                        let out = with_overlay_ground(&ctx, || body(ui));
+                        ctx.data_mut(|d| d.insert_temp(gen_key, prev_gen));
+                        out
+                    } else {
+                        body(ui)
                     }
-                    body(ui)
                 })
                 .inner
         });
@@ -212,6 +286,7 @@ fn show_card<R>(
     if !dismissable {
         registry(ctx, |r| {
             r.cur.push(Shown {
+                id,
                 layer,
                 dismissable: false,
                 dismissed: false,
@@ -230,6 +305,7 @@ fn show_card<R>(
             .find(|e| e.dismissable && !e.dismissed && r.prev_held != Some(e.layer))
             .map(|e| e.layer);
         r.cur.push(Shown {
+            id,
             layer,
             dismissable: true,
             dismissed: false,
@@ -283,7 +359,7 @@ fn show_card<R>(
 }
 
 impl Popover {
-    /// Show a card as wide as its body, no padding.
+    /// Show a card as wide as its body, with no padding of its own.
     pub fn show<R>(
         ctx: &egui::Context,
         id_salt: impl Hash + std::fmt::Debug,
@@ -296,8 +372,9 @@ impl Popover {
         PopoverResponse { inner, dismissed }
     }
 
-    /// Show a menu card: 240 wide, `SPACE_2` above and below, no side padding.
-    /// The body's vertical item spacing is zero, so rows and separators abut.
+    /// Show a menu card: 240 wide, `LIST_INSET` (`4px`) concentric padding on
+    /// all sides with `1px` vertical item spacing and a shared gliding row
+    /// highlight scope.
     pub fn show_menu<R>(
         ctx: &egui::Context,
         id_salt: impl Hash + std::fmt::Debug,

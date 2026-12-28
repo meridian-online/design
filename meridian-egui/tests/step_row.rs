@@ -291,9 +291,19 @@ fn bars_in_timeline(rects: &[Painted], row: Rect) -> Vec<Painted> {
 }
 
 fn on_row(rects: &[Painted], row: Rect) -> Vec<Painted> {
+    let inset = row.shrink2(egui::vec2(2.0, 1.0));
     rects
         .iter()
-        .filter(|r| r.fill != Color32::TRANSPARENT && near_rect(r.rect, row))
+        .filter(|r| r.fill != Color32::TRANSPARENT && near_rect(r.rect, inset))
+        .copied()
+        .collect()
+}
+
+fn on_cell(rects: &[Painted], cell: Rect, shrink: f32) -> Vec<Painted> {
+    let want = cell.shrink(shrink);
+    rects
+        .iter()
+        .filter(|r| r.fill != Color32::TRANSPARENT && near_rect(r.rect, want))
         .copied()
         .collect()
 }
@@ -420,29 +430,35 @@ fn each_state_draws_its_shape_in_its_ink() {
 }
 
 #[test]
-fn a_step_mark_is_a_square_cell_with_the_focused_treatment() {
+fn a_step_mark_is_a_cell_with_the_focused_treatment() {
+    let chip = egui::CornerRadius::same(radius::CHIP as u8);
+    let ring_w = meridian_design::elevation::SURFACE_RING;
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         let h = mark_drawn(mode, StepMark::Ok, false);
         let cell = h.state().rect.unwrap();
         assert!(near(cell.width(), STEP_MARK_CELL) && near(cell.height(), STEP_MARK_CELL));
-        assert!(on_row(&painted(&h, mode), cell).is_empty(), "{mode:?}");
+        assert!(
+            on_cell(&painted(&h, mode), cell, 0.0).is_empty(),
+            "{mode:?}"
+        );
 
         let h = mark_drawn(mode, StepMark::Ok, true);
-        let fills = on_row(&painted(&h, mode), cell);
+        let fills = on_cell(&painted(&h, mode), cell, 1.0);
         assert_eq!(fills.len(), 1, "{mode:?}: {fills:?}");
         assert_eq!(fills[0].fill, ink(sem.rows.selected_background));
         assert_eq!(
             fills[0].stroke,
-            Stroke::new(1.0, ink(sem.rows.selected_border))
+            Stroke::new(ring_w, ink(sem.rows.selected_border))
         );
         assert_eq!(fills[0].kind, StrokeKind::Inside);
-        assert_eq!(fills[0].radius, egui::CornerRadius::ZERO);
+        assert_eq!(fills[0].radius, chip);
     }
 }
 
 #[test]
 fn a_step_mark_on_the_frame_takes_the_frame_s_hover_fill() {
+    let chip = egui::CornerRadius::same(radius::CHIP as u8);
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         for (on_frame, fill) in [
@@ -464,10 +480,10 @@ fn a_step_mark_on_the_frame_takes_the_frame_s_hover_fill() {
             let cell = h.state().rect.unwrap();
             h.hover_at(cell.center());
             h.run();
-            let fills = on_row(&painted(&h, mode), cell);
+            let fills = on_cell(&painted(&h, mode), cell, 0.0);
             assert_eq!(fills.len(), 1, "{mode:?} {on_frame}: {fills:?}");
             assert_eq!(fills[0].fill, ink(fill), "{mode:?} {on_frame}");
-            assert_eq!(fills[0].radius, egui::CornerRadius::ZERO);
+            assert_eq!(fills[0].radius, chip);
         }
     }
 }
@@ -1162,7 +1178,8 @@ fn the_cursor_is_the_list_row_s_fill_and_bar() {
 }
 
 #[test]
-fn focused_is_the_selection_wash_with_an_inside_rule_under_the_pointer_too() {
+fn focused_is_the_selection_wash_with_an_inside_ring_under_the_pointer_too() {
+    let ring_w = meridian_design::elevation::SURFACE_RING;
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         let mut spec = Spec::new();
@@ -1174,7 +1191,7 @@ fn focused_is_the_selection_wash_with_an_inside_rule_under_the_pointer_too() {
             assert_eq!(fills[0].fill, ink(sem.rows.selected_background));
             assert_eq!(
                 fills[0].stroke,
-                Stroke::new(1.0, ink(sem.rows.selected_border))
+                Stroke::new(ring_w, ink(sem.rows.selected_border))
             );
             assert_eq!(fills[0].kind, StrokeKind::Inside);
             assert!(leading_bars(&rects, row).is_empty(), "{mode:?} {how:?}");
@@ -1183,7 +1200,8 @@ fn focused_is_the_selection_wash_with_an_inside_rule_under_the_pointer_too() {
 }
 
 #[test]
-fn focused_with_the_cursor_is_the_wash_the_rule_and_the_bar_on_top() {
+fn focused_with_the_cursor_is_the_wash_the_ring_and_the_bar_on_top() {
+    let ring_w = meridian_design::elevation::SURFACE_RING;
     for mode in MODES {
         let sem = semantic(mode.is_dark());
         let mut spec = Spec::new();
@@ -1195,20 +1213,21 @@ fn focused_with_the_cursor_is_the_wash_the_rule_and_the_bar_on_top() {
         assert_eq!(fills[0].fill, ink(sem.rows.selected_background));
         assert_eq!(
             fills[0].stroke,
-            Stroke::new(1.0, ink(sem.rows.selected_border))
+            Stroke::new(ring_w, ink(sem.rows.selected_border))
         );
         let bar = leading_bars(&rects, row);
         assert_eq!(bar.len(), 1, "{mode:?}");
         assert_eq!(bar[0].fill, ink(sem.rows.cursor_bar));
+        let inset = row.shrink2(egui::vec2(2.0, 1.0));
         let at = |p: &Painted| rects.iter().position(|r| std::ptr::eq(r, p)).unwrap();
-        let wash = rects.iter().find(|r| near_rect(r.rect, row)).unwrap();
+        let wash = rects.iter().find(|r| near_rect(r.rect, inset)).unwrap();
         let bar = rects
             .iter()
             .find(|r| near(r.rect.width(), ROW_BAR_WIDTH) && near(r.rect.left(), row.left()))
             .unwrap();
         assert!(
             at(bar) > at(wash),
-            "{mode:?}: the bar is drawn over the rule"
+            "{mode:?}: the bar is drawn over the ring"
         );
     }
 }
@@ -1333,7 +1352,8 @@ fn a_step_mark_with_keyboard_focus_is_ringed_square_on_its_cell_and_not_without(
             let rings = focus_rings(&painted(&h, mode), mode);
             assert_eq!(rings.len(), 1, "{mode:?} focused {focused}: {rings:?}");
             assert!(near_rect(rings[0].rect, cell), "{:?} {cell:?}", rings[0]);
-            assert_eq!(rings[0].radius, egui::CornerRadius::ZERO);
+            let want = meridian_design::focus::ring_radius(radius::CHIP).round() as u8;
+            assert_eq!(rings[0].radius, egui::CornerRadius::same(want));
             assert_eq!(rings[0].stroke.width, meridian_design::focus::RING_WIDTH);
         }
     }

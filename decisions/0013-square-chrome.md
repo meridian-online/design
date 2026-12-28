@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-09-29
-date-modified: 2026-12-04
+date-modified: 2026-12-29
 ---
 # 0013. Square chrome: a rule and a bar do what a corner and a wash did
 
@@ -79,3 +79,22 @@ Dark's sunken fill was grey step 2, which sits a shade *above* dark's raised pla
 - **Narrows:** the measure in the consequences above. The keycap's foot on the sunken fill now measures 2.12:1 in dark (1.53:1 in light is unchanged). Every ink on the sunken fill gains contrast.
 - **Stands:** everything else. A field is still a sunken fill over a 1px rule, and a keycap still sits on the sunken fill.
 - **Costs:** dark's sidebar is also grey step 1, and dark's app plane measures 1.00:1 against it, so a field placed straight on either in dark shows its rule and not its fill. The rule clears 3:1 there, so the field is still found. Light keeps its fill on both.
+
+### Update (2026-12-29 - softened corners, warm surface rings, diffused elevation, and concentric list insets)
+
+Live interactive evaluation across the desktop shell and web surfaces settled on softer corners, whisper-thin warm surface rings paired with diffused shadows, concentric list insets, and rounded graph fork bends while keeping data surfaces square.
+
+| Token | Was | Is | Rounds / draws |
+|---|---|---|---|
+| `radius::CHIP` | 2 | 5 | keycap, status pill, timeline bar, tab close control, compact `24px` spine step-row (`2x1px` inset) state fills, and `24x24` thin step-mark (`1px` inset) focused pill |
+| `radius::CONTROL` | 3 | 6 | button, text field, segmented control track (with concentric `4px` inset pill), focus ring, inset menu/vertical-tab row highlight |
+| `radius::PANEL` | 3 | 10 | popover, menu, modal card, banner, toast, card, floating sheet |
+| `radius::NONE` | 0 | 0 | data-grid rows, table cells, full-width bands, line-tab and cursor bars, hairlines, data marks, viewport-docked sheets |
+| `radius::FULL` | 9999 | 9999 | dot, ring, spinner, slider thumb |
+| `elevation::SURFACE_RING` | 1 (hairline) | 0.5 | warm surface ring around cards, sheets, controls, overlays, and modals |
+| `control::HAIRLINE` | 1 | 1 | grid rules, dividers, field underlines, and distribution bars (unchanged) |
+| `spacing::LIST_INSET` | 0 | 4 | concentric inset padding on menus (`Popover::show_menu`) and vertical lists (`10 - 4 = 6` inner radius) |
+
+- **Narrows:** corners move from `2 / 3 / 3` to `5 / 6 / 10` (`radius::{CHIP, CONTROL, PANEL}`); hard zero-blur shadows are replaced by a `0.5px` warm surface ring (`elevation::SURFACE_RING`, `--m-surface-ring`) plus diffused multi-layer shadows across cards, controls, overlays, and modals (`--m-shadow-card`, `--m-shadow-card-hover`, `--m-shadow-control`, `--m-shadow-control-hover`, `--m-shadow-overlay`, `--m-shadow-modal`). Light shadows use warm primary ink at low alpha; dark shadows pair a subtle warm ring (`0.11` to `0.18` alpha) with a deeper black diffused drop. A progress bar along the foot of a rounded control (`run_status`) clips to the control's `radius::CONTROL` corners (`.rs.a { overflow: hidden }`) instead of overhanging square ends.
+- **Added:** `control::HAIRLINE` (`--m-hairline`, `1px`) stays separate from `elevation::SURFACE_RING` (`--m-surface-ring`, `0.5px`) so grid rules, dividers, field underlines, and distribution bars stay crisp at one pixel while surfaces wear the half-pixel ring. Menus (`Popover::show_menu`) and vertical lists use `4px` concentric inset padding (`spacing::LIST_INSET`, `--m-list-inset`) with a `6px` (`radius::CONTROL`) gliding row highlight pill so highlights and focus rings never clip against `10px` panel corners; general popovers (`Popover::show`) sit flush around their body and reason popovers carry `SPACE_5` / `SPACE_4` padding. Protocol graph fork bends use rounded `6px` orthogonal bends (dashed for dormant paths, solid for taken paths).
+- **Stands:** `radius::NONE` (`0px`) on data-grid rows, table cells, full-width bands, line-tab and cursor bars, hairlines, data marks, and viewport-docked sheets (all of which cast no shadow via `Elevation::Flat`); `radius::FULL` on round marks; the 2px inset focus ring inside the edge (1px inset in on-solid ink on solid fills); keycaps with a 2px foot (now `16px` tall, `6px` inset in a `28px` `CHROME_MD` control); three row states and line tabs; warm neutral chrome hue and Maritime accent.

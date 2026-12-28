@@ -132,6 +132,8 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 | `--m-surface-raised` | `#fcfcfb` | `#161413` |
 | `--m-surface-sunken` | `#f4f3f2` | `#0d0c0c` |
 | `--m-surface-overlay` | `#fcfcfb` | `#232221` |
+| `--m-surface-overlay-hover` | `#ebeae9` | `#2a2928` |
+| `--m-surface-overlay-active` | `#e4e2e0` | `#32302f` |
 | `--m-surface-sidebar` | `#f8f7f7` | `#0d0c0c` |
 | `--m-surface-header` | `#f4f3f2` | `#191817` |
 | `--m-surface-scrim` | `#231f1c33` | `#00000066` |
@@ -226,7 +228,7 @@ Six roles, three channels each, six states each: interaction state is a token sl
 
 ## Component surfaces
 
-Named parts that earn their own slots because two consumers both need them and neither should invent them. Only the two planes above the working plane cast a shadow, which is why there are two shadow tokens and not four.
+Named parts that earn their own slots because two consumers both need them and neither should invent them. Cards, controls, overlays, and modals pair a 0.5 px warm surface ring with diffused elevation, while flat rows, table cells, full-width bands, and viewport-docked sheets cast nothing.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -325,8 +327,12 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-accordion-hover-bg` | `#ebeae9` | `#232221` |
 | `--m-popover-bg` | `#fcfcfb` | `#232221` |
 | `--m-window-border` | `#d4d2cf` | `#3c3a38` |
-| `--m-shadow-overlay` | `3px 3px 0px #231f1c1f` | `3px 3px 0px #00000066` |
-| `--m-shadow-modal` | `6px 6px 0px #231f1c29` | `6px 6px 0px #0000008c` |
+| `--m-shadow-card` | `0px 0px 0px 0.5px #231f1c17, 0px 1px 1px -1px #231f1c1c, 0px 2px 4px 0px #231f1c0d` | `0px 0px 0px 0.5px #efeeec1c, 0px 1px 2px 0px #00000070` |
+| `--m-shadow-card-hover` | `0px 0px 0px 0.5px #231f1c24, 0px 4px 10px -2px #231f1c1c, 0px 1px 2px 0px #231f1c0d` | `0px 0px 0px 0.5px #efeeec2b, 0px 3px 8px 0px #00000085` |
+| `--m-shadow-control` | `0px 0px 0px 0.5px #231f1c1a, 0px 1px 1px -1px #231f1c17, 0px 1px 2px 0px #231f1c0a` | `0px 0px 0px 0.5px #efeeec1c, 0px 1px 2px 0px #00000066` |
+| `--m-shadow-control-hover` | `0px 0px 0px 0.5px #231f1c29, 0px 2px 4px 0px #231f1c14` | `0px 0px 0px 0.5px #efeeec2e, 0px 1px 3px 0px #00000075` |
+| `--m-shadow-overlay` | `0px 0px 0px 0.5px #231f1c1c, 0px 12px 32px -8px #231f1c2b, 0px 2px 6px -2px #231f1c0f` | `0px 0px 0px 0.5px #efeeec24, 0px 12px 32px -8px #000000a3` |
+| `--m-shadow-modal` | `0px 0px 0px 0.5px #231f1c1f, 0px 24px 52px -12px #231f1c3d, 0px 4px 12px -2px #231f1c14` | `0px 0px 0px 0.5px #efeeec29, 0px 24px 56px -12px #000000bd` |
 
 ## Box model
 
@@ -335,9 +341,9 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 | Token | Value |
 |---|---|
 | `--m-radius-none` | `0px` |
-| `--m-radius-chip` | `2px` |
-| `--m-radius-control` | `3px` |
-| `--m-radius-panel` | `3px` |
+| `--m-radius-chip` | `5px` |
+| `--m-radius-control` | `6px` |
+| `--m-radius-panel` | `10px` |
 | `--m-radius-full` | `9999px` |
 | `--m-space-0` | `0px` |
 | `--m-space-1` | `2px` |
@@ -361,15 +367,17 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 | `--m-modal-height-sheet-min` | `360px` |
 | `--m-modal-height-sheet-max` | `820px` |
 | `--m-popover-width` | `240px` |
-| `--m-band-height` | `32px` |
+| `--m-band-height` | `36px` |
+| `--m-list-inset` | `4px` |
 | `--m-row-dense` | `20px` |
 | `--m-row-grid` | `24px` |
 | `--m-row-preview` | `36px` |
 | `--m-row-comfortable` | `46px` |
 | `--m-control-xs` | `18px` |
-| `--m-control-sm` | `20px` |
-| `--m-control-md` | `24px` |
-| `--m-control-lg` | `30px` |
+| `--m-control-sm` | `24px` |
+| `--m-control-md` | `28px` |
+| `--m-control-lg` | `32px` |
+| `--m-chrome-pad-x` | `10px` |
 | `--m-icon-xs` | `12px` |
 | `--m-icon-sm` | `14px` |
 | `--m-icon-md` | `16px` |
@@ -381,12 +389,13 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 | `--m-focus-ring-bleed` | `0px` |
 | `--m-focus-ring-width-on-solid` | `1px` |
 | `--m-hairline` | `1px` |
+| `--m-surface-ring` | `0.5px` |
 | `--m-row-bar-width` | `3px` |
 | `--m-tab-bar-width` | `2px` |
 | `--m-keycap-foot-width` | `2px` |
 | `--m-keycap-height` | `21px` |
 | `--m-keycap-height-in-control` | `16px` |
-| `--m-keycap-inset-in-control` | `4px` |
+| `--m-keycap-inset-in-control` | `6px` |
 | `--m-gutter-lane` | `12px` |
 | `--m-gutter-pad` | `5px` |
 | `--m-gutter-edge-stroke` | `1.25px` |
@@ -403,7 +412,7 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 
 ## Type and motion
 
-Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, and the display face is deliberately absent from the app artefact. The motion budget is two numbers because `guidelines/speed.md` allows two — a spatial move and a state change — and nothing decorative.
+Two faces, three working sizes (body, chart label, section label) and three title sizes: this is a dense data system, not a marketing site, and the display face is deliberately absent from the app artefact. The motion grammar pairs fast-out deceleration curves with six bounded timing tiers, reduced-motion snap parity, and zero idle repaints (`guidelines/speed.md`).
 
 | Token | Value |
 |---|---|
@@ -418,7 +427,15 @@ Two faces, three working sizes (body, chart label, section label) and three titl
 | `--m-label-size` | `11px` |
 | `--m-label-tracking` | `0.06em` |
 | `--m-label-transform` | `uppercase` |
-| `--m-motion-spatial` | `150ms` |
+| `--m-ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` |
+| `--m-motion-micro` | `120ms` |
+| `--m-motion-lead` | `160ms` |
+| `--m-motion-spatial` | `180ms` |
+| `--m-motion-morph` | `200ms` |
+| `--m-motion-trail` | `215ms` |
+| `--m-motion-count` | `320ms` |
+| `--m-motion-shimmer-delay` | `100ms` |
+| `--m-motion-press-scale` | `0.975` |
 | `--m-motion-animation-time` | `0.12s` |
 
 ## Measured contrast

@@ -9,10 +9,10 @@ use egui::accesskit::Role as AccessRole;
 use egui::{pos2, vec2, Pos2, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::elevation::Elevation;
+use meridian_design::elevation::{self, Elevation, SURFACE_RING};
 use meridian_design::radius;
 use meridian_design::semantic::semantic;
-use meridian_design::spacing::{POPOVER_WIDTH, SPACE_2, SPACE_4, SPACE_5};
+use meridian_design::spacing::{LIST_INSET, POPOVER_WIDTH, SPACE_2, SPACE_4, SPACE_5};
 use meridian_egui::{theme, Anchor, Mode, Popover};
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -195,52 +195,236 @@ fn a_click_inside_does_not() {
 }
 
 #[test]
-fn the_card_is_ruled_with_a_hard_shadow_three_by_three_and_a_three_corner() {
+fn the_card_wears_a_surface_ring_diffused_overlay_shadow_and_panel_corner() {
     for mode in MODES {
-        let sem = semantic(mode.is_dark());
+        let dark = mode.is_dark();
         let h = harness(
             mode,
             vec2(400.0, 300.0),
             state(rect_at(50.0, 50.0), Anchor::Below),
         );
         let c = card(&h, mode);
-        assert_eq!(c.stroke.color, ink(sem.borders.default_), "{mode:?}");
-        assert!(near(c.stroke.width, 1.0), "{mode:?}");
+        assert_eq!(
+            c.stroke.color,
+            ink(elevation::overlay(dark).ring),
+            "{mode:?}"
+        );
+        assert!(near(c.stroke.width, SURFACE_RING), "{mode:?}");
         assert_corner(&[c], radius::PANEL, "the popover card");
 
-        let token = Elevation::Overlay.shadow(mode.is_dark()).expect("casts");
-        assert_eq!((token.x, token.y, token.blur), (3.0, 3.0, 0.0));
-        let want = c.rect.translate(vec2(3.0, 3.0));
+        let token = Elevation::Overlay.shadow(dark).expect("casts");
+        assert!(token.blur > 0.0, "{mode:?}: diffused blur");
+        let want = c.rect.translate(vec2(token.x, token.y));
         let rects = painted(&h, mode);
         let shadows: Vec<&Painted> = rects
             .iter()
             .filter(|r| near_rect(r.rect, want) && r.fill == ink(token.colour))
             .collect();
         assert_eq!(shadows.len(), 1, "{mode:?}: shadow at {want:?}; {rects:?}");
-        assert_eq!(shadows[0].blur, 0.0, "{mode:?}");
+        assert!(near(shadows[0].blur, token.blur), "{mode:?}");
         assert_corner(&[*shadows[0]], radius::PANEL, "the popover shadow");
     }
 }
 
 #[test]
-fn a_menu_is_two_hundred_and_forty_wide_with_space_two_above_and_below() {
+fn a_general_popover_sits_flush_around_its_body_without_list_inset() {
+    let h = harness(
+        Mode::Light,
+        vec2(400.0, 300.0),
+        state(rect_at(50.0, 50.0), Anchor::Below),
+    );
+    let c = card(&h, Mode::Light).rect;
+    let block = h.state().block;
+    assert!(
+        near(block.min.x - c.min.x, SURFACE_RING),
+        "flush left edge: {block:?} in {c:?}"
+    );
+    assert!(
+        near(block.min.y - c.min.y, SURFACE_RING),
+        "flush top edge: {block:?} in {c:?}"
+    );
+    assert!(
+        near(c.width(), BODY.x + 2.0 * SURFACE_RING),
+        "width matches body plus ring: {c:?}"
+    );
+}
+
+#[test]
+fn a_dropped_ribbon_row_inside_a_general_popover_leaves_card_corners_clean() {
+    use meridian_egui::{ribbon_row, Button, RibbonRow};
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut h = Harness::builder()
+            .with_size(vec2(400.0, 200.0))
+            .build_ui(move |ui| {
+                theme::apply(ui.ctx(), mode);
+                let anchor = rect_at(20.0, 20.0);
+                Popover::show(ui.ctx(), "dropped-ribbon", anchor, Anchor::Below, |ui| {
+                    ui.set_width(240.0);
+                    let group = [Button::new("Filter"), Button::new("Sort")];
+                    let groups: [&[Button<'_>]; 1] = [&group];
+                    ribbon_row(ui, RibbonRow::new(&groups));
+                });
+            });
+        h.run();
+        let rects = painted(&h, mode);
+        let cards: Vec<Painted> = filled(&rects, ink(sem.surfaces.overlay))
+            .into_iter()
+            .filter(|r| r.is_stroked())
+            .collect();
+        assert_eq!(cards.len(), 1, "{mode:?}: one overlay card; {rects:?}");
+        assert_corner(&cards, radius::PANEL, "dropped ribbon popover card");
+        let square_band = rects.iter().any(|r| {
+            r.radius == egui::CornerRadius::ZERO
+                && !r.is_stroked()
+                && (r.fill == ink(sem.surfaces.raised) || r.fill == ink(sem.borders.subtle))
+                && r.rect.width() >= 200.0
+        });
+        assert!(
+            !square_band,
+            "{mode:?}: dropped ribbon row must not paint a square band fill or bottom rule over rounded card corners: {rects:?}"
+        );
+    }
+}
+
+#[test]
+fn hovering_a_dropped_ribbon_command_paints_distinct_overlay_hover_in_both_modes() {
+    use meridian_egui::{ribbon_row, Button, RibbonRow};
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut h = Harness::builder()
+            .with_size(vec2(400.0, 200.0))
+            .build_ui_state(
+                move |ui, out: &mut Rect| {
+                    theme::apply(ui.ctx(), mode);
+                    let anchor = rect_at(20.0, 20.0);
+                    Popover::show(
+                        ui.ctx(),
+                        "dropped-ribbon-hover",
+                        anchor,
+                        Anchor::Below,
+                        |ui| {
+                            ui.set_width(240.0);
+                            let group = [Button::new("Filter"), Button::new("Sort")];
+                            let groups: [&[Button<'_>]; 1] = [&group];
+                            let resp = ribbon_row(ui, RibbonRow::new(&groups));
+                            if let Some((_, r)) = resp.rects.first() {
+                                *out = *r;
+                            }
+                        },
+                    );
+                },
+                Rect::NOTHING,
+            );
+        h.run();
+        let cmd_rect = *h.state();
+        assert!(cmd_rect.width() > 0.0, "{mode:?}: command rect measured");
+
+        h.event(egui::Event::PointerMoved(cmd_rect.center()));
+        h.run();
+
+        let overlay = ink(sem.surfaces.overlay);
+        let overlay_hover = ink(sem.surfaces.overlay_hover);
+        let overlay_active = ink(sem.surfaces.overlay_active);
+        assert_ne!(
+            overlay_hover, overlay,
+            "{mode:?}: overlay hover must differ from overlay surface"
+        );
+        assert_ne!(
+            overlay_active, overlay_hover,
+            "{mode:?}: overlay active must differ from overlay hover"
+        );
+        let rects = painted(&h, mode);
+        assert!(
+            rects
+                .iter()
+                .any(|r| near_rect(r.rect, cmd_rect) && r.fill == overlay_hover),
+            "{mode:?}: hovered dropped ribbon command should paint overlay_hover ({overlay_hover:?}); painted {rects:?}"
+        );
+
+        // Holding primary button down paints overlay_active, distinct from hover.
+        h.event(egui::Event::PointerButton {
+            pos: cmd_rect.center(),
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+        let pressed_rects = painted(&h, mode);
+        assert!(
+            pressed_rects.iter().any(|r| {
+                r.rect.contains(cmd_rect.center())
+                    && r.rect.width() <= cmd_rect.width() + 0.5
+                    && r.fill == overlay_active
+            }),
+            "{mode:?}: pressed dropped ribbon command should paint overlay_active ({overlay_active:?}); painted {pressed_rects:?}"
+        );
+    }
+}
+
+#[test]
+fn pressing_a_menu_item_inside_popover_menu_paints_overlay_active_in_both_modes() {
+    use meridian_egui::{menu_item, MenuItem};
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut h = Harness::builder()
+            .with_size(vec2(360.0, 200.0))
+            .build_ui_state(
+                move |ui, out: &mut Rect| {
+                    theme::apply(ui.ctx(), mode);
+                    let anchor = rect_at(20.0, 20.0);
+                    Popover::show_menu(ui.ctx(), "menu-press", anchor, Anchor::Below, |ui| {
+                        *out = menu_item(ui, MenuItem::new("Filter rows")).response.rect;
+                    });
+                },
+                Rect::NOTHING,
+            );
+        h.run();
+        let row = *h.state();
+        assert!(row.width() > 0.0, "{mode:?}: menu item rect measured");
+
+        h.event(egui::Event::PointerMoved(row.center()));
+        h.event(egui::Event::PointerButton {
+            pos: row.center(),
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+
+        let overlay_hover = ink(sem.surfaces.overlay_hover);
+        let overlay_active = ink(sem.surfaces.overlay_active);
+        assert_ne!(overlay_active, overlay_hover);
+        let rects = painted(&h, mode);
+        assert!(
+            rects
+                .iter()
+                .any(|r| near_rect(r.rect, row) && r.fill == overlay_active),
+            "{mode:?}: pressed popover menu item should paint overlay_active ({overlay_active:?}); painted {rects:?}"
+        );
+    }
+}
+
+#[test]
+fn a_menu_is_two_hundred_and_forty_wide_with_concentric_list_inset_padding() {
     let mut s = state(rect_at(50.0, 50.0), Anchor::Below);
     s.form = Form::Menu;
     let h = harness(Mode::Light, vec2(400.0, 300.0), s);
     let c = card(&h, Mode::Light).rect;
     assert!(near(c.width(), POPOVER_WIDTH), "{c:?}");
     let block = h.state().block;
+    let inset = SURFACE_RING + LIST_INSET;
     assert!(
-        near(block.min.y - c.min.y, 1.0 + SPACE_2),
-        "top padding; {block:?} in {c:?}"
+        near(block.min.y - c.min.y, inset),
+        "top inset; {block:?} in {c:?}"
     );
     assert!(
-        near(block.width(), POPOVER_WIDTH - 2.0),
-        "no side padding: {block:?}"
+        near(block.width(), POPOVER_WIDTH - 2.0 * inset),
+        "concentric side inset: {block:?}"
     );
-    assert!(near(block.min.x - c.min.x, 1.0), "{block:?} in {c:?}");
+    assert!(near(block.min.x - c.min.x, inset), "{block:?} in {c:?}");
     let bottom = c.max.y - block.max.y;
-    assert!(near(bottom, SPACE_2 + 1.0), "bottom padding {bottom}");
+    assert!(near(bottom, inset), "bottom inset {bottom}");
 }
 
 struct Reason {
@@ -316,18 +500,18 @@ fn a_reason_is_two_hundred_and_forty_wide_and_wraps() {
         l.height() > s.height() + 20.0,
         "the sentence wraps: {s:?} vs {l:?}"
     );
-    // Padding SPACE_4 by SPACE_5: the text starts inside the rule and padding.
+    // Padding SPACE_4 by SPACE_5: the text starts inside the surface ring and padding.
     let text = sentence(&long, LONG);
     assert!(
-        near(text.min.x - l.min.x, 1.0 + SPACE_5),
+        near(text.min.x - l.min.x, SURFACE_RING + SPACE_5),
         "{text:?} in {l:?}"
     );
     assert!(
-        near(text.min.y - l.min.y, 1.0 + SPACE_4),
+        near(text.min.y - l.min.y, SURFACE_RING + SPACE_4),
         "{text:?} in {l:?}"
     );
     assert!(
-        text.max.x <= l.max.x - 1.0 - SPACE_5 + 0.5,
+        text.max.x <= l.max.x - SURFACE_RING - SPACE_5 + 0.5,
         "{text:?} in {l:?}"
     );
 }
@@ -345,8 +529,14 @@ fn a_reason_puts_its_key_at_the_top_right() {
     );
     let c = reason_card(&h, Mode::Light);
     let key = h.get_by_label("F2").rect();
-    assert!(near(key.max.x, c.max.x - 1.0 - SPACE_5), "{key:?} in {c:?}");
-    assert!(near(key.min.y, c.min.y + 1.0 + SPACE_4), "{key:?} in {c:?}");
+    assert!(
+        near(key.max.x, c.max.x - SURFACE_RING - SPACE_5),
+        "{key:?} in {c:?}"
+    );
+    assert!(
+        near(key.min.y, c.min.y + SURFACE_RING + SPACE_4),
+        "{key:?} in {c:?}"
+    );
     assert!(
         near(key.height(), meridian_design::control::KEYCAP_HEIGHT),
         "{key:?}"

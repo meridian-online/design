@@ -11,7 +11,9 @@ use egui::epaint::{CircleShape, PathShape};
 use egui::{Color32, Pos2, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
-use meridian_design::control::{ICON_SM, KEYCAP_HEIGHT, STEP_MARK, STEP_MARK_DISC_RADIUS};
+use meridian_design::control::{
+    CHROME_MD, ICON_SM, KEYCAP_HEIGHT, STEP_MARK, STEP_MARK_DISC_RADIUS,
+};
 use meridian_design::radius::CONTROL;
 use meridian_design::semantic::semantic;
 use meridian_design::spacing::{ROW_GRID, SPACE_3, SPACE_4};
@@ -191,11 +193,11 @@ fn track_and_fill(mode: Mode, rects: &[Painted]) -> (Vec<Painted>, Vec<Painted>)
 // ─── geometry ───────────────────────────────────────────────────────────────
 
 #[test]
-fn the_area_is_a_grid_row_tall_and_as_wide_as_its_contents() {
+fn the_area_is_chrome_md_tall_and_as_wide_as_its_contents() {
     for mode in MODES {
         let h = drawn(mode, RUNNING);
         let a = area(&h);
-        assert!(near(a.height(), ROW_GRID), "{a:?}");
+        assert!(near(a.height(), CHROME_MD), "{a:?}");
         let all = texts(&h);
         let step = text_of(&all, "join_installs");
         let count = text_of(&all, "3 of 7");
@@ -251,10 +253,12 @@ fn running_draws_the_bar_along_the_foot_at_done_over_total() {
         assert_eq!(fill.len(), 1, "{rects:?}");
         let want_track =
             Rect::from_min_max(egui::pos2(a.left(), a.bottom() - 2.0), a.right_bottom());
-        assert!(near_rect(track[0].rect, want_track), "{:?}", track[0]);
+        assert!(near_rect(track[0].clip, want_track), "{:?}", track[0]);
+        assert!(near_rect(track[0].rect, a), "{:?}", track[0]);
         let want_fill = Rect::from_min_size(want_track.min, egui::vec2(a.width() * 3.0 / 7.0, 2.0));
-        assert!(near_rect(fill[0].rect, want_fill), "{:?}", fill[0]);
-        common::assert_square(&[track[0], fill[0]], "the bar");
+        assert!(near_rect(fill[0].clip, want_fill), "{:?}", fill[0]);
+        assert!(near_rect(fill[0].rect, a), "{:?}", fill[0]);
+        common::assert_corner(&[track[0], fill[0]], CONTROL, "the bar");
     }
 }
 
@@ -273,7 +277,7 @@ fn done_past_total_fills_the_bar_and_a_total_of_zero_draws_the_track_alone() {
         let (track, fill) = track_and_fill(mode, &painted(&h, mode));
         assert_eq!(track.len(), 1);
         assert_eq!(fill.len(), 1);
-        assert!(near(fill[0].rect.width(), a.width()), "{:?}", fill[0]);
+        assert!(near(fill[0].clip.width(), a.width()), "{:?}", fill[0]);
 
         for done in [0, 4] {
             let h = drawn(

@@ -245,12 +245,16 @@ pub(crate) fn key_size(ui: &egui::Ui, keystroke: &str, size: KeySize) -> Vec2 {
 }
 
 /// The rect of a control's keycap of `size` in a control occupying `control`:
-/// `KEYCAP_INSET_IN_CONTROL` from its top and trailing edge, which with the
-/// 16 cap leaves the same at the bottom of a 24 control.
+/// `KEYCAP_INSET_IN_CONTROL` (`6 px`) from its trailing edge and centred
+/// vertically, leaving `6 px` top and bottom inside a `28 px` (`CHROME_MD`)
+/// control and clearing the `2 px` inset focus ring.
 pub(crate) fn control_key_rect(ui: &egui::Ui, control: Rect, size: Vec2) -> Rect {
     let inset = ui.tokens().keycap_inset_in_control;
     Rect::from_min_size(
-        egui::pos2(control.right() - inset - size.x, control.top() + inset),
+        egui::pos2(
+            control.right() - inset - size.x,
+            control.center().y - size.y / 2.0,
+        ),
         size,
     )
 }

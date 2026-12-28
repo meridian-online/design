@@ -35,6 +35,7 @@ use meridian_design::spacing::ROW_GRID;
 use meridian_design::typography::UI_SIZE;
 use serde_json::Value;
 
+use crate::motion::motion_settings;
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, mode_of};
 use crate::MeridianUi;
@@ -94,14 +95,18 @@ impl<'a> Loading<'a> {
 pub fn loading(ui: &mut egui::Ui, cue: Loading<'_>) -> egui::Response {
     let t = ui.tokens();
     let dark = mode_of(ui).is_dark();
+    let settings = motion_settings(ui.ctx());
+    let effective_still = cue.still || settings.reduced_motion;
     let side = cue.side();
+    let sem = semantic(dark);
+    let secondary = to_color32(sem.text.secondary);
+    let now = ui.input(|i| i.time);
     let galley = (!cue.mark_only).then(|| {
+        // Keep the label static so only one element (the forming mark) animates
+        // inside the loading cue (`guidelines/speed.md`).
         let mut job = LayoutJob::single_section(
             cue.label.to_owned(),
-            TextFormat::simple(
-                FontId::proportional(UI_SIZE),
-                to_color32(semantic(dark).text.secondary),
-            ),
+            TextFormat::simple(FontId::proportional(UI_SIZE), secondary),
         );
         job.wrap.max_rows = 1;
         job.wrap.max_width = f32::INFINITY;
@@ -118,12 +123,12 @@ pub fn loading(ui: &mut egui::Ui, cue: Loading<'_>) -> egui::Response {
     });
     if ui.is_rect_visible(rect) {
         let form = form(dark);
-        let frame = if cue.still {
+        let frame = if effective_still {
             form.rest
         } else {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f64(1.0 / form.rate));
-            (ui.input(|i| i.time) * form.rate) % form.length
+            (now * form.rate) % form.length
         };
         let mark = Rect::from_min_size(
             Pos2::new(rect.left(), rect.center().y - side / 2.0),

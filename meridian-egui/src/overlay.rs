@@ -33,9 +33,10 @@
 use std::hash::Hash;
 
 use egui::{Align, Layout, RichText};
-use meridian_design::semantic;
+use meridian_design::{elevation, semantic};
 
 use crate::key_chip::{chip_height, key_chip};
+use crate::motion::motion_settings;
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
@@ -178,28 +179,41 @@ impl ModalChrome {
     }
 }
 
-/// The card frame itself: overlay surface, a 1px rule in the default border
-/// ink, panel radius, modal padding, and the modal elevation shadow the theme
-/// derived from the tokens — a hard shadow, offset with no blur. In light mode
-/// the rule and shadow are the *only* separation an overlay has from the plane
-/// below (the surfaces are deliberately equal), so both are always painted.
+/// The card frame itself: overlay surface, a `0.5 px` warm modal surface ring,
+/// panel radius (`10 px`), modal padding, and the diffused modal elevation
+/// shadow the theme derived from the tokens. In light mode the ring and shadow
+/// are the *only* separation an overlay has from the plane below (the surfaces
+/// are deliberately equal), so both are always painted.
 ///
 /// Exposed so callers drawing a modal card outside [`ModalLayer`] (such as an
 /// inline or standalone sheet view) share the exact frame rather than
 /// re-spelling it.
 pub fn card_frame(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
-    overlay_surface(style, tokens)
+    let dark = style.visuals.dark_mode;
+    let sem = semantic(dark);
+    egui::Frame::new()
+        .fill(to_color32(sem.surfaces.overlay))
+        .stroke(egui::Stroke::new(
+            elevation::SURFACE_RING,
+            to_color32(elevation::modal(dark).ring),
+        ))
+        .corner_radius(tokens.radius_panel)
         .inner_margin(egui::Margin::same(tokens.modal_padding as i8))
         .shadow(style.visuals.window_shadow)
 }
 
-/// The overlay card's surface, rule and corner with no padding and no shadow:
-/// what a modal card and a popover share, so the two cannot drift.
+/// The overlay card's surface, warm surface ring, and panel corner with no
+/// padding and no shadow: what a popover, banner, and toast share so they
+/// cannot drift.
 pub(crate) fn overlay_surface(style: &egui::Style, tokens: &Tokens) -> egui::Frame {
-    let sem = semantic(style.visuals.dark_mode);
+    let dark = style.visuals.dark_mode;
+    let sem = semantic(dark);
     egui::Frame::new()
         .fill(to_color32(sem.surfaces.overlay))
-        .stroke(egui::Stroke::new(1.0, to_color32(sem.borders.default_)))
+        .stroke(egui::Stroke::new(
+            elevation::SURFACE_RING,
+            to_color32(elevation::overlay(dark).ring),
+        ))
         .corner_radius(tokens.radius_panel)
 }
 
@@ -229,9 +243,9 @@ fn chrome_contents<R>(
 
     let is_sheet = chrome.width == ModalWidth::Sheet;
     if is_sheet {
-        // Account for both the modal padding and the 1px frame stroke on each
-        // edge so the painted sheet card matches `outer_w` × `outer_h`.
-        let frame_inset = 2.0 * (t.modal_padding + meridian_design::control::HAIRLINE);
+        // Account for both the modal padding and the surface ring stroke on
+        // each edge so the painted sheet card matches `outer_w` × `outer_h`.
+        let frame_inset = 2.0 * (t.modal_padding + elevation::SURFACE_RING);
         let outer_h = ModalWidth::sheet_height_for(t, viewport.y);
         ui.set_width((outer_w - frame_inset).max(0.0));
         ui.set_height((outer_h - frame_inset).max(0.0));
@@ -263,19 +277,22 @@ fn chrome_contents<R>(
         0.0
     };
 
-    let inner = if is_sheet && has_hints {
-        // Reserve the footer's room before handing the sheet's height to the
-        // body so a body filling `available_height()` cannot push the hint row
-        // off the bottom of the card.
-        let body_h =
-            (ui.available_height() - t.section_gap - row_height - ui.spacing().item_spacing.y)
-                .max(0.0);
-        let size = egui::vec2(ui.available_size_before_wrap().x, body_h);
-        ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), body)
-            .inner
-    } else {
-        body(ui)
-    };
+    let ctx = ui.ctx().clone();
+    let inner = with_overlay_ground(&ctx, || {
+        if is_sheet && has_hints {
+            // Reserve the footer's room before handing the sheet's height to the
+            // body so a body filling `available_height()` cannot push the hint row
+            // off the bottom of the card.
+            let body_h =
+                (ui.available_height() - t.section_gap - row_height - ui.spacing().item_spacing.y)
+                    .max(0.0);
+            let size = egui::vec2(ui.available_size_before_wrap().x, body_h);
+            ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), body)
+                .inner
+        } else {
+            body(ui)
+        }
+    });
 
     if has_hints {
         ui.add_space(t.section_gap);
@@ -299,6 +316,48 @@ fn chrome_contents<R>(
     }
 
     inner
+}
+
+/// True while executing inside an overlay-filled card (`ModalLayer::show`,
+/// `overlay_frame`, `Popover::show`, `Popover::show_menu`,
+/// `NotificationLayer::show`), so rows and quiet controls painted directly on
+/// `surfaces.overlay` use `surfaces.overlay_hover` and `surfaces.overlay_active`
+/// instead of fills that match dark mode's overlay ground.
+pub(crate) fn on_overlay_ground(ctx: &egui::Context) -> bool {
+    ctx.data(|d| {
+        d.get_temp::<bool>(egui::Id::new("meridian_on_overlay_ground"))
+            .unwrap_or(false)
+    })
+}
+
+/// Hover and active/pressed fills for rows and quiet controls on the current
+/// ground: `surfaces.overlay_hover` / `surfaces.overlay_active` inside an
+/// overlay card, and `rows.hover_background` / `neutral.background.active` on
+/// sheets.
+pub(crate) fn row_hover_active(
+    ctx: &egui::Context,
+    dark: bool,
+) -> (meridian_design::colour::Rgba, meridian_design::colour::Rgba) {
+    let sem = semantic(dark);
+    if on_overlay_ground(ctx) {
+        (sem.surfaces.overlay_hover, sem.surfaces.overlay_active)
+    } else {
+        (
+            sem.rows.hover_background,
+            sem.role(meridian_design::Role::Neutral).background.active,
+        )
+    }
+}
+
+/// Run `f` with [`on_overlay_ground`] set to `true`, restoring the previous
+/// value on return.
+pub(crate) fn with_overlay_ground<R>(ctx: &egui::Context, f: impl FnOnce() -> R) -> R {
+    let key = egui::Id::new("meridian_on_overlay_ground");
+    let prev = ctx.data(|d| d.get_temp::<bool>(key)).unwrap_or(false);
+    ctx.data_mut(|d| d.insert_temp(key, true));
+    let out = f();
+    ctx.data_mut(|d| d.insert_temp(key, prev));
+    out
 }
 
 /// Draw the modal card chrome inline, wherever the caller already is — no
@@ -348,7 +407,10 @@ impl ModalLayer {
         let style = ctx.style_of(ctx.theme());
         let scrim = to_color32(semantic(style.visuals.dark_mode).surfaces.scrim);
 
-        let response = egui::Modal::new(egui::Id::new(id_salt))
+        let id = egui::Id::new(id_salt);
+        let fade_in = !motion_settings(ctx).reduced_motion;
+        let response = egui::Modal::new(id)
+            .area(egui::Modal::default_area(id).fade_in(fade_in))
             .backdrop_color(scrim)
             .frame(card_frame(&style, t))
             .show(ctx, |ui| chrome_contents(ui, chrome, body));
