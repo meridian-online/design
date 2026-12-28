@@ -212,14 +212,23 @@ pub fn list_row<R>(
 
     if !row.no_background && ui.is_rect_visible(rect) {
         let rows = &sem.rows;
+        let on_overlay = crate::overlay::on_overlay_ground(ui.ctx());
         let fill = if state.selected {
             Some(rows.cursor_background)
         } else if state.pressed {
-            // The rows vocabulary has no pressed slot; the neutral role's
-            // active state is the token for "a chrome-wearing control, held".
-            Some(sem.role(Role::Neutral).background.active)
+            // On an overlay card use the lifted overlay active step; on sheets
+            // the neutral role's active state is the token for a held row.
+            Some(if on_overlay {
+                sem.surfaces.overlay_active
+            } else {
+                sem.role(Role::Neutral).background.active
+            })
         } else if state.hovered {
-            Some(rows.hover_background)
+            Some(if on_overlay {
+                sem.surfaces.overlay_hover
+            } else {
+                rows.hover_background
+            })
         } else {
             None
         };

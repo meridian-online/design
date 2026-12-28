@@ -51,7 +51,7 @@ use crate::motion::{
     animate_eased_from, clear_transition, motion_settings, reset_row_highlight,
     row_highlight_scope_id, scale_alpha, DURATION_SPATIAL_S,
 };
-use crate::overlay::overlay_surface;
+use crate::overlay::{overlay_surface, with_overlay_ground};
 use crate::theme::to_color32;
 use crate::tokens::Tokens;
 use crate::MeridianUi;
@@ -173,18 +173,6 @@ pub(crate) fn in_general_popover(ctx: &egui::Context) -> bool {
     })
 }
 
-/// True while executing the body of a popover card (`Popover::show` or
-/// `Popover::show_menu`), so hover and pressed fills on items and quiet buttons
-/// read [`meridian_design::semantic::Surfaces::overlay_hover`] and
-/// [`meridian_design::semantic::Surfaces::overlay_active`] instead of fills
-/// that match dark mode's overlay ground.
-pub(crate) fn in_popover(ctx: &egui::Context) -> bool {
-    ctx.data(|d| {
-        d.get_temp::<bool>(Id::new("meridian_in_popover"))
-            .unwrap_or(false)
-    })
-}
-
 fn show_card<R>(
     ctx: &egui::Context,
     id_salt: impl Hash + std::fmt::Debug,
@@ -275,35 +263,17 @@ fn show_card<R>(
                         // Concentric inset menu rows carry a 1 px gap inside
                         // the 4 px inset frame so highlights never clip.
                         ui.spacing_mut().item_spacing.y = 1.0;
-                        let pop_key = Id::new("meridian_in_popover");
-                        let prev_pop = ui
-                            .ctx()
-                            .data(|d| d.get_temp::<bool>(pop_key))
-                            .unwrap_or(false);
-                        ui.ctx().data_mut(|d| d.insert_temp(pop_key, true));
-                        let out = row_highlight_scope_id(ui, menu_glow_id, t.radius_control, body);
-                        ui.ctx().data_mut(|d| d.insert_temp(pop_key, prev_pop));
-                        out
+                        let ctx = ui.ctx().clone();
+                        with_overlay_ground(&ctx, || {
+                            row_highlight_scope_id(ui, menu_glow_id, t.radius_control, body)
+                        })
                     } else if matches!(form, Form::General) {
-                        let pop_key = Id::new("meridian_in_popover");
+                        let ctx = ui.ctx().clone();
                         let gen_key = Id::new("meridian_in_general_popover");
-                        let prev_pop = ui
-                            .ctx()
-                            .data(|d| d.get_temp::<bool>(pop_key))
-                            .unwrap_or(false);
-                        let prev_gen = ui
-                            .ctx()
-                            .data(|d| d.get_temp::<bool>(gen_key))
-                            .unwrap_or(false);
-                        ui.ctx().data_mut(|d| {
-                            d.insert_temp(pop_key, true);
-                            d.insert_temp(gen_key, true);
-                        });
-                        let out = body(ui);
-                        ui.ctx().data_mut(|d| {
-                            d.insert_temp(pop_key, prev_pop);
-                            d.insert_temp(gen_key, prev_gen);
-                        });
+                        let prev_gen = ctx.data(|d| d.get_temp::<bool>(gen_key)).unwrap_or(false);
+                        ctx.data_mut(|d| d.insert_temp(gen_key, true));
+                        let out = with_overlay_ground(&ctx, || body(ui));
+                        ctx.data_mut(|d| d.insert_temp(gen_key, prev_gen));
                         out
                     } else {
                         body(ui)

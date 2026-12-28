@@ -277,19 +277,22 @@ fn chrome_contents<R>(
         0.0
     };
 
-    let inner = if is_sheet && has_hints {
-        // Reserve the footer's room before handing the sheet's height to the
-        // body so a body filling `available_height()` cannot push the hint row
-        // off the bottom of the card.
-        let body_h =
-            (ui.available_height() - t.section_gap - row_height - ui.spacing().item_spacing.y)
-                .max(0.0);
-        let size = egui::vec2(ui.available_size_before_wrap().x, body_h);
-        ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), body)
-            .inner
-    } else {
-        body(ui)
-    };
+    let ctx = ui.ctx().clone();
+    let inner = with_overlay_ground(&ctx, || {
+        if is_sheet && has_hints {
+            // Reserve the footer's room before handing the sheet's height to the
+            // body so a body filling `available_height()` cannot push the hint row
+            // off the bottom of the card.
+            let body_h =
+                (ui.available_height() - t.section_gap - row_height - ui.spacing().item_spacing.y)
+                    .max(0.0);
+            let size = egui::vec2(ui.available_size_before_wrap().x, body_h);
+            ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), body)
+                .inner
+        } else {
+            body(ui)
+        }
+    });
 
     if has_hints {
         ui.add_space(t.section_gap);
@@ -313,6 +316,29 @@ fn chrome_contents<R>(
     }
 
     inner
+}
+
+/// True while executing inside an overlay-filled card (`ModalLayer::show`,
+/// `overlay_frame`, `Popover::show`, `Popover::show_menu`), so rows and quiet
+/// controls painted directly on `surfaces.overlay` use `surfaces.overlay_hover`
+/// and `surfaces.overlay_active` instead of fills that match dark mode's
+/// overlay ground.
+pub(crate) fn on_overlay_ground(ctx: &egui::Context) -> bool {
+    ctx.data(|d| {
+        d.get_temp::<bool>(egui::Id::new("meridian_on_overlay_ground"))
+            .unwrap_or(false)
+    })
+}
+
+/// Run `f` with [`on_overlay_ground`] set to `true`, restoring the previous
+/// value on return.
+pub(crate) fn with_overlay_ground<R>(ctx: &egui::Context, f: impl FnOnce() -> R) -> R {
+    let key = egui::Id::new("meridian_on_overlay_ground");
+    let prev = ctx.data(|d| d.get_temp::<bool>(key)).unwrap_or(false);
+    ctx.data_mut(|d| d.insert_temp(key, true));
+    let out = f();
+    ctx.data_mut(|d| d.insert_temp(key, prev));
+    out
 }
 
 /// Draw the modal card chrome inline, wherever the caller already is — no

@@ -304,7 +304,7 @@ pub(crate) fn row_highlight_scope_id<R>(
     }
 
     let sem = semantic(ui.visuals().dark_mode);
-    let hover_fill = to_color32(if crate::popover::in_popover(ui.ctx()) {
+    let hover_fill = to_color32(if crate::overlay::on_overlay_ground(ui.ctx()) {
         sem.surfaces.overlay_hover
     } else {
         sem.rows.hover_background

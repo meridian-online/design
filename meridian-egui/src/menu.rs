@@ -124,7 +124,6 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
     }
     let lead = ui.tokens().space[4];
     let bg_idx = ui.painter().add(Shape::Noop);
-    let bar_idx = ui.painter().add(Shape::Noop);
     let r = list_row(ui, row, |ui, _state| paint_item(ui, &item, lead));
 
     let label = item.label;
@@ -139,7 +138,7 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
         let hovered = pointer_hovered || key_focused;
         let hover_id = response.id.with("menu_item_hover");
 
-        let on_overlay = crate::popover::in_popover(ui.ctx());
+        let on_overlay = crate::overlay::on_overlay_ground(ui.ctx());
         let hover_bg = if on_overlay {
             sem.surfaces.overlay_hover
         } else {
@@ -157,13 +156,14 @@ pub fn menu_item(ui: &mut egui::Ui, item: MenuItem<'_>) -> MenuItemResponse {
                 bg_idx,
                 Shape::rect_filled(rect, corners, to_color32(sem.rows.cursor_background)),
             );
-            let bar = Rect::from_min_size(
-                egui::pos2(rect.left(), rect.top() + 3.0),
-                Vec2::new(ROW_BAR_WIDTH, (rect.height() - 6.0).max(4.0)),
-            );
-            ui.painter().set(
-                bar_idx,
-                Shape::rect_filled(bar, CornerRadius::same(1), to_color32(sem.rows.cursor_bar)),
+            // Clip a full-height 3 px leading band to the row's rounded rect
+            // so the cursor bar follows the 6 px corners, matching `.mi.is-cursor`.
+            let bar_band = Rect::from_min_size(rect.min, Vec2::new(ROW_BAR_WIDTH, rect.height()));
+            let bar_clip = ui.clip_rect().intersect(bar_band);
+            ui.painter().with_clip_rect(bar_clip).rect_filled(
+                rect,
+                corners,
+                to_color32(sem.rows.cursor_bar),
             );
         } else if pressed {
             clear_transition(ui.ctx(), hover_id);
@@ -280,21 +280,23 @@ fn paint_item(ui: &mut egui::Ui, item: &MenuItem<'_>, lead: f32) {
 }
 
 /// The hairline between a menu's groups: a 1px `borders.divider_overlay` rule
-/// across the width `ui` has left, with `SPACE_2` above and below. The overlay
-/// variant because a menu sits on the overlay, where the plain divider vanishes
-/// in dark.
+/// inset by `SPACE_3` on each side inside a full-width slot with `SPACE_2`
+/// above and below (matching `.pop.menu .msep` on the component sheet). The
+/// overlay variant because a menu sits on the overlay, where the plain divider
+/// vanishes in dark.
 pub fn menu_separator(ui: &mut egui::Ui) {
     let t = ui.tokens();
     let sem = semantic(ui.visuals().dark_mode);
     let pad = t.space[2];
+    let inset = t.space[3];
     let (rect, _) = ui.allocate_exact_size(
         egui::vec2(ui.available_width(), 1.0 + 2.0 * pad),
         Sense::hover(),
     );
     if ui.is_rect_visible(rect) {
         let rule = Rect::from_min_size(
-            egui::pos2(rect.left(), rect.top() + pad),
-            egui::vec2(rect.width(), 1.0),
+            egui::pos2(rect.left() + inset, rect.top() + pad),
+            egui::vec2((rect.width() - 2.0 * inset).max(0.0), 1.0),
         );
         ui.painter().rect_filled(
             rule,

@@ -1239,6 +1239,108 @@ fn the_pointer_draws_no_fill_on_an_unavailable_row_and_does_on_an_available_one(
     }
 }
 
+#[test]
+fn dark_modal_picker_rows_and_quiet_buttons_paint_distinct_overlay_hover_and_active() {
+    use meridian_egui::{button, Button, Weight};
+    let sem = meridian_design::semantic::semantic(true);
+    let overlay = theme::to_color32(sem.surfaces.overlay);
+    let overlay_hover = theme::to_color32(sem.surfaces.overlay_hover);
+    let overlay_active = theme::to_color32(sem.surfaces.overlay_active);
+    assert_ne!(overlay_hover, overlay);
+    assert_ne!(overlay_active, overlay_hover);
+
+    // 1. Non-cursor Picker row inside a dark ModalLayer paints overlay_hover on hover
+    //    and overlay_active on press.
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(640.0, 480.0))
+        .build_ui_state(
+            |ui, picker: &mut Picker<WithUnavailable>| {
+                theme::apply(ui.ctx(), Mode::Dark);
+                ModalLayer::show(
+                    ui.ctx(),
+                    "dark-picker",
+                    &ModalChrome::new().title("Commands"),
+                    |ui| {
+                        let _ = picker.show(ui);
+                    },
+                );
+            },
+            Picker::new(WithUnavailable { confirmed: vec![] }),
+        );
+    harness.run();
+    let close_rect = harness.get_by_label("Close").rect();
+    harness.event(egui::Event::PointerMoved(close_rect.center()));
+    harness.run();
+    assert!(
+        boxes_of(&harness, overlay_hover, 0.0)
+            .iter()
+            .any(|r| r.width() > 100.0 && r.y_range().contains(close_rect.center().y)),
+        "hovered picker row on dark modal must paint overlay_hover ({overlay_hover:?})"
+    );
+    harness.event(egui::Event::PointerButton {
+        pos: close_rect.center(),
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    harness.run();
+    assert!(
+        boxes_of(&harness, overlay_active, 0.0)
+            .iter()
+            .any(|r| r.width() > 100.0 && r.y_range().contains(close_rect.center().y)),
+        "pressed picker row on dark modal must paint overlay_active ({overlay_active:?})"
+    );
+
+    // 2. Quiet button inside a dark ModalLayer paints overlay_hover on hover
+    //    and overlay_active on press.
+    let mut btn_harness = Harness::builder()
+        .with_size(egui::vec2(640.0, 480.0))
+        .build_ui_state(
+            |ui, out: &mut egui::Rect| {
+                theme::apply(ui.ctx(), Mode::Dark);
+                ModalLayer::show(
+                    ui.ctx(),
+                    "dark-modal-btn",
+                    &ModalChrome::new().title("Action"),
+                    |ui| {
+                        *out = button(ui, Button::new("Cancel").weight(Weight::Quiet))
+                            .response
+                            .rect;
+                    },
+                );
+            },
+            egui::Rect::NOTHING,
+        );
+    btn_harness.run();
+    let btn_rect = *btn_harness.state();
+    btn_harness.event(egui::Event::PointerMoved(btn_rect.center()));
+    btn_harness.run();
+    assert!(
+        boxes_of(&btn_harness, overlay_hover, meridian_design::radius::CONTROL)
+            .iter()
+            .any(|r| (r.left() - btn_rect.left()).abs() < 0.5
+                && (r.top() - btn_rect.top()).abs() < 0.5),
+        "hovered quiet button on dark modal must paint overlay_hover ({overlay_hover:?})"
+    );
+    btn_harness.event(egui::Event::PointerButton {
+        pos: btn_rect.center(),
+        button: egui::PointerButton::Primary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    btn_harness.run();
+    assert!(
+        boxes_of(
+            &btn_harness,
+            overlay_active,
+            meridian_design::radius::CONTROL
+        )
+        .iter()
+        .any(|r| r.contains(btn_rect.center()) && r.width() <= btn_rect.width() + 0.5),
+        "pressed quiet button on dark modal must paint overlay_active ({overlay_active:?})"
+    );
+}
+
 // ─── sheet modal rung & card_frame ───────────────────────────────────────────
 
 #[test]

@@ -325,9 +325,14 @@ fn hovering_a_dropped_ribbon_command_paints_distinct_overlay_hover_in_both_modes
 
         let overlay = ink(sem.surfaces.overlay);
         let overlay_hover = ink(sem.surfaces.overlay_hover);
+        let overlay_active = ink(sem.surfaces.overlay_active);
         assert_ne!(
             overlay_hover, overlay,
             "{mode:?}: overlay hover must differ from overlay surface"
+        );
+        assert_ne!(
+            overlay_active, overlay_hover,
+            "{mode:?}: overlay active must differ from overlay hover"
         );
         let rects = painted(&h, mode);
         assert!(
@@ -335,6 +340,67 @@ fn hovering_a_dropped_ribbon_command_paints_distinct_overlay_hover_in_both_modes
                 .iter()
                 .any(|r| near_rect(r.rect, cmd_rect) && r.fill == overlay_hover),
             "{mode:?}: hovered dropped ribbon command should paint overlay_hover ({overlay_hover:?}); painted {rects:?}"
+        );
+
+        // Holding primary button down paints overlay_active, distinct from hover.
+        h.event(egui::Event::PointerButton {
+            pos: cmd_rect.center(),
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+        let pressed_rects = painted(&h, mode);
+        assert!(
+            pressed_rects.iter().any(|r| {
+                r.rect.contains(cmd_rect.center())
+                    && r.rect.width() <= cmd_rect.width() + 0.5
+                    && r.fill == overlay_active
+            }),
+            "{mode:?}: pressed dropped ribbon command should paint overlay_active ({overlay_active:?}); painted {pressed_rects:?}"
+        );
+    }
+}
+
+#[test]
+fn pressing_a_menu_item_inside_popover_menu_paints_overlay_active_in_both_modes() {
+    use meridian_egui::{menu_item, MenuItem};
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        let mut h = Harness::builder()
+            .with_size(vec2(360.0, 200.0))
+            .build_ui_state(
+                move |ui, out: &mut Rect| {
+                    theme::apply(ui.ctx(), mode);
+                    let anchor = rect_at(20.0, 20.0);
+                    Popover::show_menu(ui.ctx(), "menu-press", anchor, Anchor::Below, |ui| {
+                        *out = menu_item(ui, MenuItem::new("Filter rows")).response.rect;
+                    });
+                },
+                Rect::NOTHING,
+            );
+        h.run();
+        let row = *h.state();
+        assert!(row.width() > 0.0, "{mode:?}: menu item rect measured");
+
+        h.event(egui::Event::PointerMoved(row.center()));
+        h.event(egui::Event::PointerButton {
+            pos: row.center(),
+            button: egui::PointerButton::Primary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.run();
+
+        let overlay_hover = ink(sem.surfaces.overlay_hover);
+        let overlay_active = ink(sem.surfaces.overlay_active);
+        assert_ne!(overlay_active, overlay_hover);
+        let rects = painted(&h, mode);
+        assert!(
+            rects
+                .iter()
+                .any(|r| near_rect(r.rect, row) && r.fill == overlay_active),
+            "{mode:?}: pressed popover menu item should paint overlay_active ({overlay_active:?}); painted {rects:?}"
         );
     }
 }
