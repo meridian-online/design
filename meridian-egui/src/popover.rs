@@ -107,7 +107,7 @@ fn place(anchor: Rect, size: Vec2, side: Anchor, screen: Rect, gap: f32) -> Pos2
 /// How the card's body is padded and sized.
 #[derive(Clone, Copy)]
 enum Form {
-    /// As wide as the body, concentric `LIST_INSET` (`4px`) padding.
+    /// As wide as the body, no padding of its own.
     General,
     /// 240 wide, concentric `LIST_INSET` (`4px`) padding on all sides.
     Menu,
@@ -217,7 +217,8 @@ fn show_card<R>(
     }
 
     let margin = match form {
-        Form::General | Form::Menu => egui::Margin::same(t.list_inset as i8),
+        Form::General => egui::Margin::ZERO,
+        Form::Menu => egui::Margin::same(t.list_inset as i8),
         Form::Reason => egui::Margin::symmetric(t.space[5] as i8, t.space[4] as i8),
     };
     let sem = semantic(dark);
@@ -342,7 +343,7 @@ fn show_card<R>(
 }
 
 impl Popover {
-    /// Show a card as wide as its body, with concentric `LIST_INSET` (`4px`) padding.
+    /// Show a card as wide as its body, with no padding of its own.
     pub fn show<R>(
         ctx: &egui::Context,
         id_salt: impl Hash + std::fmt::Debug,

@@ -273,7 +273,7 @@ h2 { margin: 0; font-size: var(--m-font-size-card-title); font-weight: var(--m-t
   background: var(--m-surface-sunken);
   box-shadow: var(--m-shadow-control);
   padding: var(--m-space-1);
-  gap: var(--m-space-1);
+  gap: calc(2 * var(--m-space-1));
   user-select: none;
 }
 .lseg-pill {
@@ -297,15 +297,15 @@ h2 { margin: 0; font-size: var(--m-font-size-card-title); font-weight: var(--m-t
   appearance: none;
   border: 0;
   background: transparent;
-  padding: 0 var(--m-chrome-pad-x);
+  padding: 0 calc(var(--m-chrome-pad-x) - var(--m-space-1));
   border-radius: calc(var(--m-radius-control) - var(--m-space-1));
   color: var(--m-tabs-fg);
   font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
   cursor: pointer;
   white-space: nowrap;
-  transition: color var(--m-motion-micro) ease;
+  transition: color var(--m-motion-micro) ease, background-color var(--m-motion-micro) ease;
 }
-.lseg-opt:hover:not([aria-checked="true"]) { color: var(--m-text-primary); }
+.lseg-opt:hover:not([aria-checked="true"]) { color: var(--m-text-primary); background: var(--m-neutral-bg-hover); }
 .lseg-opt[aria-checked="true"] { color: var(--m-neutral-fg-selected); }
 .lseg-opt:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 
@@ -408,8 +408,8 @@ h2 { margin: 0; font-size: var(--m-font-size-card-title); font-weight: var(--m-t
   outline: none;
   box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
 }
-.ibtn.quiet { background: transparent; border-color: transparent; color: var(--m-text-secondary); box-shadow: none; }
-.ibtn.quiet:hover { background: var(--m-neutral-bg-hover); color: var(--m-text-primary); box-shadow: none; }
+.ibtn.quiet { background: transparent; border-color: transparent; color: var(--m-neutral-fg); box-shadow: none; }
+.ibtn.quiet:hover { background: var(--m-neutral-bg-hover); box-shadow: none; }
 .ibtn.quiet:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .graph-canvas {
   flex: 1;

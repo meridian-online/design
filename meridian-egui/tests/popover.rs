@@ -227,6 +227,29 @@ fn the_card_wears_a_surface_ring_diffused_overlay_shadow_and_panel_corner() {
 }
 
 #[test]
+fn a_general_popover_sits_flush_around_its_body_without_list_inset() {
+    let h = harness(
+        Mode::Light,
+        vec2(400.0, 300.0),
+        state(rect_at(50.0, 50.0), Anchor::Below),
+    );
+    let c = card(&h, Mode::Light).rect;
+    let block = h.state().block;
+    assert!(
+        near(block.min.x - c.min.x, SURFACE_RING),
+        "flush left edge: {block:?} in {c:?}"
+    );
+    assert!(
+        near(block.min.y - c.min.y, SURFACE_RING),
+        "flush top edge: {block:?} in {c:?}"
+    );
+    assert!(
+        near(c.width(), BODY.x + 2.0 * SURFACE_RING),
+        "width matches body plus ring: {c:?}"
+    );
+}
+
+#[test]
 fn a_menu_is_two_hundred_and_forty_wide_with_concentric_list_inset_padding() {
     let mut s = state(rect_at(50.0, 50.0), Anchor::Below);
     s.form = Form::Menu;

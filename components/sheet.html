@@ -591,30 +591,34 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
     transform var(--m-motion-micro) var(--m-ease-out);
 }
 .ibtn:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-hairline)); }
+.ibtn .ic { color: var(--m-text-secondary); }
 .ibtn:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: var(--m-shadow-control-hover); }
 .ibtn:active:not(:disabled) { background: var(--m-neutral-bg-active); transform: scale(var(--m-motion-press-scale)); }
 .ibtn:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control); }
 .ibtn:hover:focus-visible:not(:disabled) { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control-hover); }
 .ibtn:disabled { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); box-shadow: none; color: var(--m-text-disabled); cursor: default; }
+.ibtn:disabled .ic { color: var(--m-text-disabled); }
 .ibtn.primary {
   background: var(--m-accent-bg);
   border-color: var(--m-accent-border);
   color: var(--m-accent-fg);
   box-shadow: none;
 }
+.ibtn.primary .ic { color: var(--m-accent-fg); }
 .ibtn.primary:hover:not(:disabled) { background: var(--m-accent-bg-hover); border-color: var(--m-accent-border-hover); box-shadow: none; }
 .ibtn.primary:active:not(:disabled) { background: var(--m-accent-bg-active); }
 .ibtn.primary:focus-visible:not(:disabled) {
   outline: none;
   box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
 }
-.ibtn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--m-text-secondary); }
-.ibtn.quiet:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: none; color: var(--m-text-primary); }
+.ibtn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--m-neutral-fg); }
+.ibtn.quiet:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: none; }
 .ibtn.quiet:active:not(:disabled) { background: var(--m-neutral-bg-active); }
 .ibtn.quiet:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
-.ibtn.sm { height: var(--m-control-sm); padding: 0 var(--m-space-3); font-size: var(--m-font-size-chart); }
+.ibtn.sm { height: var(--m-control-sm); padding: 0 var(--m-space-3); }
 .ibtn.is-unavail { color: var(--m-text-disabled); background: transparent; border-color: transparent; box-shadow: none; }
-.ibtn.is-unavail:hover { background: var(--m-neutral-bg-hover); box-shadow: none; }
+.ibtn.is-unavail .ic { color: var(--m-text-disabled); }
+.ibtn.is-unavail:hover { background: transparent; box-shadow: none; }
 .ibtn.is-unavail:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .ibtn .kc, .lseg .kc { line-height: calc(var(--m-keycap-height-in-control) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)); padding: var(--m-hairline) var(--m-space-2) 0; }
 
@@ -631,7 +635,7 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
   background: var(--m-surface-sunken);
   box-shadow: var(--m-shadow-control);
   padding: var(--m-space-1);
-  gap: var(--m-space-1);
+  gap: calc(2 * var(--m-space-1));
   user-select: none;
 }
 .lseg::-webkit-scrollbar { display: none; }
@@ -664,7 +668,7 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
   display: inline-flex;
   align-items: center;
   gap: var(--m-icon-label-gap);
-  padding: 0 var(--m-chrome-pad-x);
+  padding: 0 calc(var(--m-chrome-pad-x) - var(--m-space-1));
   border-radius: calc(var(--m-radius-control) - var(--m-space-1));
   color: var(--m-tabs-fg);
   font: 400 var(--m-font-size-ui)/1 var(--m-font-sans), sans-serif;
@@ -672,7 +676,7 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
   white-space: nowrap;
   transition: color var(--m-motion-micro) ease, background-color var(--m-motion-micro) ease, width var(--m-motion-morph) var(--m-ease-out);
 }
-.lseg-opt:has(.kc) { padding-right: var(--m-keycap-inset-in-control); }
+.lseg-opt:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-space-1)); }
 .lseg-opt:hover:not([aria-checked="true"]):not(:disabled):not(.is-off),
 .lseg-opt.is-hover:not([aria-checked="true"]) {
   color: var(--m-text-primary);
@@ -1885,7 +1889,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>6 · Segmented control <small>the activity switcher</small></h2>
 <p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 28 (<code>--m-control-md</code>); without them it draws at 24 (<code>--m-control-sm</code>).</p>
-<div class="spec"><div class="cap">Settled look (29 December 2026)<span>gliding concentric 4px inset pill on a sunken 6px ringed track; 10px option padding</span></div>
+<div class="spec"><div class="cap">Settled look (29 December 2026)<span>gliding concentric 4px inset pill on a sunken 6px ringed track; 10px slot padding (8px inside the pill)</span></div>
   <div class="row">
     <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt" aria-checked="false">Model<span class="kc">M</span></span></div><figcaption>Grid selected (28 rung)</figcaption></figure>
     <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt is-hover" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt is-off" aria-checked="false">Model<span class="kc dim">M</span></span></div><figcaption>Chart hovered; Model unavailable</figcaption></figure>
