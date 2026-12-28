@@ -141,7 +141,7 @@ figure.wide { width: 100%; align-items: stretch; }
 
 /* ---------- 3. ribbon tabs, 4. ribbon row ---------- */
 .rib { background: var(--m-title-bar-bg); position: relative; }
-.rtabs { display: flex; align-items: stretch; height: var(--m-row-grid); padding: 0 var(--m-space-4); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
+.rtabs { display: flex; align-items: stretch; height: var(--m-control-md); padding: 0 var(--m-space-4); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); }
 .rtab { position: relative; display: flex; align-items: center; padding: 0 var(--m-space-5); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-bottom: none; }
 .rtab.is-hover, .rtab:hover { color: var(--m-text-primary); }
 .rtab.is-pressed { background: var(--m-surface-frame-active); color: var(--m-text-primary); }
@@ -210,7 +210,7 @@ figure.wide { width: 100%; align-items: stretch; }
 
 /* ---------- 7. section, 8. distribution bar ---------- */
 .insp { width: 280px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); }
-.sech { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-row-grid); padding: 0 var(--m-space-4) 0 var(--m-space-2); }
+.sech { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-control-md); padding: 0 var(--m-space-4) 0 var(--m-space-2); }
 .sech .ic { color: var(--m-text-muted); }
 .sech .n { margin-left: auto; color: var(--m-text-secondary); font-variant-numeric: tabular-nums; }
 .sech.is-hover { background: var(--m-accordion-hover-bg); }
@@ -246,7 +246,8 @@ figure.wide { width: 100%; align-items: stretch; }
 figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 /* ---------- 9. menu item (and the list row it is cut from) ---------- */
-.mi { display: flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-row-grid); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-primary); }
+.mi { display: flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-primary); }
+.mi.lrow { height: var(--m-row-grid); }
 .mi .chk { width: var(--m-icon-sm); height: var(--m-icon-sm); flex: none; color: var(--m-text-primary); }
 .mi .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mi .d { color: var(--m-text-muted); }
@@ -300,7 +301,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 /* ---------- 11. vertical tab ---------- */
 .vtabs { width: 200px; background: var(--m-surface-sidebar); border: var(--m-hairline) solid var(--m-sidebar-border); border-right: none; position: relative; }
-.vt { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-row-grid); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-right: none; border-left: none; }
+.vt { display: flex; align-items: center; gap: var(--m-space-2); height: var(--m-control-md); padding: 0 var(--m-space-2) 0 var(--m-space-4); color: var(--m-text-secondary); border: var(--m-hairline) solid transparent; border-right: none; border-left: none; }
 .vt .l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vt .l em { font-style: normal; color: var(--m-text-muted); }
 .vt .dirty { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); background: var(--m-text-secondary); flex: none; }
@@ -321,7 +322,7 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 /* ---------- 12. run status ---------- */
 .band { height: var(--m-band-height); display: flex; align-items: center; justify-content: center; background: var(--m-title-bar-bg); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-divider); padding: 0 var(--m-space-5); }
-.rs { position: relative; display: inline-flex; align-items: center; gap: var(--m-space-3); height: var(--m-row-grid); padding: 0 var(--m-space-4); color: var(--m-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rs { position: relative; display: inline-flex; align-items: center; gap: var(--m-space-3); height: var(--m-control-md); padding: 0 var(--m-space-4); color: var(--m-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rs b { font-weight: 500; color: var(--m-text-primary); }
 .rs .q { color: var(--m-text-muted); }
 .rs.is-hover { background: var(--m-surface-frame-hover); }
@@ -613,7 +614,8 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
 .ibtn:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-hairline)); }
 .ibtn:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: var(--m-shadow-control-hover); }
 .ibtn:active:not(:disabled) { background: var(--m-neutral-bg-active); transform: scale(var(--m-motion-press-scale)); }
-.ibtn:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control); }
+.ibtn:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control); }
+.ibtn:hover:focus-visible:not(:disabled) { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus), var(--m-shadow-control-hover); }
 .ibtn:disabled { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); box-shadow: none; color: var(--m-text-disabled); cursor: default; }
 .ibtn.primary {
   background: var(--m-accent-bg);
@@ -623,17 +625,18 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
 }
 .ibtn.primary:hover:not(:disabled) { background: var(--m-accent-bg-hover); border-color: var(--m-accent-border-hover); box-shadow: none; }
 .ibtn.primary:active:not(:disabled) { background: var(--m-accent-bg-active); }
-.ibtn.primary:focus-visible {
+.ibtn.primary:focus-visible:not(:disabled) {
+  outline: none;
   box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
 }
 .ibtn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--m-text-secondary); }
 .ibtn.quiet:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: none; color: var(--m-text-primary); }
 .ibtn.quiet:active:not(:disabled) { background: var(--m-neutral-bg-active); }
-.ibtn.quiet:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.ibtn.quiet:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .ibtn.sm { height: var(--m-control-sm); padding: 0 var(--m-space-3); font-size: var(--m-font-size-chart); }
 .ibtn.is-unavail { color: var(--m-text-disabled); background: transparent; border-color: transparent; box-shadow: none; }
 .ibtn.is-unavail:hover { background: var(--m-neutral-bg-hover); box-shadow: none; }
-.ibtn.is-unavail:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.ibtn.is-unavail:focus-visible:not(:disabled) { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .ibtn .kc, .lseg .kc { line-height: calc(var(--m-keycap-height-in-control) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)); padding: var(--m-hairline) var(--m-space-2) 0; }
 
 /* Interactive Segmented Control with gliding pill + leading-edge physics + morphing count */
@@ -880,6 +883,7 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
 }
 .hbar.dim { opacity: 0.24; }
 .hbar:hover { transform: scaleY(1.04); transform-origin: bottom; }
+.hbar:focus-visible { outline: var(--m-focus-ring-width) solid var(--m-border-focus); outline-offset: -1px; }
 .harbour-stat {
   display: flex;
   align-items: baseline;
@@ -1625,15 +1629,15 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <!-- ================================================================= -->
 <h2>0 · What is already settled <small>drawn for comparison, not reopened</small></h2>
-<p>The keycap, the list row and the line tabs, as <code>key_chip</code>, <code>list_row</code> and <code>line_tabs</code> draw them today. One measurement governs much of what follows: the keycap is 21 tall. It fits a 24 row, which draws no ring. It does not fit inside a 24 control, whose focus ring is 2px inside its edge and leaves 20. Section 1 settles what a key looks like inside a control.</p>
+<p>The keycap, the list row and the line tabs, as <code>key_chip</code>, <code>list_row</code> and <code>line_tabs</code> draw them today. One measurement governs much of what follows: the keycap is 21 tall. It fits a 24 row, which draws no ring. It does not clear a 2px-inset focus ring cleanly inside a chrome control. Section 1 settles what a key looks like inside a control.</p>
 <div class="spec">
   <div class="row">
     <figure><span class="kc">⌘↩</span><figcaption>keycap</figcaption></figure>
     <figure><kbd class="kc"><kbd>⌘</kbd><kbd>K</kbd></kbd><figcaption>chord, one kbd per key</figcaption></figure>
     <figure><span class="kc">Esc</span><figcaption>keycap</figcaption></figure>
-    <figure class="w240"><div class="mi"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
-    <figure class="w240"><div class="mi is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>
-    <figure class="w240"><div class="mi is-cursor"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>cursor</figcaption></figure>
+    <figure class="w240"><div class="mi lrow"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
+    <figure class="w240"><div class="mi lrow is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>
+    <figure class="w240"><div class="mi lrow is-cursor"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>cursor</figcaption></figure>
   </div>
   <div class="row">
     <figure class="w360"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span><span>Versions</span></div><figcaption>line tabs</figcaption></figure>
@@ -1642,7 +1646,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <!-- ================================================================= -->
 <h2>1 · Button <small>earned by 32 hand-built buttons in Brightfield; the ribbon command is this, laid out in a row</small></h2>
-<p>An optional icon, a label and an optional keycap, in three weights. The default weight is a sunken fill inside a rule. The primary weight is the accent fill, for the one action a surface is for. The quiet weight has no fill and no rule until the pointer is on it, and is what a toolbar and the ribbon use. An unavailable button keeps its place and its keycap, and reports its reason for the popover (5).</p>
+<p>An optional icon, a label and an optional keycap, in three weights. The default weight is a neutral fill wearing a 0.5px warm surface ring and diffused shadow (<code>--m-shadow-control</code>). The primary weight is the accent fill, for the one action a surface is for. The quiet weight has no fill and no rule until the pointer is on it, and is what a toolbar and the ribbon use. An unavailable button keeps its place and its keycap, and reports its reason for the popover (5).</p>
 <div class="spec"><div class="cap">Default</div>
   <div class="row">
     <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>rest</figcaption></figure>
@@ -1651,17 +1655,17 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>keyboard focus</figcaption></figure>
     <figure><span class="btn still">Choose…</span><figcaption>label only</figcaption></figure>
     <figure><span class="btn icon-only still"><i class="ic" data-i="refresh"></i></span><figcaption>icon only</figcaption></figure>
-    <figure><span class="btn sm still">Rename</span><figcaption>20 rung, no keycap</figcaption></figure>
+    <figure><span class="btn sm still">Rename</span><figcaption>24 rung, no keycap</figcaption></figure>
   </div>
 </div>
 <div class="spec"><div class="cap">A key inside a control<span>candidates; each shown at rest and with keyboard focus</span></div>
   <div class="row">
     <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>the problem: the 21 cap, at rest</figcaption></figure>
-    <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>the ring runs through the cap</figcaption></figure>
+    <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>the ring crowds the cap</figcaption></figure>
     <figure><span class="btn primary is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid full">⌘↩</span></span><figcaption>and on the solid fill</figcaption></figure>
   </div>
   <div class="row">
-    <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · a 16 cap, 4 from three edges</figcaption></figure>
+    <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · a 16 cap, 6 from three edges</figcaption></figure>
     <figure><span class="btn is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · focus</figcaption></figure>
     <figure><span class="btn primary still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>A · primary</figcaption></figure>
     <figure><span class="btn primary is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>A · primary, focus</figcaption></figure>
@@ -1674,7 +1678,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure><span class="btn primary flush is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="key">⌘↩</span></span><figcaption>B · primary, focus</figcaption></figure>
   </div>
   <div class="row">
-    <figure><span class="btn lg still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>C · a 30 button, the 21 cap kept</figcaption></figure>
+    <figure><span class="btn lg still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>C · a 32 button, the 21 cap kept</figcaption></figure>
     <figure><span class="btn lg is-focus still"><i class="ic" data-i="download"></i>Export<span class="kc full">⌘E</span></span><figcaption>C · focus</figcaption></figure>
     <figure><span class="btn primary lg still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid full">⌘↩</span></span><figcaption>C · primary</figcaption></figure>
     <figure><span class="btn primary lg is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid full">⌘↩</span></span><figcaption>C · primary, focus</figcaption></figure>
@@ -1712,6 +1716,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <p class="pick"><b>Pick: A for the key inside a control.</b> It keeps the keycap's look, its foot included, and the ribbon keeps its 24 rung. It does mean the keycap has two sizes, 21 in a row and 16 in a control, which the chrome guideline's "it keeps the key chip's size" has to be rewritten to allow; the alternative that keeps one size is to make every keycap 16. B has no overlap by construction and loses the cap. C keeps everything and no longer fits the 32 band.</p>
 <p class="pick"><b>Pick: B and B for the two keycap inks.</b> On the accent fill the grey chip reads as a hole in the button; the on-solid keycap keeps the chip's size and foot. Dimming an unavailable command's key with its label says the key will not act either, which is true, and the chip's box still shows where the key is.</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> a key inside a control is A, the smaller cap. It is 16 tall and sits 4 from the control's top, bottom and trailing edge, so it clears the focus ring by 2 on all three. The two keycap inks are B and B: the on-solid ink on a primary button, and dimmed with its label on an unavailable command.</p>
+<p class="ruling"><b>Update, 29 December 2026:</b> chrome controls moved to the 24 / 28 / 32 ladder (<code>--m-control-sm</code>, <code>--m-control-md</code>, <code>--m-control-lg</code>) inside a 36 band (<code>--m-band-height</code>), with default buttons wearing a 0.5px warm ring and diffused shadow instead of a 1px border. Inside a 28 control, the 16 cap now sits 6 (<code>--m-keycap-inset-in-control</code>) from the top, bottom and trailing edges, keeping the 2px-inset focus ring clear on all three sides.</p>
 
 <!-- ================================================================= -->
 <h2>2 · Text field <small>earned by 14 hand-built inputs; wraps egui's own text editing</small></h2>
@@ -1727,7 +1732,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure><div class="fld"><i class="ic" data-i="search"></i><span class="v ph">Find a column</span></div><figcaption>leading icon</figcaption></figure>
     <figure><div class="fld"><span class="v">30</span><span class="unit">days</span></div><figcaption>unit</figcaption></figure>
     <figure><div class="fld is-off"><span class="v">analytics_30d</span></div><figcaption>unavailable</figcaption></figure>
-    <figure><div class="fld sm"><span class="v">ranking</span></div><figcaption>20 rung</figcaption></figure>
+    <figure><div class="fld sm"><span class="v">ranking</span></div><figcaption>24 rung</figcaption></figure>
   </div>
   <div class="row">
     <figure><div class="frow"><label>Window</label><div class="fld"><span class="v">30</span><span class="unit">days</span></div><span class="msg">How far back installs are counted.</span></div><figcaption>in a field row, with help</figcaption></figure>
@@ -1763,7 +1768,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <!-- ================================================================= -->
 <h2>3 · Ribbon tabs &nbsp;and&nbsp; 4 · Ribbon row</h2>
-<p>The stage tabs, then the contextual tab set apart by a divider and a tint and named for the focused activity and node. The row beneath holds quiet buttons (1) in groups divided by a rule, in a 32 band with its contents at the 24 rung. The open tab must not read as a line tab, whose mark is a bar under the word.</p>
+<p>The stage tabs, then the contextual tab set apart by a divider and a tint and named for the focused activity and node. The row beneath holds quiet buttons (1) in groups divided by a rule, in a 36 band (<code>--m-band-height</code>) with its contents at the 28 rung (<code>--m-control-md</code>). The open tab must not read as a line tab, whose mark is a bar under the word.</p>
 <div class="spec"><div class="cap">A<span>the open tab is a cell joined to the command row</span></div>
   <figure class="wide"><div class="rib a">
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab is-hover">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
@@ -1852,13 +1857,13 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <!-- ================================================================= -->
 <h2>6 · Segmented control <small>the activity switcher</small></h2>
-<p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 24; without them it draws at 20.</p>
+<p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 28 (<code>--m-control-md</code>); without them it draws at 24 (<code>--m-control-sm</code>).</p>
 <div class="spec"><div class="cap">A<span>a raised cell on a track</span></div>
   <div class="row">
     <figure><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt">Model<span class="kc">M</span></span></div><figcaption>Grid selected</figcaption></figure>
     <figure><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt is-hover">Chart<span class="kc">C</span></span><span class="opt is-pressed">Model<span class="kc">M</span></span></div><figcaption>hover, pressed</figcaption></figure>
     <figure><div class="seg a"><span class="opt on is-focus">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt off">Model<span class="kc dim">M</span></span></div><figcaption>keyboard focus; Model unavailable</figcaption></figure>
-    <figure><div class="seg a sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>20 rung, no keycaps</figcaption></figure>
+    <figure><div class="seg a sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>24 rung, no keycaps</figcaption></figure>
   </div>
   <figure class="w520" style="margin-top: var(--m-space-6)"><div class="phead tall"><i class="ic" data-i="table"></i><span class="t">ranking</span><span class="end">19,028 rows</span><div class="seg a"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div></div><figcaption>in a pane header</figcaption></figure>
 </div>
@@ -1867,7 +1872,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt">Model<span class="kc">M</span></span></div><figcaption>Grid selected</figcaption></figure>
     <figure><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt is-hover">Chart<span class="kc">C</span></span><span class="opt is-pressed">Model<span class="kc">M</span></span></div><figcaption>hover, pressed</figcaption></figure>
     <figure><div class="seg b"><span class="opt on is-focus">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span><span class="opt off">Model<span class="kc dim">M</span></span></div><figcaption>keyboard focus; Model unavailable</figcaption></figure>
-    <figure><div class="seg b sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>20 rung, no keycaps</figcaption></figure>
+    <figure><div class="seg b sm"><span class="opt plain on">Grid</span><span class="opt plain">Chart</span></div><figcaption>24 rung, no keycaps</figcaption></figure>
   </div>
   <figure class="w520" style="margin-top: var(--m-space-6)"><div class="phead tall"><i class="ic" data-i="table"></i><span class="t">ranking</span><span class="end">19,028 rows</span><div class="seg b"><span class="opt on">Grid<span class="kc">G</span></span><span class="opt">Chart<span class="kc">C</span></span></div></div><figcaption>in a pane header</figcaption></figure>
 </div>
@@ -1935,8 +1940,8 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     </div><figcaption>rest, hover, cursor; checked; submenu; unavailable; unavailable with the cursor</figcaption></figure>
     <figure class="w360"><div class="mi is-pressed"><span class="chk"></span><span class="l">Filter to this value</span><span class="kc">F</span></div><figcaption>pressed</figcaption></figure>
     <figure class="w360"><div style="width: 100%">
-      <div class="mi" style="padding-left: var(--m-space-4)"><span class="l">Open a Protocol <span class="d">&nbsp; from a folder</span></span><span class="kc">⌘O</span></div>
-      <div class="mi is-off is-cursor" style="padding-left: var(--m-space-4)"><span class="l">Run this step <span class="d">&nbsp; Nothing is focused.</span></span><span class="kc dim">⌘↩</span></div>
+      <div class="mi lrow" style="padding-left: var(--m-space-4)"><span class="l">Open a Protocol <span class="d">&nbsp; from a folder</span></span><span class="kc">⌘O</span></div>
+      <div class="mi lrow is-off is-cursor" style="padding-left: var(--m-space-4)"><span class="l">Run this step <span class="d">&nbsp; Nothing is focused.</span></span><span class="kc dim">⌘↩</span></div>
     </div><figcaption>the picker row's disabled state: the reason is its detail</figcaption></figure>
   </div>
 </div>
@@ -2251,42 +2256,82 @@ document.querySelectorAll('.spec').forEach(spec => {
   const STORAGE_KEY = 'meridian-reference-v1';
   const VALID_THEMES = new Set(['both', 'light', 'dark']);
   const VALID_REDUCED = new Set(['off', 'on']);
+  const rmMedia = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   function loadSettings() {
-    const osReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const defaults = { theme: 'both', reduced: osReduced ? 'on' : 'off' };
+    const state = { theme: 'both', reducedOverride: null, saveTheme: false, saveReduced: false };
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      if (VALID_THEMES.has(saved.theme)) defaults.theme = saved.theme;
-      if (VALID_REDUCED.has(saved.reduced)) defaults.reduced = saved.reduced;
+      if (VALID_THEMES.has(saved.theme)) { state.theme = saved.theme; state.saveTheme = true; }
+      if (VALID_REDUCED.has(saved.reduced)) { state.reducedOverride = saved.reduced; state.saveReduced = true; }
     } catch (_) {}
     const params = new URLSearchParams(window.location.search);
-    if (VALID_THEMES.has(params.get('theme'))) defaults.theme = params.get('theme');
-    if (VALID_REDUCED.has(params.get('reduced'))) defaults.reduced = params.get('reduced');
-    return defaults;
+    if (VALID_THEMES.has(params.get('theme'))) state.theme = params.get('theme');
+    if (VALID_REDUCED.has(params.get('reduced'))) state.reducedOverride = params.get('reduced');
+    return state;
   }
 
   const settings = loadSettings();
   const root = document.documentElement;
   const readoutEl = document.getElementById('wb-readout');
 
-  function applySettings() {
-    root.dataset.themeView = settings.theme;
-    root.dataset.reducedMotion = settings.reduced;
-    document.querySelectorAll('[data-wb]').forEach(group => {
-      const key = group.dataset.wb;
-      group.querySelectorAll('.wb-pill').forEach(btn => {
-        btn.setAttribute('aria-pressed', String(btn.dataset.val === settings[key]));
-      });
-    });
-    const motionNote = settings.reduced === 'on'
+  function effectiveReduced() {
+    if (settings.reducedOverride !== null) return settings.reducedOverride;
+    return rmMedia && rmMedia.matches ? 'on' : 'off';
+  }
+
+  function isMotionLive() {
+    return effectiveReduced() !== 'on';
+  }
+
+  function persistSettings() {
+    const toSave = {};
+    if (settings.saveTheme) toSave.theme = settings.theme;
+    if (settings.saveReduced && settings.reducedOverride !== null) toSave.reduced = settings.reducedOverride;
+    try {
+      if (Object.keys(toSave).length) localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    } catch (_) {}
+  }
+
+  function readToken(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+
+  function updateReadout() {
+    const rChip = readToken('--m-radius-chip').replace(/px$/i, '');
+    const rCtrl = readToken('--m-radius-control').replace(/px$/i, '');
+    const rPanel = readToken('--m-radius-panel').replace(/px$/i, '');
+    const ring = readToken('--m-surface-ring');
+    const cSm = readToken('--m-control-sm').replace(/px$/i, '');
+    const cMd = readToken('--m-control-md').replace(/px$/i, '');
+    const cLg = readToken('--m-control-lg').replace(/px$/i, '');
+    const ease = readToken('--m-ease-out');
+    const tMicro = readToken('--m-motion-micro').replace(/ms$/i, '');
+    const tTrail = readToken('--m-motion-trail');
+    const tCount = readToken('--m-motion-count');
+    const tShimmer = readToken('--m-motion-shimmer-delay');
+    const motionNote = effectiveReduced() === 'on'
       ? 'Reduced motion ON (instant snap, still loading mark, zero ambient loops)'
-      : 'cubic-bezier(0.22, 1, 0.36, 1) · 120 to 215 ms glide · 320 ms rolling counts · shimmer after 100 ms';
+      : `${ease} · ${tMicro} to ${tTrail} glide · ${tCount} rolling counts · shimmer after ${tShimmer}`;
     readoutEl.innerHTML =
-      `<span><b>Tokens:</b> 5/6/10 px corners · 0.5 px warm ring + diffused shadows · 24/28/32 px chrome (dense rows)</span>` +
+      `<span><b>Tokens:</b> ${rChip}/${rCtrl}/${rPanel} px corners · ${ring} warm ring + diffused shadows · ${cSm}/${cMd}/${cLg} px chrome (dense rows)</span>` +
       `<span class="sep">|</span>` +
       `<span><b>Motion:</b> ${motionNote}</span>`;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
+  }
+
+  function applySettings() {
+    const reduced = effectiveReduced();
+    root.dataset.themeView = settings.theme;
+    if (settings.reducedOverride === null) delete root.dataset.reducedMotion;
+    else root.dataset.reducedMotion = settings.reducedOverride;
+    document.querySelectorAll('[data-wb]').forEach(group => {
+      const key = group.dataset.wb;
+      const cur = key === 'reduced' ? reduced : settings[key];
+      group.querySelectorAll('.wb-pill').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.val === cur));
+      });
+    });
+    updateReadout();
     requestAnimationFrame(() => {
       syncAllSegs(false);
       syncAllTabs(false);
@@ -2298,13 +2343,22 @@ document.querySelectorAll('.spec').forEach(spec => {
     group.addEventListener('click', e => {
       const btn = e.target.closest('.wb-pill');
       if (!btn) return;
-      settings[key] = btn.dataset.val;
+      if (key === 'reduced') {
+        settings.reducedOverride = btn.dataset.val;
+        settings.saveReduced = true;
+      } else {
+        settings[key] = btn.dataset.val;
+        settings.saveTheme = true;
+      }
+      persistSettings();
       applySettings();
     });
   });
 
-  function isMotionLive() {
-    return settings.reduced !== 'on';
+  if (rmMedia && rmMedia.addEventListener) {
+    rmMedia.addEventListener('change', () => {
+      if (settings.reducedOverride === null) applySettings();
+    });
   }
 
   // ---- Odometer helper (tabular numerals, vertical digit roll, zero horizontal shift)
@@ -2576,7 +2630,7 @@ document.querySelectorAll('.spec').forEach(spec => {
     document.querySelectorAll('[data-harbour-bars]').forEach(container => {
       if (!container.children.length) {
         container.innerHTML = HARBOUR_BINS.map((b, i) =>
-          `<button type="button" class="hbar" data-bidx="${i}" title="Magnitude ${b.label}: ${b.rows.toLocaleString('en-US')} rows" style="height:${b.h}%;background:var(--m-cat-${b.cat})"></button>`
+          `<button type="button" class="hbar" data-bidx="${i}" aria-label="Magnitude ${b.label}: ${b.rows.toLocaleString('en-US')} rows" title="Magnitude ${b.label}: ${b.rows.toLocaleString('en-US')} rows" style="height:${b.h}%;background:var(--m-cat-${b.cat})"></button>`
         ).join('');
       }
       container.querySelectorAll('.hbar').forEach((bar, i) => {
@@ -2627,6 +2681,16 @@ document.querySelectorAll('.spec').forEach(spec => {
     const endDrag = () => { dragStart = null; };
     container.addEventListener('pointerup', endDrag);
     container.addEventListener('pointercancel', endDrag);
+    container.addEventListener('click', e => {
+      if (e.detail !== 0) return;
+      const bar = e.target.closest('.hbar');
+      if (!bar) return;
+      const idx = Number(bar.dataset.bidx);
+      if (Number.isNaN(idx)) return;
+      activeFilterPreset = '';
+      brushRange = [idx, idx];
+      renderHarbour(true);
+    });
   });
   window.addEventListener('pointerup', () => { dragStart = null; });
   window.addEventListener('pointercancel', () => { dragStart = null; });
