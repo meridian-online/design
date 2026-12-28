@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-20
-date-modified: 2026-12-23
+date-modified: 2026-12-29
 ---
 # 0011. Desktop component code lives here; the licence firewall holds
 
@@ -98,3 +98,10 @@ ADR 0002's update mentions "a capped set of ~15 primitives"; it is left as writt
 ### Update (2026-12-23 - a loading cue, and a JSON reader with it)
 
 `loading` joins by the requirement door: the consumer waits behind the host's own spinner in three places, and `guidelines/speed.md` says the cue is the Meridian mark forming. It is the first component that reads a file. It evaluates the tracked Lottie at run time, so the animation has one home and a change to it reaches the desktop without an edit here, and that takes `serde_json`. "Depending on `meridian-design` and `egui` and nothing else" narrows accordingly: `meridian-egui` may carry a small, permissively licensed reader where the other choice is a second copy of a tracked asset. The token crate stays dependency-free.
+
+### Update (2026-12-29 - bounded animation state keyed by egui::Id)
+
+`meridian-egui` now carries bounded transition state for interactive motion (ADR 0010's update).
+
+- **Narrows:** components stay free of caller-owned application state (open, selected, cursor, and popover visibility remain in the caller), while storing transient, strictly bounded transition state (`TransitionState`, `animate_eased`, `row_highlight_scope`) keyed by `egui::Id` in egui's temporary context memory, alongside context-scoped `MotionSettings { reduced_motion }`.
+- **Stands:** every transition snaps at `t >= 1.0` and stops calling `request_repaint()` so settled surfaces incur zero idle repaints; reduced motion snaps on frame zero with zero repaints; the licence firewall, crate-boundary test, inventory gate (`meridian-egui/INVENTORY.md`), two-door rule, and dependency-free token crate are unchanged.

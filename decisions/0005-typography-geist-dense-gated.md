@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-07-16
+date-modified: 2026-12-29
 ---
 # 0005. Typography: Geist + Geist Mono (gated), Anybody display-only, dense by default
 
@@ -35,3 +35,10 @@ The gate ran same-day: a Brightfield GPUI window (branch `design/0002-font-gate`
 - Good, because one family across sans+mono, OFL, bundleable into the desktop app (fontique registers in-memory blobs).
 - Good, because dense-by-default fits the analyst author; no ×2 component-spec multiplier from density modes.
 - Bad, because the small-size risk is real; the gate exists so failure costs one ADR amendment, not a system rework.
+
+### Update (2026-12-29 - airier chrome control rungs alongside dense data rows)
+
+Chrome controls and bands now carry their own height ladder, separate from the in-row control bindings.
+
+- **Narrows:** chrome buttons, text fields, segmented controls, section headers, and vertical tabs move to dedicated chrome rungs (`control::CHROME_SM = 24`, `control::CHROME_MD = 28`, `control::CHROME_LG = 32`, with `control::CHROME_PAD_X = 10` horizontal padding), and title, ribbon, and status bands move to `spacing::BAND_HEIGHT = 36` (`CHROME_MD + 2 * SPACE_2`). The web `--m-control-sm`, `--m-control-md`, and `--m-control-lg` custom properties read from these chrome rungs.
+- **Stands:** dense-by-default data rows (`ROW_DENSE = 20`, `ROW_GRID = 24`, `ROW_PREVIEW = 36`, `ROW_COMFORTABLE = 46`, with dense 24px and 27px data-grid rows and their `HEIGHT_XS` to `HEIGHT_LG` in-row control bindings), 12px UI base and 11px chart labels, Inter plus JetBrains Mono with `CALT_OFF`, Anybody display-only, tabular figures (`tnum` + `zero`) at table scope, and no compact or comfortable density mode toggle.
