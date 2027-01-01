@@ -1156,7 +1156,7 @@ html:not([data-reduced-motion="on"]) .work-pill[data-state="running"] .work-labe
   stroke: var(--m-amber-9);
   stroke-width: 2;
 }
-html:not([data-reduced-motion="on"]) .graph-loop-path.is-retry {
+html:not([data-reduced-motion="on"]) .graph-loop-path.is-flowing {
   stroke-dasharray: 6 4;
   animation: m-edge-flow 520ms linear infinite;
 }
@@ -1239,13 +1239,13 @@ html:not([data-reduced-motion="on"]) .graph-loop-path.is-retry {
   border: var(--m-hairline) solid transparent;
   box-shadow: var(--m-shadow-card);
   overflow: hidden;
-  transition: background-color var(--m-motion-spatial) ease, border-color var(--m-motion-spatial) ease, box-shadow var(--m-motion-spatial) ease, opacity var(--m-motion-spatial) ease;
+  transition: background-color var(--m-motion-spatial) ease, border-color var(--m-motion-spatial) ease, box-shadow var(--m-motion-spatial) ease;
 }
 .gcard-kind {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--m-text-muted);
+  color: var(--m-text-secondary);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1319,11 +1319,11 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   background: var(--m-amber-1);
 }
 .dark .gcard[data-gstate="waiting"] { background: var(--m-amber-2); }
+/* Steps back by lying flat on the canvas in quieter ink, never by opacity, which takes its text below 4.5:1 */
 .gcard[data-gstate="dormant"] {
   background: var(--m-surface-sunken);
   border-color: var(--m-border-divider);
   box-shadow: none;
-  opacity: 0.72;
 }
 .gcard[data-gstate="dormant"] .gcard-title { color: var(--m-text-secondary); }
 .graph-status-line {
@@ -1359,7 +1359,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     background: var(--m-progress-bar);
     animation: none;
   }
-  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
+  html:not([data-reduced-motion="off"]) .graph-loop-path.is-flowing {
     stroke-dasharray: none;
     animation: none;
   }
@@ -2807,6 +2807,12 @@ document.querySelectorAll('.spec').forEach(spec => {
     });
     document.querySelectorAll('[data-pop-btn]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   }
+  // Escape and a menu choice hand the keyboard back to the button that opened the layer.
+  function dismissPopover() {
+    const opener = document.querySelector('[data-pop-btn][aria-expanded="true"]');
+    closeAllPopovers();
+    if (opener) opener.focus({ preventScroll: true });
+  }
   document.querySelectorAll('[data-pop-btn]').forEach(btn => {
     btn.addEventListener('click', e => {
       e.stopPropagation();
@@ -2826,7 +2832,7 @@ document.querySelectorAll('.spec').forEach(spec => {
     if (!e.target.closest('.pop-anchor')) closeAllPopovers();
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeAllPopovers();
+    if (e.key === 'Escape') dismissPopover();
   });
   document.querySelectorAll('[data-pop-panel="menu"]').forEach(panel => {
     wireRowGlow(panel, '.lpop-row', '.lpop-glow');
@@ -2837,7 +2843,7 @@ document.querySelectorAll('.spec').forEach(spec => {
       else if (e.key === 'ArrowUp') { e.preventDefault(); rows[(idx - 1 + rows.length) % rows.length]?.focus(); }
     });
     panel.addEventListener('click', e => {
-      if (e.target.closest('.lpop-row')) closeAllPopovers();
+      if (e.target.closest('.lpop-row')) dismissPopover();
     });
   });
 
@@ -2924,7 +2930,10 @@ document.querySelectorAll('.spec').forEach(spec => {
       study.querySelector('[data-gfork="taken"]').setAttribute('class', s.fork.taken);
       study.querySelector('[data-gfork="dormant"]').setAttribute('class', s.fork.dormant);
       const [loopCls, loopTxt] = s.loop;
-      study.querySelector('[data-loop-path]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' : ''));
+      // The arc flows only while nothing else moves: an active card's foot bar
+      // takes the motion over, and the arrowhead never flows with its arc.
+      const cardActive = Object.values(s.nodes).some(([gstate]) => gstate === 'active');
+      study.querySelector('[data-loop-path]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' + (cardActive ? '' : ' is-flowing') : ''));
       study.querySelector('[data-loop-arrow]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' : ''));
       const pill = study.querySelector('[data-loop-pill]');
       pill.className = 'graph-loop-pill' + (loopCls ? ' ' + loopCls : '');

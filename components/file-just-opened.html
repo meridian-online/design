@@ -431,7 +431,7 @@ h2 { margin: 0; font-size: var(--m-font-size-card-title); font-weight: var(--m-t
 .graph-loop-svg { position: absolute; top: -40px; left: 10%; width: 80%; height: 42px; overflow: visible; pointer-events: none; }
 .graph-loop-path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: stroke var(--m-motion-spatial) ease; }
 .graph-loop-path.is-retry { stroke: var(--m-amber-9); stroke-width: 2; }
-html:not([data-reduced-motion="on"]) .graph-loop-path.is-retry {
+html:not([data-reduced-motion="on"]) .graph-loop-path.is-flowing {
   stroke-dasharray: 6 4;
   animation: m-edge-flow 520ms linear infinite;
 }
@@ -474,9 +474,9 @@ html:not([data-reduced-motion="on"]) .graph-loop-path.is-retry {
   border: var(--m-hairline) solid transparent;
   box-shadow: var(--m-shadow-card);
   overflow: hidden;
-  transition: background-color var(--m-motion-spatial) ease, border-color var(--m-motion-spatial) ease, opacity var(--m-motion-spatial) ease;
+  transition: background-color var(--m-motion-spatial) ease, border-color var(--m-motion-spatial) ease;
 }
-.gcard-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--m-text-muted); display: flex; align-items: center; justify-content: space-between; }
+.gcard-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--m-text-secondary); display: flex; align-items: center; justify-content: space-between; }
 .gcard-title { font-size: var(--m-font-size-ui); font-weight: 600; color: var(--m-text-primary); margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcard-strip { margin-top: 6px; padding-top: 6px; border-top: var(--m-hairline) solid var(--m-border-divider); font-size: 11px; color: var(--m-text-secondary); min-height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcard-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; }
@@ -497,7 +497,8 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 .gcard[data-gstate="done"] .gcard-foot i { width: 100%; background: var(--m-mark-ok); }
 .gcard[data-gstate="waiting"] { border-color: var(--m-amber-7); background: var(--m-amber-1); }
 .dark .gcard[data-gstate="waiting"] { background: var(--m-amber-2); }
-.gcard[data-gstate="dormant"] { background: var(--m-surface-sunken); border-color: var(--m-border-divider); box-shadow: none; opacity: 0.72; }
+/* Steps back by lying flat on the canvas in quieter ink, never by opacity, which takes its text below 4.5:1 */
+.gcard[data-gstate="dormant"] { background: var(--m-surface-sunken); border-color: var(--m-border-divider); box-shadow: none; }
 .gcard[data-gstate="dormant"] .gcard-title { color: var(--m-text-secondary); }
 @keyframes m-shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 
@@ -689,7 +690,7 @@ html:not([data-reduced-motion="on"]) .foot .run-area[data-running="true"] .run-t
     background: var(--m-progress-bar);
     animation: none;
   }
-  html:not([data-reduced-motion="off"]) .graph-loop-path.is-retry {
+  html:not([data-reduced-motion="off"]) .graph-loop-path.is-flowing {
     stroke-dasharray: none;
     animation: none;
   }
@@ -1264,6 +1265,12 @@ document.getElementById('screens').innerHTML = windowHtml(false) + windowHtml(tr
     });
     document.querySelectorAll('[data-share-btn]').forEach(b => b.setAttribute('aria-expanded', 'false'));
   }
+  // Escape and a menu choice hand the keyboard back to the button that opened the menu.
+  function dismissSharePop() {
+    const opener = document.querySelector('[data-share-btn][aria-expanded="true"]');
+    closeSharePop();
+    if (opener) opener.focus({ preventScroll: true });
+  }
   document.querySelectorAll('[data-share-btn]').forEach(btn => btn.addEventListener('click', e => {
     e.stopPropagation();
     const pop = btn.parentElement.querySelector('[data-share-pop]');
@@ -1272,7 +1279,7 @@ document.getElementById('screens').innerHTML = windowHtml(false) + windowHtml(tr
     if (willOpen) { pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); }
   }));
   document.addEventListener('click', e => { if (!e.target.closest('.pop-wrap')) closeSharePop(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSharePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') dismissSharePop(); });
   document.querySelectorAll('[data-share-pop]').forEach(p => {
     const glow = p.querySelector('.wpop-glow');
     if (glow) {
@@ -1298,7 +1305,7 @@ document.getElementById('screens').innerHTML = windowHtml(false) + windowHtml(tr
       });
       p.addEventListener('focusout', e => { if (!e.relatedTarget || !p.contains(e.relatedTarget)) hide(); });
     }
-    p.addEventListener('click', () => closeSharePop());
+    p.addEventListener('click', () => dismissSharePop());
   });
 
   let runTimer = 0;
@@ -1482,7 +1489,10 @@ document.getElementById('screens').innerHTML = windowHtml(false) + windowHtml(tr
       study.querySelector('[data-gfork="taken"]').setAttribute('class', s.fork.taken);
       study.querySelector('[data-gfork="dormant"]').setAttribute('class', s.fork.dormant);
       const [loopCls, loopTxt] = s.loop;
-      study.querySelector('[data-loop-path]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' : ''));
+      // The arc flows only while nothing else moves: an active card's foot bar
+      // takes the motion over, and the arrowhead never flows with its arc.
+      const cardActive = Object.values(s.nodes).some(([gstate]) => gstate === 'active');
+      study.querySelector('[data-loop-path]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' + (cardActive ? '' : ' is-flowing') : ''));
       study.querySelector('[data-loop-arrow]').setAttribute('class', 'graph-loop-path' + (loopCls === 'is-retry' ? ' is-retry' : ''));
       const pill = study.querySelector('[data-loop-pill]');
       pill.className = 'graph-loop-pill' + (loopCls ? ' ' + loopCls : '');
