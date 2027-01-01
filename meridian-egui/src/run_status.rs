@@ -78,11 +78,11 @@ pub enum RunStatus<'a> {
     NotRun { label: &'a str },
 }
 
-/// One part of the area's words.
 /// A quiet word's ink, resolved when it is painted: muted at rest, secondary
 /// under the pointer.
 const QUIET: Color32 = Color32::PLACEHOLDER;
 
+/// One part of the area's words.
 struct Part<'a> {
     text: &'a str,
     /// The word's ink, or [`QUIET`] for one that follows the pointer.

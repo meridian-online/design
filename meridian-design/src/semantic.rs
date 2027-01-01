@@ -1246,8 +1246,8 @@ pub const DARK: Semantic = {
         editor: Editor {
             caret: g[11],
             // Accent step 3, one step below the light mode's wash: the dark
-            // accent scale climbs faster, and step 4 pushes quiet ink under
-            // the 3:1 floor for selected text.
+            // accent scale climbs faster, and step 4 pushes muted ink just
+            // under the 4.5:1 floor for selected text.
             selection: m[2],
         },
         drag_drop: DragDrop {

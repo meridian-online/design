@@ -32,5 +32,5 @@ Muted text was grey step 10, held to 3:1 as ink for text that repeats something 
 No step serves. Step 10 is a solid step and step 11 is already secondary text. `semantic::Text::muted` is now a mix of the two, the quietest that clears 4.5:1 on every sheet, overlay, row state and hue tint: `#67635f` in light (5.80:1 on a sheet) and `#9d9894` in dark (6.43:1). `tests/chrome_gate.rs` holds both the floor and the place between the steps.
 
 - **Narrows:** the semantic layer may name an ink between two steps where a measured floor needs one. The scales themselves stay generated and are never hand-edited.
-- **Still stands:** everything else. Placeholder ink stays on step 9 at 3:1, for hints inside empty controls; disabled ink, the control border and the not-run mark stay on step 10 where they were.
+- **Still stands:** everything else. Placeholder ink stays on step 9 at 3:1, for hints inside empty controls. Disabled ink, the control border and the not-run mark do not move.
 - **Costs:** in light, muted sits close to secondary (5.80:1 against 6.45:1 on a sheet), so size and place carry more of the difference. Light's hovered frame is out of muted's reach, since secondary itself measures 4.75:1 there, so the run status's quiet words take secondary under the pointer.
