@@ -268,8 +268,8 @@ pub struct Text {
     ///
     /// Assigned from [`crate::chrome`]'s `ink_secondary` (warm grey step 11) in
     /// both modes rather than `ink_muted` (step 9, below 3:1 in both modes) or
-    /// `text.muted`, which is fitted to chrome's grounds and not to a blended
-    /// mark. Gated in `tests/chrome_gate.rs`
+    /// `text.muted` (4.33:1 on a light categorical mark, under the floor this
+    /// ink is held to there). Gated in `tests/chrome_gate.rs`
     /// at 4.5:1 across all eight Harbour categorical slots and at 3:1 across
     /// the sequential, diverging, and null inks in both modes.
     pub on_deemphasised: Rgba,
