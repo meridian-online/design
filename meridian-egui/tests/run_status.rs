@@ -156,10 +156,17 @@ fn texts<S>(h: &Harness<'_, S>) -> Vec<Txt> {
                     &job.sections[0].format.font_id.family,
                     egui::FontFamily::Name(n) if &**n == "Inter-Medium"
                 );
+                // A placeholder section is painted in the shape's fallback.
+                let section = job.sections[0].format.color;
+                let colour = if section == Color32::PLACEHOLDER {
+                    t.fallback_color
+                } else {
+                    section
+                };
                 Some(Txt {
                     text: t.galley.rows.iter().map(|r| r.text()).collect(),
                     rect: t.galley.rect.translate(t.pos.to_vec2()),
-                    colour: job.sections[0].format.color,
+                    colour,
                     medium,
                 })
             }
@@ -397,6 +404,26 @@ fn ran_draws_when_in_secondary_age_in_muted_and_no_bar() {
         ));
         let (track, fill) = track_and_fill(mode, &painted(&h, mode));
         assert!(track.is_empty() && fill.is_empty());
+    }
+}
+
+/// Light's hovered frame is too dark for muted to clear 4.5:1, so the quiet
+/// words take secondary while the pointer is over them.
+#[test]
+fn the_quiet_words_take_secondary_under_the_pointer() {
+    for mode in MODES {
+        let sem = semantic(mode.is_dark());
+        for (status, words) in [(ran(StepMark::Ok), "3 hours ago"), (NOT_RUN, "Not run yet")] {
+            let mut h = drawn(mode, status);
+            assert_eq!(text_of(&texts(&h), words).colour, ink(sem.text.muted));
+            let over = area(&h).center();
+            move_to(&mut h, over);
+            assert_eq!(
+                text_of(&texts(&h), words).colour,
+                ink(sem.text.secondary),
+                "{mode:?}: {words}"
+            );
+        }
     }
 }
 

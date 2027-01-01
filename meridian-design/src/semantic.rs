@@ -201,14 +201,13 @@ pub struct Borders {
 
 /// Ink slots.
 ///
-/// [`Self::primary`], [`Self::secondary`], [`Self::link`] and the on-solid
-/// pair are gated at 4.5:1. [`Self::muted`] and [`Self::placeholder`] are
-/// gated at 3:1 only, and that is a real limit, not an oversight: on Radix
-/// anatomy only steps 11–12 are text steps, so any slot below them buys
-/// quietness with contrast. Rule of use — **if losing the text loses meaning,
-/// it wears `primary` or `secondary`.** `muted` is for supporting annotation
-/// that repeats information available elsewhere; `placeholder` for hint text
-/// inside an empty control; `disabled` is ungated (WCAG exempts inactive
+/// [`Self::primary`], [`Self::secondary`], [`Self::muted`], the link inks and
+/// the on-solid pair are gated at 4.5:1, the floor WCAG AA sets for body text.
+/// [`Self::placeholder`] is gated at 3:1 only. Rule of use: **text a reader
+/// needs wears `primary`, `secondary` or `muted`, in that order of weight.**
+/// `muted` is the quietest of them, for captions, counts, ages and details;
+/// `placeholder` is for hint text inside an empty control and nothing else, so
+/// a row count never wears it; `disabled` is ungated (WCAG exempts inactive
 /// controls) and must never be the only signal that something is unavailable.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Text {
@@ -219,7 +218,8 @@ pub struct Text {
     /// Step 11 — labels, column headers, secondary values. Assigned from
     /// chrome's `ink_secondary`.
     pub secondary: Rgba,
-    /// Step 10 — supporting annotation.
+    /// Supporting annotation: the quietest ink a reader relies on, held to
+    /// 4.5:1 on every ground a row, an overlay or a hue's tint gives it.
     ///
     /// **The one ink slot with no chrome counterpart, deliberately.** Chrome
     /// has three inks (primary, secondary, muted) because a chart needs
@@ -231,19 +231,18 @@ pub struct Text {
     /// |---|---|---|
     /// | [`Self::primary`] | 12 | `ink_primary` |
     /// | [`Self::secondary`] | 11 | `ink_secondary` |
-    /// | `muted` (this) | 10 | *none — one step above chrome's muted* |
+    /// | `muted` (this) | between 10 and 11 | *none* |
     /// | [`Self::placeholder`] | 9 | `ink_muted` |
     ///
-    /// Chrome's `ink_muted` is the *quietest* ink in its layer, and it is
-    /// step 9 — the same step this layer calls `placeholder`. That is the
-    /// identity, and `placeholder` is assigned from it. `muted` then sits one
-    /// step *up* from it in both modes (which is why the raw hexes appear to
-    /// move in opposite directions: light steps darken as they climb, dark
-    /// steps lighten, and the step relation is what is stable). The extra
-    /// step is bought for a reason — chrome's muted ink only ever sits on the
-    /// chart surface, whereas UI muted text sits on hovered rows, the
-    /// selection wash and the sunken plane, and step 9 does not survive all
-    /// of those at 3:1.
+    /// It is not a scale step because no step fits: on Radix anatomy only
+    /// steps 11 and 12 are text steps, step 10 measures about 4.1:1 on a light
+    /// sheet, and step 11 is `secondary`. The value is the quietest mix of the
+    /// two that clears the floor on the hardest ground, a hovered row under a
+    /// hue's tint in light and a selected one in dark.
+    ///
+    /// One ground is out of its reach: light's `surfaces.frame_hover`, where
+    /// `secondary` itself measures 4.75:1. Quiet text drawn there takes
+    /// `secondary` under the pointer, as `run_status` does.
     pub muted: Rgba,
     /// Step 9 — placeholder/hint inside an empty control. Assigned from
     /// chrome's `ink_muted`, which is the same step: see [`Self::muted`] for
@@ -269,8 +268,8 @@ pub struct Text {
     ///
     /// Assigned from [`crate::chrome`]'s `ink_secondary` (warm grey step 11) in
     /// both modes rather than `ink_muted` (step 9, below 3:1 in both modes) or
-    /// `text.muted` (step 10, below 3:1 on sequential and diverging stops and
-    /// outside the Radix 11 to 12 text band). Gated in `tests/chrome_gate.rs`
+    /// `text.muted`, which is fitted to chrome's grounds and not to a blended
+    /// mark. Gated in `tests/chrome_gate.rs`
     /// at 4.5:1 across all eight Harbour categorical slots and at 3:1 across
     /// the sequential, diverging, and null inks in both modes.
     pub on_deemphasised: Rgba,
@@ -746,6 +745,14 @@ pub const fn semantic(dark: bool) -> &'static Semantic {
     }
 }
 
+/// [`Text::muted`] in light: the grey scale's step 10 taken 76% of the way to
+/// step 11, in sRGB. The scales are generated and never hand-edited, so an ink
+/// between two steps is stated here and `tests/chrome_gate.rs` holds it there.
+const MUTED_LIGHT: Rgba = Rgba::from_u8(0x67, 0x63, 0x5f, 0xff); // #67635f
+
+/// [`Text::muted`] in dark: step 10 taken 54% of the way to step 11.
+const MUTED_DARK: Rgba = Rgba::from_u8(0x9d, 0x98, 0x94, 0xff); // #9d9894
+
 // ---------------------------------------------------------------------------
 // Light
 // ---------------------------------------------------------------------------
@@ -799,9 +806,9 @@ pub const LIGHT: Semantic = {
     let text = Text {
         primary: INK_LIGHT.ink_primary,
         secondary: INK_LIGHT.ink_secondary,
-        // Step 10. The only ink slot chrome has no counterpart for, and the
-        // reason is at `Text::muted`.
-        muted: g[9],
+        // The only ink slot chrome has no counterpart for, and the reason is at
+        // `Text::muted`.
+        muted: MUTED_LIGHT,
         placeholder: INK_LIGHT.ink_muted,
         disabled: g[7],
         on_solid,
@@ -1109,9 +1116,9 @@ pub const DARK: Semantic = {
     let text = Text {
         primary: INK_DARK.ink_primary,
         secondary: INK_DARK.ink_secondary,
-        // Step 10. The only ink slot chrome has no counterpart for, and the
-        // reason is at `Text::muted`.
-        muted: g[9],
+        // The only ink slot chrome has no counterpart for, and the reason is at
+        // `Text::muted`.
+        muted: MUTED_DARK,
         placeholder: INK_DARK.ink_muted,
         disabled: g[7],
         on_solid,

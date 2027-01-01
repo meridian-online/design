@@ -344,6 +344,8 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .rs b { font-weight: 500; color: var(--m-text-primary); }
 .rs .q { color: var(--m-text-muted); }
 .rs.is-hover { background: var(--m-surface-frame-hover); }
+/* Muted does not clear 4.5:1 on light's hovered frame, so the quiet words step up. */
+.rs.is-hover .q { color: var(--m-text-secondary); }
 .rs.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .rs .pb { width: 96px; /* candidate B's inline bar, not picked: no token */ height: var(--m-space-2); background: var(--m-progress-track); flex: none; }
 .rs .pb i { display: block; height: 100%; background: var(--m-progress-bar); }
@@ -1784,6 +1786,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure><div class="fld boxed is-error"><span class="v">thirty</span></div><figcaption>error</figcaption></figure>
   </div>
 </div>
+<p><b>Two quiet inks.</b> The hint inside an empty field takes the placeholder ink (<code>--m-text-placeholder</code>), held to 3:1, and nothing else does. The icon, the unit, the help line and every caption on this page take the muted ink (<code>--m-text-muted</code>), held to 4.5:1 on every sheet, overlay and row state, because a reader needs them.</p>
 <p class="pick"><b>Pick: A.</b> It is what the chrome guideline says, and it keeps a field from reading as a button, which is the boxed sunken fill in (1).</p>
 <p class="ruling"><b>Ruling, 22 November 2026:</b> the pick stands.</p>
 <div class="spec"><div class="cap">An error while the field has the keys<span>candidates, not yet ruled; each is A with an error being corrected</span></div>
@@ -2080,6 +2083,8 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 <div class="spec"><div class="cap">The other cases<span>the same in A and B</span></div>
   <figure class="wide"><div class="band"><span class="rs"><span class="mk" data-mk="ok"></span><span>Ran 22 Nov, 14:02</span><span class="q">3 hours ago</span></span></div><figcaption>ran, fresh</figcaption></figure>
+  <div class="row"></div>
+  <figure class="wide"><div class="band"><span class="rs is-hover"><span class="mk" data-mk="ok"></span><span>Ran 22 Nov, 14:02</span><span class="q">3 hours ago</span></span></div><figcaption>ran, under the pointer: the quiet words take the secondary ink</figcaption></figure>
   <div class="row"></div>
   <figure class="wide"><div class="band"><span class="rs"><span class="mk" data-mk="stale"></span><span>Ran 19 Nov, 09:40</span><span class="q">3 days ago · a source has changed</span></span></div><figcaption>ran, stale</figcaption></figure>
   <div class="row"></div>

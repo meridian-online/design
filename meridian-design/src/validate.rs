@@ -14,7 +14,7 @@ use crate::colour::Rgba;
 /// floor the gate does not hold anything to.
 pub const TEXT_MIN: f64 = 4.5;
 
-/// WCAG 1.4.11 for non-text boundaries, and the floor for quiet ink.
+/// WCAG 1.4.11 for non-text boundaries, and the floor for placeholder ink.
 pub const NON_TEXT_MIN: f64 = 3.0;
 
 /// Minimum worst-case red-green colour-vision-deficiency distance (Machado 2009
