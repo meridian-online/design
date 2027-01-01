@@ -287,7 +287,7 @@ fn measured(sheet: &mut Sheet) {
          already holds to a floor. Nothing measured here is unguarded, because a \
          number published without a gate behind it is a claim that can quietly stop \
          being true. The floors are `{TEXT_MIN}` for text that carries meaning and for \
-         ink on a solid, and `{NON_TEXT_MIN}` for non-text boundaries and quiet ink."
+         ink on a solid, and `{NON_TEXT_MIN}` for non-text boundaries and placeholder ink."
     ));
     sheet.line("");
 
@@ -308,7 +308,7 @@ fn measured(sheet: &mut Sheet) {
             ("link", s.text.link, Some(TEXT_MIN)),
             ("link-hover", s.text.link_hover, Some(TEXT_MIN)),
             ("link-active", s.text.link_active, Some(TEXT_MIN)),
-            ("muted", s.text.muted, Some(NON_TEXT_MIN)),
+            ("muted", s.text.muted, Some(TEXT_MIN)),
             ("placeholder", s.text.placeholder, Some(NON_TEXT_MIN)),
             ("disabled", s.text.disabled, None),
         ];

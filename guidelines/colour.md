@@ -18,6 +18,8 @@ In the apps a colour means one of three things: **a column's kind, a status, or 
 - **`null_ink`** (`#dcdad8` / `#32302f`): NULL renders as a warm grey below the series chroma floor — it can never impersonate data. Any new mark family with NULL semantics must use it.
 - **Colour follows the entity, never its rank.** Filtering that changes the series count must not repaint survivors.
 - **Text wears ink tokens, never series colour** (with two exceptions, both below: a column's name and cell values in its kind's text colour, and stage pill words in `semantic::StagePalette`).
+- **Text a reader needs clears 4.5:1, and muted is the quietest that does.** Primary, secondary and muted (`--m-text-muted`) are all held to 4.5:1 on every sheet, overlay, row state and hue tint. Captions, counts, ages and details take muted. Quiet text on the hovered frame steps up to secondary, because light's hovered frame is too dark for muted.
+- **The placeholder ink is for hints inside empty controls, and nothing else.** `--m-text-placeholder` is held to 3:1 only, so a row count or any other text a reader needs never wears it.
 - **Knockout labels follow the mark's state.** A label knocked out of a solid chart mark takes `text.on_solid` (`--m-text-on-solid`). A label knocked out of a deemphasised (ghosted) mark takes `text.on_deemphasised` (`--m-text-on-deemphasised`, warm grey step 11 in each mode), because a mark blended at 20% opacity takes on the chart surface's luminance, making `on_solid` unreadable in light mode and overly loud in dark mode.
 
 ## Colour names a column's kind

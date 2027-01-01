@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-12-23
+date-modified: 2027-01-01
 ---
 # 0006. Meridian-native viz palette; Mosaic portability via renderer default + explicit ranges
 
@@ -96,3 +96,10 @@ The 2026-12-16 update gave each storage type a hue inside the data grid. The own
 - **Stage pills are on their way out.** Stages are to be shown by word and glyph with no hue. `StagePalette` stays until its consumer stops reading it.
 
 Which kind a column is remains the host's to decide. The chart palettes, their order and their gate are unchanged.
+
+### Update (2027-01-01 - muted text left step 10)
+
+UI muted ink (`text.muted`) is no longer grey step 10; it is a mix of steps 10 and 11 (ADR 0007's update of the same date). The 2.85:1 and 2.55:1 given above for it on a deemphasised mark describe the old ink.
+
+- **Narrows:** the reason `text.on_deemphasised` does not take muted. The new muted ink clears 3:1 on every deemphasised mark (lowest 3.98:1 in light and 3.79:1 in dark, both on a sequential stop), but falls to 4.33:1 on a categorical slot in light, under the 4.5:1 that ink is held to there.
+- **Still stands:** `text.on_deemphasised` stays on step 11, and chart muted ink (`ink_muted`) still falls under 3:1. No value here changes.

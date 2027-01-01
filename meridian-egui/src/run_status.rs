@@ -17,6 +17,9 @@
 //!   gives (fresh, stale or failed);
 //! - not run: the ring and the caller's `label` in muted.
 //!
+//! Under the pointer the muted words take secondary, because muted does not
+//! clear 4.5:1 on light's hovered frame.
+//!
 //! `done` past `total` fills the bar, and a `total` of zero draws the track
 //! alone. Every word is the caller's except the "n of m" count and the state word
 //! read to a screen reader, which are the component's. The area is clickable: under the pointer
@@ -46,7 +49,7 @@ use meridian_design::typography::UI_SIZE;
 pub use meridian_design::marks::StepMark;
 
 use crate::key_chip::{key_size, paint_key, KeyInk, KeySize};
-use crate::motion::{animate_eased, motion_settings, scale_alpha, DURATION_MICRO_S};
+use crate::motion::{animate_eased, lerp_color, motion_settings, scale_alpha, DURATION_MICRO_S};
 use crate::step_row::paint_mark;
 use crate::theme::to_color32;
 use crate::widgets::{cap_centred_galley_top, focus_ring, medium_family, mode_of};
@@ -75,9 +78,14 @@ pub enum RunStatus<'a> {
     NotRun { label: &'a str },
 }
 
+/// A quiet word's ink, resolved when it is painted: muted at rest, secondary
+/// under the pointer.
+const QUIET: Color32 = Color32::PLACEHOLDER;
+
 /// One part of the area's words.
 struct Part<'a> {
     text: &'a str,
+    /// The word's ink, or [`QUIET`] for one that follows the pointer.
     ink: Color32,
     medium: bool,
 }
@@ -133,7 +141,7 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
                 },
                 Part {
                     text: age,
-                    ink: c(sem.text.muted),
+                    ink: QUIET,
                     medium: false,
                 },
             ],
@@ -143,7 +151,7 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
             StepMark::NotRun,
             vec![Part {
                 text: label,
-                ink: c(sem.text.muted),
+                ink: QUIET,
                 medium: false,
             }],
             None,
@@ -223,11 +231,13 @@ pub fn run_status(ui: &mut egui::Ui, status: RunStatus<'_>) -> egui::Response {
             mark,
             mode,
         );
+        // Muted does not clear 4.5:1 on light's hovered frame.
+        let quiet = lerp_color(c(sem.text.muted), c(sem.text.secondary), hover_t);
         let mut x = rect.left() + t.space[4] + ICON_SM + gap;
         for galley in galleys {
             let top = cap_centred_galley_top(ui.painter(), &galley, centre_y);
             let w = galley.size().x;
-            painter.galley(egui::pos2(x, top), galley, Color32::PLACEHOLDER);
+            painter.galley(egui::pos2(x, top), galley, quiet);
             x += w + gap;
         }
         if let Some((done, total)) = progress {

@@ -92,6 +92,9 @@ fn text_backgrounds(s: &Semantic) -> Vec<(&'static str, Rgba)> {
 /// every step mark, and the filled button's own edge. `borders.control` is not
 /// here: it measures 2.91:1 on the light frame, and the frame holds buttons and
 /// words, not fields. A field in the title band brings its own sunken fill.
+/// `text.muted` is held at rest only: on light's hovered frame nothing quieter
+/// than `secondary` clears the text floor by a margin a reader could see, so
+/// what is drawn there (`run_status`) takes `secondary` under the pointer.
 #[test]
 fn what_is_drawn_on_the_frame_is_legible_there() {
     for (mode, s) in modes() {
@@ -101,7 +104,7 @@ fn what_is_drawn_on_the_frame_is_legible_there() {
             ("text.primary", s.text.primary, frame, TEXT),
             ("text.secondary", s.text.secondary, frame, TEXT),
             ("text.link", s.text.link, frame, TEXT),
-            ("text.muted", s.text.muted, frame, NON_TEXT),
+            ("text.muted", s.text.muted, frame, TEXT),
             ("borders.focus", s.borders.focus, frame, NON_TEXT),
             (
                 "the filled button",
@@ -111,7 +114,6 @@ fn what_is_drawn_on_the_frame_is_legible_there() {
             ),
             ("text.primary, hovered", s.text.primary, hover, TEXT),
             ("text.secondary, hovered", s.text.secondary, hover, TEXT),
-            ("text.muted, hovered", s.text.muted, hover, NON_TEXT),
             ("borders.focus, hovered", s.borders.focus, hover, NON_TEXT),
             (
                 "text.primary, pressed",
@@ -226,7 +228,7 @@ fn overlay_hover_and_active_separate_from_overlay_and_keep_text_legible() {
                 hover,
                 TEXT,
             ),
-            ("text.muted on overlay_hover", s.text.muted, hover, NON_TEXT),
+            ("text.muted on overlay_hover", s.text.muted, hover, TEXT),
             (
                 "borders.focus on overlay_hover",
                 s.borders.focus,
@@ -245,6 +247,7 @@ fn overlay_hover_and_active_separate_from_overlay_and_keep_text_legible() {
                 active,
                 TEXT,
             ),
+            ("text.muted on overlay_active", s.text.muted, active, TEXT),
             (
                 "borders.focus on overlay_active",
                 s.borders.focus,
@@ -264,6 +267,7 @@ fn load_bearing_text_clears_aa_on_every_surface() {
         for (slot, ink) in [
             ("primary", s.text.primary),
             ("secondary", s.text.secondary),
+            ("muted", s.text.muted),
             ("link", s.text.link),
             ("link-hover", s.text.link_hover),
             ("link-active", s.text.link_active),
@@ -279,26 +283,20 @@ fn load_bearing_text_clears_aa_on_every_surface() {
     }
 }
 
+/// The placeholder is a hint inside an empty control, so it keeps the non-text
+/// floor and is measured on that control's plane: never a row wash and never
+/// the selection wash, because a placeholder cannot be selected. Every slot a
+/// reader relies on is held to the text floor in the test above. All of them
+/// stay in rank order, so "quieter" always means quieter.
 #[test]
-fn quiet_ink_clears_the_non_text_floor_and_is_documented_as_quiet() {
-    // muted/placeholder are deliberately below the text floor — see the
-    // `Text` doc comment. They must still clear 3:1 everywhere, and they must
-    // stay in rank order so "quieter" always means quieter.
+fn the_placeholder_clears_the_non_text_floor_and_ink_slots_keep_their_rank() {
     for (mode, s) in modes() {
-        for (slot, ink, bgs) in [
-            ("muted", s.text.muted, text_backgrounds(s)),
-            // Placeholder text lives inside an empty control, so its
-            // background is that control's plane — never a row wash and
-            // never the selection wash (a placeholder cannot be selected).
-            ("placeholder", s.text.placeholder, planes(s)),
-        ] {
-            for (name, bg) in bgs {
-                let c = contrast(ink, bg);
-                assert!(
-                    c >= NON_TEXT,
-                    "{mode}: text.{slot} on {name} is {c:.2}:1, below {NON_TEXT}"
-                );
-            }
+        for (name, bg) in planes(s) {
+            let c = contrast(s.text.placeholder, bg);
+            assert!(
+                c >= NON_TEXT,
+                "{mode}: text.placeholder on {name} is {c:.2}:1, below {NON_TEXT}"
+            );
         }
         let plane = s.surfaces.raised;
         let rank = [
@@ -594,29 +592,27 @@ fn the_semantic_layer_reads_the_chrome_anchors_rather_than_restating_them() {
 }
 
 /// The one ink slot with no chrome counterpart, gated as a *relationship*
-/// rather than left to look like an accident. `semantic.text.muted` is one
-/// step above `chrome::INK_*.ink_muted` in both modes — which in raw hex
-/// looks like the two layers diverging in opposite directions, and is in fact
-/// the same rule applied to two scales that climb in opposite directions.
+/// rather than left to look like an accident. `semantic.text.muted` is not a
+/// scale step: step 10 is under the text floor and step 11 is `secondary`, so
+/// it sits between the two, channel by channel, in both modes.
 #[test]
-fn semantic_muted_ink_is_one_step_quieter_than_chrome_allows_itself() {
+fn semantic_muted_ink_sits_between_the_solid_and_the_text_steps() {
     for (mode, s, ink, g) in [
         ("light", semantic(false), &INK_LIGHT, GRAY_LIGHT),
         ("dark", semantic(true), &INK_DARK, GRAY_DARK),
     ] {
-        // Chrome's muted ink is step 9; the UI's muted ink is step 10.
         assert_eq!(ink.ink_muted, g[8], "{mode}: chrome muted must be step 9");
-        assert_eq!(s.text.muted, g[9], "{mode}: semantic muted must be step 10");
-        // And the point of the extra step: more contrast, in both modes, on
-        // the surface both layers share.
-        let plane = s.surfaces.raised;
-        let ui = contrast(s.text.muted, plane);
-        let chart = contrast(ink.ink_muted, plane);
-        assert!(
-            ui > chart,
-            "{mode}: UI muted ink ({ui:.2}:1) must be louder than chart muted \
-             ink ({chart:.2}:1) — it sits on row washes, the chart ink does not"
-        );
+        let (lo, hi, muted) = (g[9], g[10], s.text.muted);
+        for (channel, a, b, m) in [
+            ("red", lo.r, hi.r, muted.r),
+            ("green", lo.g, hi.g, muted.g),
+            ("blue", lo.b, hi.b, muted.b),
+        ] {
+            assert!(
+                a.min(b) < m && m < a.max(b),
+                "{mode}: muted's {channel} has left the run from step 10 to step 11"
+            );
+        }
     }
 }
 
@@ -759,9 +755,9 @@ fn over(top: Rgba, under: Rgba) -> Rgba {
 /// A categorical hue marks a kind of data in chrome as a tint under its name
 /// (`guidelines/colour.md`, "A hue in chrome"), so the ink that names it sits
 /// on the tint and not on the bare surface. The tint is gated as what it does
-/// to that ink: primary and secondary keep the text floor, muted keeps the
-/// non-text floor it is held to on a bare surface, for all eight hues in both
-/// modes over every background chrome can sit on.
+/// to that ink: primary, secondary and muted keep the text floor they are held
+/// to on a bare surface, for all eight hues in both modes over every background
+/// chrome can sit on.
 #[test]
 fn a_chrome_tint_leaves_the_ink_over_it_legible() {
     use meridian_design::viz::{chrome_tint, CATEGORICAL_DARK, CATEGORICAL_LIGHT};
@@ -777,16 +773,16 @@ fn a_chrome_tint_leaves_the_ink_over_it_legible() {
         for (name, bg) in chrome_backgrounds(s) {
             for (slot, hue) in palette.iter().enumerate() {
                 let tinted = over(chrome_tint(*hue, dark), bg);
-                for (ink_name, ink, floor) in [
-                    ("primary", s.text.primary, TEXT),
-                    ("secondary", s.text.secondary, TEXT),
-                    ("muted", s.text.muted, NON_TEXT),
+                for (ink_name, ink) in [
+                    ("primary", s.text.primary),
+                    ("secondary", s.text.secondary),
+                    ("muted", s.text.muted),
                 ] {
                     let c = contrast(ink, tinted);
                     assert!(
-                        c >= floor,
+                        c >= TEXT,
                         "{mode}: text.{ink_name} on {name} under hue slot {slot} is \
-                         {c:.2}:1, below {floor}"
+                         {c:.2}:1, below {TEXT}"
                     );
                 }
             }

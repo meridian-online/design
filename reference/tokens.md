@@ -146,7 +146,7 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 | `--m-border-divider-overlay` | `#ebeae9` | `#32302f` |
 | `--m-text-primary` | `#231f1c` | `#efeeec` |
 | `--m-text-secondary` | `#605c58` | `#b7b2ae` |
-| `--m-text-muted` | `#7f7a75` | `#7e7a75` |
+| `--m-text-muted` | `#67635f` | `#9d9894` |
 | `--m-text-placeholder` | `#8a847f` | `#716c67` |
 | `--m-text-disabled` | `#b7b3ae` | `#64605c` |
 | `--m-text-on-solid` | `#fcfcfb` | `#fcfcfb` |
@@ -440,7 +440,7 @@ Two faces, three working sizes (body, chart label, section label) and three titl
 
 ## Measured contrast
 
-Every ratio below is computed by `validate::contrast` — WCAG 2.x relative luminance, the method ADRs 0006 and 0007 settle for this system — and every one of them is a pair `tests/chrome_gate.rs` or `tests/palette_gate.rs` already holds to a floor. Nothing measured here is unguarded, because a number published without a gate behind it is a claim that can quietly stop being true. The floors are `4.5` for text that carries meaning and for ink on a solid, and `3` for non-text boundaries and quiet ink.
+Every ratio below is computed by `validate::contrast` — WCAG 2.x relative luminance, the method ADRs 0006 and 0007 settle for this system — and every one of them is a pair `tests/chrome_gate.rs` or `tests/palette_gate.rs` already holds to a floor. Nothing measured here is unguarded, because a number published without a gate behind it is a claim that can quietly stop being true. The floors are `4.5` for text that carries meaning and for ink on a solid, and `3` for non-text boundaries and placeholder ink.
 
 ### Text ink — light mode
 
@@ -451,7 +451,7 @@ Every ratio below is computed by `validate::contrast` — WCAG 2.x relative lumi
 | link | 4.5 | 5.64 | 5.72 | 5.30 | 5.72 | 5.50 | 5.30 |
 | link-hover | 4.5 | 10.68 | 10.84 | 10.04 | 10.84 | 10.41 | 10.04 |
 | link-active | 4.5 | 10.68 | 10.84 | 10.04 | 10.84 | 10.41 | 10.04 |
-| muted | 3 | 4.08 | 4.14 | 3.83 | 4.14 | 3.97 | 3.83 |
+| muted | 4.5 | 5.71 | 5.80 | 5.37 | 5.80 | 5.57 | 5.37 |
 | placeholder | 3 | 3.54 | 3.60 | 3.33 | 3.60 | 3.45 | 3.33 |
 | disabled | exempt | 2.00 | 2.03 | 1.88 | 2.03 | 1.95 | 1.88 |
 
@@ -464,7 +464,7 @@ Every ratio below is computed by `validate::contrast` — WCAG 2.x relative lumi
 | link | 4.5 | 10.14 | 9.55 | 10.15 | 8.26 | 10.15 | 9.22 |
 | link-hover | 4.5 | 15.37 | 14.47 | 15.39 | 12.51 | 15.39 | 13.97 |
 | link-active | 4.5 | 15.37 | 14.47 | 15.39 | 12.51 | 15.39 | 13.97 |
-| muted | 3 | 4.58 | 4.31 | 4.58 | 3.73 | 4.58 | 4.16 |
+| muted | 4.5 | 6.83 | 6.43 | 6.84 | 5.56 | 6.84 | 6.21 |
 | placeholder | 3 | 3.76 | 3.54 | 3.76 | 3.06 | 3.76 | 3.41 |
 | disabled | exempt | 3.13 | 2.95 | 3.13 | 2.55 | 3.13 | 2.85 |
 
