@@ -153,18 +153,19 @@ pub fn scroll_area<R>(
         scroll.interact_background_opacity = 0.0;
 
         if reduced {
-            // Suppress multi-frame fade and width-growth animations completely.
+            // Suppress multi-frame fade and width-growth animations completely,
+            // holding the steady full-width thumb opacity shown on the sheet.
             style.animation_time = 0.0;
             scroll.floating_width = scroll.bar_width;
-            scroll.dormant_handle_opacity = 0.35;
-            scroll.active_handle_opacity = 0.55;
-            scroll.interact_handle_opacity = 0.75;
+            scroll.dormant_handle_opacity = 0.65;
+            scroll.active_handle_opacity = 0.65;
+            scroll.interact_handle_opacity = 0.85;
         } else {
             style.animation_time = DURATION_MICRO_S;
             scroll.floating_width = 2.0;
-            scroll.dormant_handle_opacity = 0.0;
-            scroll.active_handle_opacity = 0.5;
-            scroll.interact_handle_opacity = 0.75;
+            scroll.dormant_handle_opacity = 0.45;
+            scroll.active_handle_opacity = 0.65;
+            scroll.interact_handle_opacity = 0.85;
         }
 
         let directions = match area.axis {

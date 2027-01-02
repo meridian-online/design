@@ -2,10 +2,12 @@
 //!
 //! Smoothly rolls row totals, metrics, and summary counts toward a new target
 //! over `DURATION_COUNT_S` (`320ms`, `ease_out_cubic`), formatting thousands
-//! separators and optional prefix/suffix strings. Reserves the target value's
-//! width so rolling digits never cause horizontal layout shift. Under reduced
-//! motion it snaps immediately on frame zero; once settled (`t >= 1.0`) it
-//! stops calling `request_repaint()`.
+//! separators and optional prefix/suffix strings. Holds one constant width
+//! across the entire roll (the wider of the starting and target formatted
+//! strings plus a widest-digit envelope) so rolling digits never cause
+//! frame-by-frame horizontal jitter, then settles cleanly onto the target's own
+//! width at `t >= 1.0`. Under reduced motion it snaps immediately on frame zero
+//! and requests zero repaints.
 
 use std::hash::Hash;
 
@@ -207,7 +209,7 @@ pub fn number_ticker(
     let pass = ctx.cumulative_pass_nr();
     let reduced = motion_settings(ctx).reduced_motion;
 
-    let (displayed, animating) = if reduced {
+    let (displayed, animating, roll_from) = if reduced {
         ctx.data_mut(|d| {
             d.insert_temp(
                 id,
@@ -220,9 +222,9 @@ pub fn number_ticker(
                 },
             );
         });
-        (target, false)
+        (target, false, target)
     } else {
-        let (val, anim) = ctx.data_mut(|d| {
+        let (val, anim, from_val) = ctx.data_mut(|d| {
             let fresh = match d.get_temp::<TickerState>(id) {
                 Some(st) if pass <= st.last_pass.saturating_add(1) => Some(st),
                 _ => None,
@@ -272,18 +274,19 @@ pub fn number_ticker(
             };
 
             let (val, anim) = state.evaluate(now);
+            let from_val = state.from;
             state.settled = !anim;
             state.last_pass = pass;
             if !anim {
                 state.from = state.to;
             }
             d.insert_temp(id, state);
-            (val, anim)
+            (val, anim, from_val)
         });
         if anim {
             ctx.request_repaint();
         }
-        (val, anim)
+        (val, anim, from_val)
     };
 
     let text = format_number(
@@ -321,11 +324,41 @@ pub fn number_ticker(
         .layout_no_wrap(text.clone(), font.clone(), color);
     let target_galley = ui
         .painter()
-        .layout_no_wrap(target_text.clone(), font, color);
-    let size = Vec2::new(
-        galley.size().x.max(target_galley.size().x),
-        galley.size().y.max(target_galley.size().y),
-    );
+        .layout_no_wrap(target_text.clone(), font.clone(), color);
+    let (reserved_w, reserved_h) = if animating {
+        let from_text = format_number(
+            roll_from,
+            ticker.decimals,
+            ticker.thousands_sep,
+            ticker.prefix,
+            ticker.suffix,
+        );
+        let wide_from: String = from_text
+            .chars()
+            .map(|ch| if ch.is_ascii_digit() { '8' } else { ch })
+            .collect();
+        let wide_to: String = target_text
+            .chars()
+            .map(|ch| if ch.is_ascii_digit() { '8' } else { ch })
+            .collect();
+        let from_g = ui.painter().layout_no_wrap(wide_from, font.clone(), color);
+        let to_g = ui.painter().layout_no_wrap(wide_to, font, color);
+        (
+            from_g
+                .size()
+                .x
+                .max(to_g.size().x)
+                .max(target_galley.size().x),
+            from_g
+                .size()
+                .y
+                .max(to_g.size().y)
+                .max(target_galley.size().y),
+        )
+    } else {
+        (target_galley.size().x, target_galley.size().y)
+    };
+    let size = Vec2::new(reserved_w, reserved_h);
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
 
     // Announce the settled target string so assistive technology never receives

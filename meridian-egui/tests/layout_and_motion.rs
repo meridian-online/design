@@ -439,6 +439,8 @@ fn hover_card_opens_and_dismisses_on_escape_returning_focus_to_trigger() {
 fn tooltip_shows_on_focus_with_keycap_and_dismisses_on_escape() {
     struct State {
         shown: bool,
+        trigger_focused: bool,
+        escape_leaked: bool,
     }
     let mut harness = Harness::builder()
         .with_size(egui::vec2(400.0, 200.0))
@@ -452,13 +454,23 @@ fn tooltip_shows_on_focus_with_keycap_and_dismisses_on_escape() {
                     },
                 );
                 let trigger = button(ui, Button::new("Run")).response;
+                state.trigger_focused = trigger.has_focus();
                 state.shown = tooltip(
                     ui,
                     &trigger,
                     Tooltip::new("Run the Protocol").keystroke("⌘↩").delay_ms(0),
                 );
+                // Any surrounding layer evaluated after the tooltip must not
+                // see an Escape that the tooltip consumed.
+                if ui.input(|i| i.key_pressed(Key::Escape)) {
+                    state.escape_leaked = true;
+                }
             },
-            State { shown: false },
+            State {
+                shown: false,
+                trigger_focused: false,
+                escape_leaked: false,
+            },
         );
     harness.run();
     assert!(!harness.state().shown);
@@ -471,6 +483,7 @@ fn tooltip_shows_on_focus_with_keycap_and_dismisses_on_escape() {
         harness.state().shown,
         "tooltip should show when trigger has focus"
     );
+    assert!(harness.state().trigger_focused);
     harness.get_by_role_and_label(AccessRole::Tooltip, "Run the Protocol");
     harness.get_by_label("⌘↩");
 
@@ -480,6 +493,210 @@ fn tooltip_shows_on_focus_with_keycap_and_dismisses_on_escape() {
         !harness.state().shown,
         "Escape must dismiss an open tooltip"
     );
+    assert!(
+        harness.state().trigger_focused,
+        "Escape on a focus-opened tooltip must keep focus on the trigger"
+    );
+    assert!(
+        !harness.state().escape_leaked,
+        "Escape dismissed the tooltip and must be consumed so surrounding layers do not close"
+    );
+}
+
+#[test]
+fn tooltip_lets_pointer_clicks_pass_through_to_covered_controls() {
+    struct State {
+        below_clicked: bool,
+        shown: bool,
+    }
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(400.0, 200.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let trigger = button(ui, Button::new("Run")).response;
+                // Place a second button right where the tooltip below "Run" lands.
+                let below = button(ui, Button::new("Export"));
+                state.below_clicked |= below.clicked;
+                state.shown = tooltip(
+                    ui,
+                    &trigger,
+                    Tooltip::new("Run the Protocol").keystroke("⌘↩").delay_ms(0),
+                );
+            },
+            State {
+                below_clicked: false,
+                shown: false,
+            },
+        );
+    harness.run();
+
+    harness
+        .get_by_role_and_label(AccessRole::Button, "Run")
+        .focus();
+    harness.run();
+    assert!(harness.state().shown, "tooltip should be open over Export");
+
+    harness
+        .get_by_role_and_label(AccessRole::Button, "Export")
+        .click();
+    harness.run();
+    assert!(
+        harness.state().below_clicked,
+        "pointer clicks must pass through a tooltip to controls underneath it"
+    );
+}
+
+#[test]
+fn hover_card_uncontrolled_focus_open_dismisses_on_escape_and_restores_focus() {
+    struct State {
+        open: bool,
+        dismissed: bool,
+        trigger_focused: bool,
+        escape_leaked: bool,
+    }
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(480.0, 260.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let trigger = button(ui, Button::new("install_count")).response;
+                state.trigger_focused = trigger.has_focus();
+                let r = hover_card(
+                    ui,
+                    &trigger,
+                    HoverCard::new("install_count").subtitle("whole number"),
+                    |ui| {
+                        ui.label("Uncontrolled card body");
+                    },
+                );
+                state.open = r.open;
+                state.dismissed |= r.dismissed;
+                if ui.input(|i| i.key_pressed(Key::Escape)) {
+                    state.escape_leaked = true;
+                }
+            },
+            State {
+                open: false,
+                dismissed: false,
+                trigger_focused: false,
+                escape_leaked: false,
+            },
+        );
+    harness.run();
+    assert!(!harness.state().open);
+
+    harness
+        .get_by_role_and_label(AccessRole::Button, "install_count")
+        .focus();
+    harness.run();
+    assert!(harness.state().open);
+    harness.get_by_label("Uncontrolled card body");
+
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert!(harness.state().dismissed);
+    assert!(!harness.state().open);
+    assert!(
+        harness.state().trigger_focused,
+        "Escape on focus-opened hover_card must restore focus to its trigger"
+    );
+    assert!(
+        !harness.state().escape_leaked,
+        "Escape must be consumed by hover_card"
+    );
+}
+
+#[test]
+fn number_ticker_keeps_constant_width_during_upward_and_downward_rolls() {
+    let ctx = warm_context(Mode::Light, false);
+    let sample = |time: f64, value: f64| -> (f32, bool) {
+        let mut width = 0.0;
+        let mut anim = false;
+        let _ = ctx.run_ui(
+            egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let r =
+                        number_ticker(ui, "width_roll", NumberTicker::new(value).suffix(" rows"));
+                    width = r.response.rect.width();
+                    anim = r.animating;
+                });
+            },
+        );
+        (width, anim)
+    };
+
+    // Start settled at 19,028, then roll downward to 1,204.
+    let _ = sample(0.0, 19_028.0);
+    let (w_down_0, a0) = sample(0.0, 1_204.0);
+    let (w_down_1, a1) = sample(0.08, 1_204.0);
+    let (w_down_2, a2) = sample(0.16, 1_204.0);
+    let (w_down_3, a3) = sample(0.24, 1_204.0);
+    assert!(a0 && a1 && a2 && a3);
+    assert!(
+        near(w_down_0, w_down_1) && near(w_down_1, w_down_2) && near(w_down_2, w_down_3),
+        "width must stay constant during downward roll: {w_down_0}, {w_down_1}, {w_down_2}, {w_down_3}"
+    );
+    let (_, a_end) = sample(0.35, 1_204.0);
+    assert!(!a_end);
+
+    // Now roll upward from 1,204 back to 19,028.
+    let (w_up_0, u0) = sample(0.40, 19_028.0);
+    let (w_up_1, u1) = sample(0.48, 19_028.0);
+    let (w_up_2, u2) = sample(0.56, 19_028.0);
+    assert!(u0 && u1 && u2);
+    assert!(
+        near(w_up_0, w_up_1) && near(w_up_1, w_up_2),
+        "width must stay constant during upward roll: {w_up_0}, {w_up_1}, {w_up_2}"
+    );
+}
+
+#[test]
+fn scroll_area_paints_visible_resting_thumb_in_both_modes() {
+    for mode in MODES {
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(260.0, 140.0))
+            .build_ui(move |ui| {
+                theme::apply(ui.ctx(), mode);
+                scroll_area(
+                    ui,
+                    ScrollArea::vertical()
+                        .id_salt(("resting_thumb", mode))
+                        .max_height(80.0),
+                    |ui| {
+                        for i in 0..25 {
+                            ui.label(format!("Row {i}"));
+                        }
+                    },
+                );
+            });
+        harness.run();
+        let rects = painted(&harness, mode);
+        // Overflowing scroll area at rest must paint a visible non-transparent thumb.
+        let thumb_painted = rects
+            .iter()
+            .any(|r| r.fill.a() > 0 && r.rect.width() <= 8.0 && r.rect.height() >= 20.0);
+        assert!(
+            thumb_painted,
+            "{mode:?}: overflowing scroll_area must paint a visible quiet thumb at rest"
+        );
+    }
 }
 
 // ─── field_row sentence case ────────────────────────────────────────────────

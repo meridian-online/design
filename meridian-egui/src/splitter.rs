@@ -118,7 +118,16 @@ pub fn splitter(ui: &mut egui::Ui, config: Splitter<'_>, size: &mut f32) -> Spli
     let mut changed = false;
     let mut reset = false;
 
+    #[derive(Clone, Copy, Debug, Default)]
+    struct DragAnchor {
+        active: bool,
+        start_size: f32,
+        accum_delta: f32,
+    }
+    let drag_key = response.id.with("splitter_drag_anchor");
+
     if response.double_clicked() {
+        ui.ctx().data_mut(|d| d.remove_temp::<DragAnchor>(drag_key));
         if (*size - default_clamped).abs() > 1e-3 {
             *size = default_clamped;
             changed = true;
@@ -129,11 +138,26 @@ pub fn splitter(ui: &mut egui::Ui, config: Splitter<'_>, size: &mut f32) -> Spli
             SplitterAxis::Vertical => response.drag_delta().x,
             SplitterAxis::Horizontal => response.drag_delta().y,
         };
-        let next = (*size + sign * delta).clamp(min_bound, max_bound);
+        let mut drag = ui
+            .ctx()
+            .data(|d| d.get_temp::<DragAnchor>(drag_key))
+            .unwrap_or_default();
+        if response.drag_started() || !drag.active {
+            drag = DragAnchor {
+                active: true,
+                start_size: *size,
+                accum_delta: 0.0,
+            };
+        }
+        drag.accum_delta += delta;
+        ui.ctx().data_mut(|d| d.insert_temp(drag_key, drag));
+        let next = (drag.start_size + sign * drag.accum_delta).clamp(min_bound, max_bound);
         if (next - *size).abs() > 1e-3 {
             *size = next;
             changed = true;
         }
+    } else {
+        ui.ctx().data_mut(|d| d.remove_temp::<DragAnchor>(drag_key));
     }
 
     if response.has_focus() {
