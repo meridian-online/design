@@ -5,7 +5,7 @@ Meridian is dense by default, with no density modes ([ADR 0005](../decisions/000
 ## Rules
 
 - **12px UI base.** Workspace chrome text (sidebars, tabs, panels, logs) sits at 12px; the desktop theme takes its body, button, and monospace sizes from `typography::UI_SIZE` (12). Chart axis and tick labels sit one step below at 11px.
-- **No compact/comfortable toggle.** Density modes double every component specification while still forcing a default choice. Choose dense once.
+- **No compact/comfortable toggle.** A mode multiplies every component spec by two and the default still has to be chosen. Choose dense once.
 - **Chrome controls sit on their own ladder, keeping data rows dense.** Chrome buttons, text fields, segmented controls, section headers, and vertical tabs use dedicated chrome rungs (`CHROME_SM` 24px, `CHROME_MD` 28px, `CHROME_LG` 32px, with `CHROME_PAD_X` 10px horizontal padding on standard buttons and segmented options). Title, ribbon, and status bands sit at `BAND_HEIGHT` (36px). Data rows stay on the dense row-height ladder below (`20 / 24 / 36 / 46`) and keep their in-row control bindings (`HEIGHT_XS` 18, `HEIGHT_SM` 20, `HEIGHT_MD` 24, `HEIGHT_LG` 30).
 - **Tabular figures at table scope, never globally.** Apply tabular numerals and slashed zero wherever digits align vertically, such as tables, tick labels, and stat columns (`ui-numeric` on the web; `TNUM` + `ZERO` features in `meridian-design`). Prose keeps proportional figures.
 - **Density comes from the face, alignment from the feature.** Do not switch to a monospace UI font to align numbers: monospace glyphs are too wide and read as technical. A narrow proportional sans paired with `tnum` delivers both density and column alignment.

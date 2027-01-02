@@ -13,7 +13,7 @@ Meridian's visual identity is crisp, quiet, open, and precise: data is the brigh
 
 ## Accent, colour, and display type
 
-- **Cobalt marks interaction only.** `#2563eb` in light mode and `#60a5fa` in dark mode (paired with `#091426` foreground ink on dark solids) appear only on interactive or selected targets: focus rings, links, the filled button, active list items, selection washes, and drag affordances. Cobalt never tints static chrome, stays perceptually distinct from Harbour series 1 (`#0083c4` / `#0b89c8`), and never serves as a data series or a column's kind.
+- **Cobalt is a verb, reserved for interaction.** `#2563eb` in light mode and `#60a5fa` in dark mode (paired with `#091426` foreground ink on dark solids) appear only on interactive or selected targets: focus rings, links, the filled button, active list items, selection washes, and drag affordances. Cobalt never tints static chrome, stays perceptually distinct from Harbour series 1 (`#0083c4` / `#0b89c8`), and never serves as a data series or a column's kind.
 - **Colour means a column's kind, a status, or a chart's own marks.** Nothing else in the apps takes a hue ([colour.md](colour.md)). A healthy number in a summary wears neutral ink; only a deviation earns a status colour.
 - **Anybody is display-only.** The brand display face appears on marketing and web display surfaces (headlines, wordmark lockups, OG images) and never inside the apps.
 

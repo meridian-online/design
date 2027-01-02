@@ -11,13 +11,13 @@ This page turns "fast" into review-citable budgets for input latency, bounded mo
 
 ## Bounded motion and frame budgets
 
-- **Bounded UI motion grammar.** Motion earns its place through spatial continuity and responsive feel, never decorative flourishes or staggered data entrances. Interactive transitions pair fast-out deceleration curves: `--m-ease-out: cubic-bezier(0.22, 1, 0.36, 1)` on CSS (brisk quint-like deceleration) and `ease_out_cubic` (`1 - (1 - t)^3`, a gentler fast-out deceleration for immediate-mode rendering) in Rust (`meridian_design::motion`). Timing follows six tiers:
+- **Bounded UI motion grammar.** Motion earns its place through spatial continuity and responsive feel, never decorative flourishes or staggered data entrances. Interactive transitions pair fast-out deceleration curves: `--m-ease-out: cubic-bezier(0.22, 1, 0.36, 1)` on CSS (brisk quint-like deceleration) and `ease_out_cubic` (`1 - (1 - t)^3`, a gentler fast-out deceleration for immediate-mode rendering) in Rust (`meridian_design::motion`). Transition timing follows six tiers, plus a `100 ms` shimmer delay (`--m-motion-shimmer-delay`) once work crosses the honesty line:
   - `120 ms`: tactile hover and colour micro-feedback (`0.975` press scale)
-  - `160 ms` leading / `215 ms` trailing (`180 ms` standard): active-indicator glide
-  - `180 ms`: popover reveal
+  - `160 ms`: active-indicator leading glide
+  - `180 ms`: standard active-indicator glide and popover reveal
   - `200 ms`: width and fold morph
+  - `215 ms`: active-indicator trailing glide
   - `320 ms`: rolling tabular count updates
-  - `100 ms` delay (`--m-motion-shimmer-delay`): calm shimmer cue once work crosses the honesty line
 - **One animated item per visual area.** Animate strictly one item per visual area; data appears at once, never staggered.
 - **Zero idle repaints and strict desktop frame budgets.** Every desktop transition is bounded and stops calling `request_repaint()` at `t >= 1.0`, leaving zero idle animation repaints at rest. Desktop interaction frames stay inside an `8.3 ms` p95 target, a `16.7 ms` ceiling, and a `50 ms` single-frame stall cap.
 
