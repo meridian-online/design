@@ -33,7 +33,7 @@ We close fully automated submissions, and changes their author cannot explain.
 | `meridian-design/fonts/` | **SIL Open Font License 1.1.** Inter and JetBrains Mono, with their licences beside them. |
 | Everything else | **MIT**, including both crates' code and the animation generator in `motion/`. |
 
-Please do not edit the files in `brand/` or `fonts/` by hand. If something in them is wrong, open an issue. The animations in `brand/motion/` are generated, so a change to `motion/` can alter them: open an issue for that first too. The one change to `brand/` we take in a pull request is animations regenerated as part of an agreed change.
+Please do not edit the files in `brand/` or `fonts/` by hand. If something in them is wrong, open an issue. The animations in `brand/motion/` are generated, so a change to `motion/` can alter them: open an issue for that first too. The one change to `brand/` we take in a pull request is animations regenerated as part of an agreed change. The `.woff2` files in `meridian-design/fonts/` are emitted losslessly from the `.ttf` files beside them via the offline script `uv run scripts/build-fonts-woff2.py` (verified locally with `--check`); CI checks their WOFF2 headers and 1-to-1 pairing with the TTFs in `cargo test`.
 
 ## Set up
 
