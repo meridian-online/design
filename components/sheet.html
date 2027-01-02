@@ -474,6 +474,63 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .ntick.mono { font-family: var(--m-font-mono), monospace; font-feature-settings: "calt" 0; }
 .ntick.muted { color: var(--m-text-secondary); }
 
+/* ---------- 16. everyday controls: switch, checkbox, select, combobox, filter menu, tag input, toggle group, number input, context menu ---------- */
+.swrow { display: inline-flex; align-items: center; gap: var(--m-space-3); color: var(--m-text-primary); }
+.swrow.is-off { color: var(--m-text-disabled); }
+.sw { position: relative; display: inline-flex; align-items: center; width: 36px; height: 20px; border-radius: var(--m-radius-full); background: var(--m-surface-sunken); border: var(--m-hairline) solid var(--m-border-control); flex: none; }
+.sw .thumb { width: 16px; height: 16px; border-radius: var(--m-radius-full); background: var(--m-surface-raised); box-shadow: var(--m-shadow-control); transform: translateX(1px); }
+.dark .sw .thumb { background: var(--m-text-primary); }
+.sw.is-on { background: var(--m-accent-bg); border-color: transparent; }
+.sw.is-on .thumb { background: var(--m-accent-fg); transform: translateX(17px); }
+.sw.is-focus { box-shadow: 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.sw.is-off { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); }
+.sw.is-off.is-on { background: var(--m-neutral-border-disabled); }
+.sw.is-off .thumb { box-shadow: none; }
+
+.cbrow { display: inline-flex; align-items: center; gap: var(--m-space-3); color: var(--m-text-primary); }
+.cbrow.is-off { color: var(--m-text-disabled); }
+.cb { display: inline-flex; align-items: center; justify-content: center; width: var(--m-icon-md); height: var(--m-icon-md); border-radius: var(--m-radius-chip); background: var(--m-surface-raised); border: var(--m-hairline) solid var(--m-border-control); color: var(--m-accent-fg); flex: none; }
+.dark .cb { background: var(--m-surface-sunken); }
+.cb.is-on, .cb.is-mixed { background: var(--m-accent-bg); border-color: var(--m-accent-bg); }
+.cb.is-mixed::after { content: ""; width: 8px; height: 1.75px; background: var(--m-accent-fg); border-radius: 1px; }
+.cb.is-focus { box-shadow: 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.cb.is-off { background: var(--m-neutral-bg-disabled); border-color: var(--m-neutral-border-disabled); color: var(--m-text-disabled); }
+
+.ddtrig { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); width: 200px; padding: 0 var(--m-space-3) 0 var(--m-chrome-pad-x); background: var(--m-neutral-bg); border-radius: var(--m-radius-control); box-shadow: var(--m-shadow-control); color: var(--m-text-primary); }
+.ddtrig .lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ddtrig .lbl.ph { color: var(--m-text-placeholder); }
+.ddtrig .badge { display: inline-flex; align-items: center; height: 18px; padding: 0 var(--m-space-2); border-radius: var(--m-radius-chip); background: var(--m-row-selected); color: var(--m-text-link); font-size: var(--m-font-size-chart); font-variant-numeric: tabular-nums; }
+.ddtrig .ic { color: var(--m-text-muted); }
+.ddtrig.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.ddpop { width: var(--m-popover-width); background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-list-inset); display: flex; flex-direction: column; gap: 1px; }
+.ddpop .ddsearch { display: flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); padding: 0 var(--m-space-3); color: var(--m-text-primary); }
+.ddpop .ddsearch .ph { color: var(--m-text-placeholder); }
+.ddpop .ddrule { height: var(--m-hairline); background: var(--m-border-divider-overlay); margin: var(--m-space-1) 0; }
+.ddpop .ddfoot { display: flex; align-items: center; justify-content: space-between; height: var(--m-control-sm); padding: 0 var(--m-space-2); font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
+.ddpop .frow { display: flex; align-items: center; gap: var(--m-space-3); height: var(--m-control-md); padding: 0 var(--m-space-3); border-radius: var(--m-radius-control); color: var(--m-text-primary); }
+.ddpop .frow.is-cursor { background: var(--m-row-cursor); box-shadow: inset 3px 0 0 var(--m-row-cursor-bar); }
+.ddpop .frow .cnt { margin-left: auto; font-family: var(--m-font-mono), monospace; font-size: var(--m-font-size-chart); color: var(--m-text-muted); font-variant-numeric: tabular-nums; }
+
+.tagbox { display: flex; flex-wrap: wrap; align-items: center; gap: var(--m-space-2); min-height: var(--m-control-md); width: 320px; padding: var(--m-space-2); background: var(--m-surface-sunken); border: var(--m-hairline) solid var(--m-border-control); border-radius: var(--m-radius-control); }
+.tagbox.is-focus { border-color: transparent; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.tagchip { display: inline-flex; align-items: center; gap: var(--m-space-1); height: 20px; padding: 0 var(--m-space-1) 0 var(--m-space-2); border-radius: var(--m-radius-chip); background: var(--m-row-selected); border: var(--m-surface-ring) solid var(--m-accent-border); color: var(--m-text-link); font-size: var(--m-font-size-ui); }
+.tagchip.neutral { background: var(--m-surface-raised); border-color: var(--m-border-control); color: var(--m-text-primary); }
+.tagbox .tagph { color: var(--m-text-placeholder); padding: 0 var(--m-space-1); }
+
+.tgrp { display: inline-flex; align-items: center; gap: var(--m-space-1); height: var(--m-control-md); padding: var(--m-space-1); background: var(--m-surface-sunken); border-radius: var(--m-radius-control); box-shadow: inset 0 0 0 var(--m-surface-ring) var(--m-border-control); }
+.tgrp .topt { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: calc(var(--m-control-md) - 2 * var(--m-space-1)); padding: 0 var(--m-space-3); border-radius: calc(var(--m-radius-control) - var(--m-space-1)); color: var(--m-text-secondary); }
+.tgrp .topt.is-on { background: var(--m-surface-raised); box-shadow: var(--m-shadow-control); color: var(--m-text-link); }
+.tgrp .topt.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+
+.numbox { display: inline-flex; align-items: center; height: var(--m-control-md); width: 180px; background: var(--m-surface-sunken); border-radius: var(--m-radius-control) var(--m-radius-control) 0 0; box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-control); }
+.numbox .val { flex: 1; padding: 0 var(--m-space-3); font-family: var(--m-font-mono), monospace; font-variant-numeric: tabular-nums; color: var(--m-text-primary); }
+.numbox .unit { padding-right: var(--m-space-2); color: var(--m-text-muted); }
+.numbox .step { display: flex; flex-direction: column; width: 22px; height: 100%; border-left: var(--m-hairline) solid var(--m-border-subtle); }
+.numbox .step span { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--m-text-muted); }
+.numbox .step span + span { border-top: var(--m-hairline) solid var(--m-border-subtle); }
+.numbox.is-focus { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-border-focus); }
+.numbox.is-err { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-danger-border); }
+
 /* =========================================================================
    Theme visibility and reduced motion parity
    ========================================================================= */
@@ -2343,6 +2400,108 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 
 <!-- ================================================================= -->
+<h2 id="everyday-controls">16 · Everyday controls</h2>
+<p>Everyday controls built directly on Crisp Studio tokens: tactile switches and tri-state checkboxes, anchored single-select and searchable comboboxes, composed column filter menus, removable filter tag inputs, roving toggle strips, tabular numeric inputs with steppers, and pointer-anchored context menus.</p>
+<div class="spec" data-page="switch"><div class="cap">Switch<span>36 x 20 px pill track, Cobalt active fill, eased thumb snap under reduced motion</span></div>
+  <div class="row" style="align-items: center">
+    <figure><span class="swrow"><span class="sw"><span class="thumb"></span></span><span>Auto-run on save</span></span><figcaption>off</figcaption></figure>
+    <figure><span class="swrow"><span class="sw is-on"><span class="thumb"></span></span><span>Auto-run on save</span></span><figcaption>on</figcaption></figure>
+    <figure><span class="swrow"><span class="sw is-on is-focus"><span class="thumb"></span></span><span>Auto-run on save</span></span><figcaption>focused</figcaption></figure>
+    <figure><span class="swrow is-off"><span class="sw is-off"><span class="thumb"></span></span><span>Read-only Protocol</span></span><figcaption>unavailable</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="checkbox"><div class="cap">Checkbox<span>16 x 16 px chip-radius box supporting unchecked, checked, and indeterminate states</span></div>
+  <div class="row" style="align-items: center">
+    <figure><span class="cbrow"><span class="cb"></span><span>Include missing</span></span><figcaption>unchecked</figcaption></figure>
+    <figure><span class="cbrow"><span class="cb is-on"><i class="ic xs" data-i="check"></i></span><span>Include missing</span></span><figcaption>checked</figcaption></figure>
+    <figure><span class="cbrow"><span class="cb is-mixed"></span><span>Some columns</span></span><figcaption>indeterminate</figcaption></figure>
+    <figure><span class="cbrow"><span class="cb is-on is-focus"><i class="ic xs" data-i="check"></i></span><span>Focused</span></span><figcaption>keyboard focus</figcaption></figure>
+    <figure><span class="cbrow is-off"><span class="cb is-off"></span><span>Locked</span></span><figcaption>unavailable</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="select"><div class="cap">Select<span>anchored single-select with concentric 4 px menu inset, roving arrows, and Escape focus return</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><span class="ddtrig"><span class="lbl">Count</span><i class="ic" data-i="chevron-down"></i></span><figcaption>closed</figcaption></figure>
+    <figure><div class="anchor">
+      <span class="ddtrig is-focus"><span class="lbl">Sum</span><i class="ic" data-i="chevron-up"></i></span>
+      <div class="ddpop">
+        <div class="frow"><span>Count</span></div>
+        <div class="frow is-cursor"><i class="ic" data-i="check"></i><span>Sum</span></div>
+        <div class="frow"><span>Median</span></div>
+      </div>
+    </div><figcaption>open, cursor on selected row</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="combobox"><div class="cap">Combobox<span>searchable single- or multi-select dropdown with live filter and Escape unwind</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="anchor">
+      <span class="ddtrig"><span class="lbl">2 selected</span><span class="badge">2</span><i class="ic" data-i="chevron-up"></i></span>
+      <div class="ddpop">
+        <div class="ddsearch"><i class="ic" data-i="search"></i><span>mag</span></div>
+        <div class="ddrule"></div>
+        <div class="frow is-cursor"><span class="cb is-on"><i class="ic xs" data-i="check"></i></span><span>magnitude</span></div>
+        <div class="frow"><span class="cb"></span><span>mag_type</span></div>
+      </div>
+    </div><figcaption>filtered multi-select popover</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="filter-menu"><div class="cap">Filter menu<span>composed column filter with search, checkable values, tabular counts, and Clear all</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="anchor">
+      <span class="ddtrig"><i class="ic" data-i="filter"></i><span class="lbl">Region</span><span class="badge">2</span><i class="ic" data-i="chevron-up"></i></span>
+      <div class="ddpop">
+        <div class="ddsearch"><i class="ic" data-i="search"></i><span class="ph">Filter values…</span></div>
+        <div class="ddrule"></div>
+        <div class="frow is-cursor"><span class="cb is-on"><i class="ic xs" data-i="check"></i></span><span>Pacific</span><span class="cnt">1,204</span></div>
+        <div class="frow"><span class="cb is-on"><i class="ic xs" data-i="check"></i></span><span>Atlantic</span><span class="cnt">384</span></div>
+        <div class="frow"><span class="cb"></span><span>Indian</span><span class="cnt">192</span></div>
+        <div class="ddrule"></div>
+        <div class="ddfoot"><span>Clear all</span><span>2 selected</span></div>
+      </div>
+    </div><figcaption>open with count badges and footer</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="tag-input"><div class="cap">Tag input<span>removable filter chips with Backspace removal and inline text addition</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="tagbox">
+      <span class="tagchip"><span>mag >= 4.5</span><i class="ic xs" data-i="x"></i></span>
+      <span class="tagchip neutral"><span>depth < 70</span><i class="ic xs" data-i="x"></i></span>
+      <span class="tagph">+ Add filter…</span>
+    </div><figcaption>rest, removable chips</figcaption></figure>
+    <figure><div class="tagbox is-focus">
+      <span class="tagchip"><span>mag >= 4.5</span><i class="ic xs" data-i="x"></i></span>
+      <span>region = Pacific</span>
+    </div><figcaption>keyboard focus, adding a chip</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="toggle-group"><div class="cap">Toggle group<span>compact icon and label toggle strip inside one roving Tab stop</span></div>
+  <div class="row" style="align-items: center">
+    <figure><div class="tgrp">
+      <span class="topt is-on"><i class="ic" data-i="chart-bar"></i><span>Bar</span></span>
+      <span class="topt"><i class="ic" data-i="chart-line"></i><span>Line</span></span>
+      <span class="topt is-focus"><i class="ic" data-i="chart-dots"></i><span>Dots</span></span>
+    </div><figcaption>icon + label strip, one Tab stop</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="number-input"><div class="cap">Number input<span>tabular monospaced digits, unit suffix, inline steppers, and error feedback</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="numbox"><span class="val">20</span><span class="unit">bins</span><span class="step"><span><i class="ic xs" data-i="chevron-up"></i></span><span><i class="ic xs" data-i="chevron-down"></i></span></span></div><figcaption>rest, with unit and steppers</figcaption></figure>
+    <figure><div class="numbox is-focus"><span class="val">25</span><span class="unit">bins</span><span class="step"><span><i class="ic xs" data-i="chevron-up"></i></span><span><i class="ic xs" data-i="chevron-down"></i></span></span></div><figcaption>focused, arrow-key step</figcaption></figure>
+    <figure><div class="numbox is-err"><span class="val">abc</span><span class="unit">bins</span><span class="step"><span><i class="ic xs" data-i="chevron-up"></i></span><span><i class="ic xs" data-i="chevron-down"></i></span></span></div><figcaption>invalid number error rule</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="context-menu"><div class="cap">Context menu<span>pointer-anchored concentric 4 px menu built on menu_item rows with Escape focus return</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="pop menu">
+      <div class="mi is-cursor"><span class="l">Sort ascending</span><span class="kc">↑</span></div>
+      <div class="mi"><span class="l">Filter values…</span></div>
+      <div class="msep"></div>
+      <div class="mi"><span class="l">Hide column</span></div>
+    </div><figcaption>anchored at pointer, cursor on first row</figcaption></figure>
+  </div>
+</div>
+
+<!-- ================================================================= -->
 <h2 id="on-frame">On the frame <small>what stands straight on the window's frame</small></h2>
 <p>The frame is darker than the content sheets, and the hover and pressed fills made for a sheet all but vanish on it (1.06:1 in light). A quiet button there takes <code>--m-surface-frame-hover</code> and <code>--m-surface-frame-active</code>; so do the ribbon's tabs when pressed the run status when pointed at, and the thin spine's step marks when pointed at. The filled button is the same on both.</p>
 <div class="spec" data-page="button"><div class="band" style="gap: var(--m-space-5)">
@@ -2397,7 +2556,10 @@ const ICONS = {
   "file-import": "M14 3v4a1 1 0 0 0 1 1h4;M5 13v-8a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-5.5m-9.5 -2h7m-3 -3l3 3l-3 3",
   "player-play": "M7 4v16l13 -8l-13 -8",
   "chevron-down": "M6 9l6 6l6 -6",
+  "chevron-up": "M6 15l6 -6l6 6",
   "chevron-right": "M9 6l6 6l-6 6",
+  "chart-bar": "M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6;M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10;M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14;M4 20h14",
+  "chart-line": "M4 19l16 0;M4 15l4 -6l4 2l4 -5l4 4",
   "x": "M18 6l-12 12;M6 6l12 12",
   "check": "M5 12l5 5l10 -10",
   "search": "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0;M21 21l-6 -6",
