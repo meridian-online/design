@@ -173,7 +173,8 @@ fn subheading(ui: &mut egui::Ui, title: &str) {
     ui.add_space(t.space[2]);
 }
 
-/// One figure: `width` wide, its drawing over its caption.
+/// One figure: `width` wide, its drawing over its caption. It starts a new row
+/// when the one it is in has no room left for it, and is no wider than a row.
 fn figure<R>(
     ui: &mut egui::Ui,
     width: f32,
@@ -181,6 +182,11 @@ fn figure<R>(
     body: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
     let t = ui.tokens();
+    let width = width.min(ui.max_rect().width());
+    let started = ui.cursor().left() > ui.max_rect().left();
+    if started && ui.available_size_before_wrap().x < width {
+        ui.end_row();
+    }
     ui.vertical(|ui| {
         ui.set_width(width);
         // The gap between figures is the row's; inside a figure the theme's
@@ -195,10 +201,12 @@ fn figure<R>(
     .inner
 }
 
-/// A row of figures, tops aligned.
+/// A row of figures, tops aligned, wrapping where the page is narrow.
 fn figures(ui: &mut egui::Ui, body: impl FnOnce(&mut egui::Ui)) {
     let t = ui.tokens();
-    ui.horizontal_top(|ui| {
+    let size = egui::vec2(ui.available_width(), 0.0);
+    let layout = egui::Layout::left_to_right(egui::Align::TOP).with_main_wrap(true);
+    ui.allocate_ui_with_layout(size, layout, |ui| {
         ui.spacing_mut().item_spacing.x = t.space[8];
         body(ui);
     });
@@ -209,6 +217,7 @@ fn figures(ui: &mut egui::Ui, body: impl FnOnce(&mut egui::Ui)) {
 /// teaching message.
 fn band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) {
     let sem = semantic(ui.visuals().dark_mode);
+    let width = width.min(ui.max_rect().width());
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, BAND_HEIGHT), Sense::hover());
     let painter = ui.painter();
     painter.rect_filled(
@@ -233,6 +242,7 @@ fn band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) {
 /// the status bar's fill and a subtle rule along its top.
 fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) {
     let sem = semantic(ui.visuals().dark_mode);
+    let width = width.min(ui.max_rect().width());
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, ROW_GRID), Sense::hover());
     let painter = ui.painter();
     painter.rect_filled(
@@ -254,6 +264,73 @@ fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) 
 }
 
 // ─── the gallery ────────────────────────────────────────────────────────────
+
+/// The names [`show_part`] takes, one for each component page of the published
+/// site (`components/pages.toml`).
+pub const PARTS: [&str; 22] = [
+    "button",
+    "segmented",
+    "menu-item",
+    "ribbon",
+    "text-field",
+    "query-line",
+    "picker",
+    "line-tabs",
+    "vertical-tab",
+    "list-row",
+    "step-row",
+    "section",
+    "distribution-bar",
+    "pane-header",
+    "status-pill",
+    "keycap",
+    "callout",
+    "loading",
+    "run-status",
+    "notification",
+    "popover",
+    "modal",
+];
+
+/// Draw one component's part of the gallery, without the gallery's own heading.
+/// Returns false, having drawn nothing, when no part has that name.
+pub fn show_part(ui: &mut egui::Ui, state: &mut GalleryState, part: &str) -> bool {
+    theme::apply(ui.ctx(), state.mode);
+    set_motion_settings(ui.ctx(), state.motion);
+    let t = ui.tokens();
+    ui.spacing_mut().item_spacing.y = t.space[2];
+    match part {
+        "button" => {
+            buttons(ui);
+            subheading(ui, "On the frame");
+            on_frame(ui);
+        }
+        "segmented" => segmented_controls(ui, state),
+        "menu-item" => menus(ui, state),
+        "ribbon" => ribbon(ui, state),
+        "text-field" => text_fields(ui, state),
+        "query-line" => query_lines(ui, state),
+        "picker" => pickers(ui, state),
+        "line-tabs" => line_tab_strip(ui, state),
+        "vertical-tab" => vertical_tabs(ui, state),
+        "list-row" => list_rows(ui),
+        "step-row" => steps(ui, state),
+        "section" => sections(ui, state),
+        "distribution-bar" => distribution_bars(ui, state),
+        "pane-header" => pane_headers(ui),
+        "status-pill" => status_pills(ui),
+        "keycap" => keycaps(ui),
+        "callout" => callouts(ui),
+        "loading" => loadings(ui),
+        "run-status" => run_statuses(ui),
+        "notification" => notices(ui, state),
+        "popover" => popovers(ui, state),
+        "modal" => modals(ui, state),
+        _ => return false,
+    }
+    raised(ui, state);
+    true
+}
 
 /// Draw the whole gallery into `ui`, applying the theme in `state.mode` first.
 pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
@@ -298,22 +375,94 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
         ui.label(RichText::new(note).small().color(muted(ui)));
     });
 
-    settled(ui, state);
+    heading(
+        ui,
+        "0 · What is already settled",
+        "drawn for comparison, not reopened",
+    );
+    keycaps(ui);
+    list_rows(ui);
+    line_tab_strip(ui, state);
+    subheading(ui, "Also in the crate");
+    pane_headers(ui);
+    status_pills(ui);
+    query_lines(ui, state);
+    notices(ui, state);
+    modals(ui, state);
+    heading(
+        ui,
+        "1 · Button",
+        "the ribbon command is this, laid out in a row",
+    );
     buttons(ui);
+    heading(
+        ui,
+        "2 · Text field",
+        "wraps egui's own text editing; has the keys and selection are live",
+    );
     text_fields(ui, state);
+    heading(ui, "3 · Ribbon tabs  and  4 · Ribbon row", "");
     ribbon(ui, state);
+    heading(
+        ui,
+        "5 · Popover",
+        "the reason popover and the anchored layer as one component",
+    );
     popovers(ui, state);
+    heading(ui, "6 · Segmented control", "the activity switcher");
     segmented_controls(ui, state);
-    sections_and_bars(ui, state);
+    heading(
+        ui,
+        "7 · Section with a count  and  8 · Distribution bar",
+        "",
+    );
+    sections(ui, state);
+    subheading(ui, "Distribution bar");
+    distribution_bars(ui, state);
+    heading(ui, "9 · Menu item", "");
     menus(ui, state);
+    pickers(ui, state);
+    heading(
+        ui,
+        "10 · Step row",
+        "the spine row, with its state mark and its thin form",
+    );
     steps(ui, state);
+    heading(ui, "11 · Vertical tab", "an open place");
     vertical_tabs(ui, state);
+    heading(
+        ui,
+        "12 · Run status",
+        "the activity area in the title band's centre; hover and focus are live",
+    );
     run_statuses(ui);
+    heading(
+        ui,
+        "13 · Callout",
+        "a boxed message with an icon, a title and a sentence",
+    );
     callouts(ui);
+    heading(
+        ui,
+        "14 · Loading",
+        "the Meridian mark forming, in place of a spinner",
+    );
     loadings(ui);
+    heading(ui, "On the frame", "hover and press the quiet buttons");
     on_frame(ui);
+    heading(
+        ui,
+        "The three treatments together",
+        "with the line tabs that exist today",
+    );
     together(ui, state);
 
+    raised(ui, state);
+}
+
+/// What floats over the gallery: the notifications, the toasts and the modals its
+/// buttons raise.
+fn raised(ui: &mut egui::Ui, state: &mut GalleryState) {
     let notified = state.notifications.show(ui.ctx());
     if let Some(click) = notified.activated {
         state.notifications.dismiss(click.notification);
@@ -344,17 +493,17 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     }
 }
 
-/// 0 · What is already settled: the keycap, the list row and the line tabs,
-/// then the crate's other settled pieces, which the sheet does not draw.
-fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(
-        ui,
-        "0 · What is already settled",
-        "drawn for comparison, not reopened",
-    );
+/// The keycap, at the size a row gives it.
+fn keycaps(ui: &mut egui::Ui) {
     figures(ui, |ui| {
         figure(ui, 40.0, "keycap", |ui| key_chip(ui, "⌘↩"));
         figure(ui, 40.0, "keycap", |ui| key_chip(ui, "Esc"));
+    });
+}
+
+/// The list row, at rest and with the cursor.
+fn list_rows(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
         for (caption, cursor) in [("list row, rest; hover is live", false), ("cursor", true)] {
             figure(ui, 240.0, caption, |ui| {
                 list_row(
@@ -370,6 +519,10 @@ fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
             });
         }
     });
+}
+
+/// The line tabs.
+fn line_tab_strip(ui: &mut egui::Ui, state: &mut GalleryState) {
     figures(ui, |ui| {
         figure(ui, 360.0, "line tabs", |ui| {
             let names = ["Run log", "Problems", "Editor", "Versions"];
@@ -378,12 +531,14 @@ fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
             }
         });
     });
+}
 
-    subheading(ui, "Also in the crate");
+/// A pane's header band, over field rows that share one pair of columns.
+fn pane_headers(ui: &mut egui::Ui) {
     figures(ui, |ui| {
         figure(ui, 280.0, "pane header, field rows in one scope", |ui| {
             widgets::pane_header(ui, Some(&icons::TABLE), "ranking");
-            align::align_scope(ui, "gallery-fields", |ui| {
+            align::align_scope(ui, "gallery-pane-fields", |ui| {
                 widgets::field_row(
                     ui,
                     "address",
@@ -394,48 +549,68 @@ fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
                 widgets::field_row(ui, "rows", "19,028", None, false);
             });
         });
+    });
+}
+
+/// The status pill, in three of its roles.
+fn status_pills(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
         figure(ui, 180.0, "status pills", |ui| {
             widgets::status_pill(ui, &icons::CIRCLE_CHECK, "ok", Role::Success);
             widgets::status_pill(ui, &icons::CLOCK, "waiting", Role::Neutral);
             widgets::status_pill(ui, &icons::ALERT_TRIANGLE, "stale", Role::Warning);
         });
+    });
+}
+
+/// The query line.
+fn query_lines(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
         figure(ui, 280.0, "query line", |ui| {
             query_line(ui, &mut state.query, "Search…");
         });
-        figure(
-            ui,
-            260.0,
-            "live: notification, toast, modal, tooltip",
-            |ui| {
-                if button(ui, Button::new("Raise a notification")).clicked {
-                    state.notifications.raise(
-                        Notification::new(
-                            NotificationId::new("gallery"),
-                            Severity::Warning,
-                            "A source has changed",
-                        )
-                        .body("Run the Protocol again to bring its tables up to date.")
-                        .action(NotificationAction::primary("run", "Run now"))
-                        .action(NotificationAction::new("details", "View diff")),
-                    );
-                }
-                if button(ui, Button::new("Show a toast")).clicked {
-                    state
-                        .toasts
-                        .push(Toast::new(Severity::Info, "Copied the address"));
-                }
-                if button(ui, Button::new("Open a modal")).clicked {
-                    state.modal = true;
-                }
-                if button(ui, Button::new("Open a sheet")).clicked {
-                    state.sheet_modal = true;
-                }
-                let r = button(ui, Button::new("Point at me")).response;
-                tooltip_for_action(r, "Run the Protocol", Some("⌘↩"));
-            },
-        );
     });
+}
+
+/// The notification and the toast, raised by a click.
+fn notices(ui: &mut egui::Ui, state: &mut GalleryState) {
     figures(ui, |ui| {
+        figure(ui, 260.0, "live: notification, toast", |ui| {
+            if button(ui, Button::new("Raise a notification")).clicked {
+                state.notifications.raise(
+                    Notification::new(
+                        NotificationId::new("gallery"),
+                        Severity::Warning,
+                        "A source has changed",
+                    )
+                    .body("Run the Protocol again to bring its tables up to date.")
+                    .action(NotificationAction::primary("run", "Run now"))
+                    .action(NotificationAction::new("details", "View diff")),
+                );
+            }
+            if button(ui, Button::new("Show a toast")).clicked {
+                state
+                    .toasts
+                    .push(Toast::new(Severity::Info, "Copied the address"));
+            }
+        });
+    });
+}
+
+/// The modal at two of its rungs, the card it draws on, and the tooltip that
+/// carries an action's key.
+fn modals(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(ui, 260.0, "live: modal, tooltip", |ui| {
+            if button(ui, Button::new("Open a modal")).clicked {
+                state.modal = true;
+            }
+            if button(ui, Button::new("Open a sheet")).clicked {
+                state.sheet_modal = true;
+            }
+            let r = button(ui, Button::new("Point at me")).response;
+            tooltip_for_action(r, "Run the Protocol", Some("⌘↩"));
+        });
         figure(
             ui,
             480.0,
@@ -451,11 +626,6 @@ fn settled(ui: &mut egui::Ui, state: &mut GalleryState) {
 
 /// 1 · Button.
 fn buttons(ui: &mut egui::Ui) {
-    heading(
-        ui,
-        "1 · Button",
-        "the ribbon command is this, laid out in a row",
-    );
     let export = Button::new("Export").icon(&icons::DOWNLOAD).keystroke("⌘E");
     let run = Button::new("Run")
         .icon(&icons::PLAYER_PLAY)
@@ -520,11 +690,6 @@ fn buttons(ui: &mut egui::Ui) {
 
 /// 2 · Text field.
 fn text_fields(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(
-        ui,
-        "2 · Text field",
-        "wraps egui's own text editing; has the keys and selection are live",
-    );
     figures(ui, |ui| {
         figure(ui, 200.0, "empty, with placeholder", |ui| {
             text_field(ui, TextField::new(&mut state.name).placeholder("Name"));
@@ -647,7 +812,6 @@ fn row_of<'a>(groups: &'a [Vec<Button<'static>>]) -> Vec<&'a [Button<'static>]> 
 
 /// 3 · Ribbon tabs and 4 · Ribbon row.
 fn ribbon(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(ui, "3 · Ribbon tabs  and  4 · Ribbon row", "");
     let stages = stages();
     let shape = shape_commands();
     let grid = grid_commands();
@@ -775,11 +939,6 @@ fn on_screen(ui: &egui::Ui, anchor: Rect) -> bool {
 /// the modal is the topmost layer and gets its Esc.
 fn popovers(ui: &mut egui::Ui, state: &mut GalleryState) {
     let modal = state.modal;
-    heading(
-        ui,
-        "5 · Popover",
-        "the reason popover and the anchored layer as one component",
-    );
     let space = ui.tokens().space[9];
     figures(ui, |ui| {
         figure(
@@ -902,7 +1061,6 @@ fn popovers(ui: &mut egui::Ui, state: &mut GalleryState) {
 
 /// 6 · Segmented control.
 fn segmented_controls(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(ui, "6 · Segmented control", "the activity switcher");
     let keyed = [
         SegmentedOption::new("Grid").keystroke("G"),
         SegmentedOption::new("Chart").keystroke("C"),
@@ -965,12 +1123,7 @@ const TOP: [(&str, u64); 5] = [
 ];
 
 /// 7 · Section and 8 · Distribution bar.
-fn sections_and_bars(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(
-        ui,
-        "7 · Section with a count  and  8 · Distribution bar",
-        "",
-    );
+fn sections(ui: &mut egui::Ui, state: &mut GalleryState) {
     figures(ui, |ui| {
         figure(
             ui,
@@ -1034,8 +1187,10 @@ fn sections_and_bars(ui: &mut egui::Ui, state: &mut GalleryState) {
             section(ui, Section::new("Fields", false).count(7), |_| {});
         });
     });
+}
 
-    subheading(ui, "Distribution bar");
+/// 8 · Distribution bar.
+fn distribution_bars(ui: &mut egui::Ui, state: &mut GalleryState) {
     let hovered = match state.hovered_bin {
         Some(i) => format!("the column's bar under the pointer: {i}"),
         None => "point at the column's bars: the one under the pointer is reported".to_owned(),
@@ -1072,9 +1227,8 @@ fn sections_and_bars(ui: &mut egui::Ui, state: &mut GalleryState) {
     });
 }
 
-/// 9 · Menu item, and the picker row's unavailable state.
+/// 9 · Menu item.
 fn menus(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(ui, "9 · Menu item", "");
     let t = ui.tokens();
     figures(ui, |ui| {
         figure(
@@ -1156,6 +1310,10 @@ fn menus(ui: &mut egui::Ui, state: &mut GalleryState) {
             },
         );
     });
+}
+
+/// The picker: one query line over one list, its last row unavailable.
+fn pickers(ui: &mut egui::Ui, state: &mut GalleryState) {
     figures(ui, |ui| {
         figure(
             ui,
@@ -1312,11 +1470,6 @@ fn spine_row(s: &Spine, folded: bool) -> StepRow<'static> {
 
 /// 10 · Step row, its state marks and its thin form.
 fn steps(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(
-        ui,
-        "10 · Step row",
-        "the spine row, with its state mark and its thin form",
-    );
     subheading(ui, "State marks");
     figures(ui, |ui| {
         for mark in STEP_MARKS {
@@ -1486,7 +1639,6 @@ fn rail(ui: &mut egui::Ui, width: f32, tabs: &[(&str, &str, bool, bool)]) -> Opt
 
 /// 11 · Vertical tab.
 fn vertical_tabs(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(ui, "11 · Vertical tab", "an open place");
     let places = [
         ("ranking", "Grid", false),
         ("ranking", "Chart", true),
@@ -1539,11 +1691,6 @@ fn vertical_tabs(ui: &mut egui::Ui, state: &mut GalleryState) {
 
 /// 12 · Run status, and the teaching message.
 fn run_statuses(ui: &mut egui::Ui) {
-    heading(
-        ui,
-        "12 · Run status",
-        "the activity area in the title band's centre; hover and focus are live",
-    );
     let width = 640.0;
     let cases = [
         (
@@ -1624,11 +1771,6 @@ fn run_statuses(ui: &mut egui::Ui) {
 
 /// 14 · Loading: the mark forming, at both rungs, and the still it settles to.
 fn loadings(ui: &mut egui::Ui) {
-    heading(
-        ui,
-        "14 · Loading",
-        "the Meridian mark forming, in place of a spinner",
-    );
     figures(ui, |ui| {
         figure(ui, 200.0, "beside its words", |ui| {
             loading(ui, Loading::new("Downloading the map"));
@@ -1644,7 +1786,6 @@ fn loadings(ui: &mut egui::Ui) {
 
 /// What stands straight on the window's frame.
 fn on_frame(ui: &mut egui::Ui) {
-    heading(ui, "On the frame", "hover and press the quiet buttons");
     band(ui, 640.0, |ui| {
         button(ui, Button::new("Share").weight(Weight::Quiet).on_frame());
         button(
@@ -1657,11 +1798,6 @@ fn on_frame(ui: &mut egui::Ui) {
 
 /// 13 · Callout.
 fn callouts(ui: &mut egui::Ui) {
-    heading(
-        ui,
-        "13 · Callout",
-        "a boxed message with an icon, a title and a sentence",
-    );
     figures(ui, |ui| {
         figure(ui, 360.0, "warning, title and wrapped body", |ui| {
             Callout::new(CalloutTone::Warning, "ledger.parquet can't travel")
@@ -1694,11 +1830,6 @@ fn callouts(ui: &mut egui::Ui) {
 /// The three treatments together, with the line tabs; then one row of labels
 /// with and without descenders, to show they share one baseline.
 fn together(ui: &mut egui::Ui, state: &mut GalleryState) {
-    heading(
-        ui,
-        "The three treatments together",
-        "with the line tabs that exist today",
-    );
     figures(ui, |ui| {
         figure(ui, 240.0, "line tabs: a bar under the word", |ui| {
             line_tabs(ui, LineTabs::new(&["Run log", "Problems", "Editor"], 0));

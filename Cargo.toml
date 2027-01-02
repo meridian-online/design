@@ -1,12 +1,14 @@
 [workspace]
-# Two members, two emitters over one token crate. `meridian-design` is the
+# Three members: two emitters over one token crate, and a page. `meridian-design` is the
 # framework-neutral source of truth (plain `Copy` data, empty `[dependencies]`);
 # `meridian-egui` is the egui adapter — a thin emitter alongside the web's
 # `tokens.css` (ADR 0003), the
 # one place Meridian tokens become an `egui::Style`/`Visuals`/`FontDefinitions`.
 # The adapter lives here, beside the tokens it translates, so a host change
-# re-translates the adapter rather than the system (ADR 0011).
-members = ["meridian-design", "meridian-egui"]
+# re-translates the adapter rather than the system (ADR 0011). `gallery-web` is
+# the gallery drawn in a browser for the published component pages; nothing
+# depends on it and it is never released.
+members = ["meridian-design", "meridian-egui", "gallery-web"]
 
 # Resolver 2 is required, not cosmetic: `meridian-egui` pulls `egui` (edition
 # 2024) and its dev-only `eframe`/`egui_kittest`/`wgpu` surface. The v1 resolver
@@ -14,3 +16,13 @@ members = ["meridian-design", "meridian-egui"]
 # dev-only feature into the crate a consumer links; v2 keeps them separate, and
 # that separation is what keeps the licence surface (deny.toml) honest.
 resolver = "2"
+
+# What a browser downloads, so size comes before speed. Used by
+# `scripts/build-live.sh` and by nothing else.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

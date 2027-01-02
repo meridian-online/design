@@ -14,6 +14,10 @@
   The only literals are the layout of the sheet itself and the sizes of
   candidates that were not picked.
 
+  `data-page` marks what is settled. A specimen, row or figure that carries it is
+  the design half of that component's published page (components/pages.toml), so
+  a drawing that is superseded loses the mark and its replacement takes it.
+
   Icons: Tabler Icons, MIT, © Paweł Kuna and contributors, https://tabler.io/icons
   (outline style, 24 grid, stroke 2), the same set meridian-egui's manifest takes.
 -->
@@ -424,8 +428,8 @@ html[data-reduced-motion="on"] .lseg.is-pressing .lseg-pill {
 html[data-reduced-motion="on"] .load .l,
 html[data-reduced-motion="on"] .load .d { display: none !important; }
 html[data-reduced-motion="on"] .load .still-l { display: block; }
-html[data-reduced-motion="on"] .dark .load .still-l { display: none; }
-html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
+html[data-reduced-motion="on"] .load:is(.dark *) .still-l { display: none; }
+html[data-reduced-motion="on"] .load:is(.dark *) .still-d { display: block; }
 
 /* ---------- Sticky Reference Control Bar ---------- */
 .wb-bar {
@@ -801,6 +805,14 @@ html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
 .lvt[aria-selected="true"] { background: var(--m-neutral-bg-selected); color: var(--m-neutral-fg-selected); font-weight: 500; box-shadow: inset 0 0 0 var(--m-hairline) var(--m-neutral-border-selected); }
 .lvt[aria-selected="true"] .l em { color: var(--m-text-secondary); }
 .lvt:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+/* The same states held still, for the drawings that show them side by side. */
+.lvt .dirty { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); background: var(--m-text-secondary); flex: none; }
+.lvt.is-hover:not([aria-selected="true"]) { background: var(--m-rows-hover-bg); color: var(--m-text-primary); }
+.lvt.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.lvt.is-hover .x, .lvt.is-focus .x, .lvt .x.is-hover, .lvt .x.is-focus { opacity: 1; }
+.lvt .x.is-hover, .lvt .x.is-focus { background: var(--m-neutral-bg-active); color: var(--m-text-primary); }
+.lvt .x.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
+.lvt.only .x { opacity: 0; }
 
 /* Rolling Odometer Count Ticker (tabular numerals, zero horizontal jitter) */
 .odometer {
@@ -1368,8 +1380,8 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   html:not([data-reduced-motion="off"]) .load .l,
   html:not([data-reduced-motion="off"]) .load .d { display: none !important; }
   html:not([data-reduced-motion="off"]) .load .still-l { display: block; }
-  html:not([data-reduced-motion="off"]) .dark .load .still-l { display: none; }
-  html:not([data-reduced-motion="off"]) .dark .load .still-d { display: block; }
+  html:not([data-reduced-motion="off"]) .load:is(.dark *) .still-l { display: none; }
+  html:not([data-reduced-motion="off"]) .load:is(.dark *) .still-d { display: block; }
 }
 @media (forced-colors: active) {
   .wb-card, .gcard, .lpop, .insp, .steps, .pop, .mcard { border: 1px solid CanvasText !important; }
@@ -1671,22 +1683,22 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <p>The keycap, the list row and the line tabs, as <code>key_chip</code>, <code>list_row</code> and <code>line_tabs</code> draw them today. One measurement governs much of what follows: the keycap is 21 tall. It fits a 24 row, which draws no ring. It does not clear a 2px-inset focus ring cleanly inside a chrome control. Section 1 settles what a key looks like inside a control.</p>
 <div class="spec">
   <div class="row">
-    <figure><span class="kc">⌘↩</span><figcaption>keycap</figcaption></figure>
-    <figure><kbd class="kc"><kbd>⌘</kbd><kbd>K</kbd></kbd><figcaption>chord, one kbd per key</figcaption></figure>
-    <figure><span class="kc">Esc</span><figcaption>keycap</figcaption></figure>
-    <figure class="w240"><div class="mi lrow"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
-    <figure class="w240"><div class="mi lrow is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>
-    <figure class="w240"><div class="mi lrow is-cursor"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>cursor</figcaption></figure>
+    <figure data-page="keycap"><span class="kc">⌘↩</span><figcaption>keycap</figcaption></figure>
+    <figure data-page="keycap"><kbd class="kc"><kbd>⌘</kbd><kbd>K</kbd></kbd><figcaption>chord, one kbd per key</figcaption></figure>
+    <figure data-page="keycap"><span class="kc">Esc</span><figcaption>keycap</figcaption></figure>
+    <figure data-page="list-row" class="w240"><div class="mi lrow"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>list row, rest</figcaption></figure>
+    <figure data-page="list-row" class="w240"><div class="mi lrow is-hover"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>hover</figcaption></figure>
+    <figure data-page="list-row" class="w240"><div class="mi lrow is-cursor"><span class="l">Open a Protocol</span><span class="kc">⌘O</span></div><figcaption>cursor</figcaption></figure>
   </div>
   <div class="row">
-    <figure class="w360"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span><span>Versions</span></div><figcaption>line tabs</figcaption></figure>
+    <figure data-page="line-tabs" class="w360"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span><span>Versions</span></div><figcaption>line tabs</figcaption></figure>
   </div>
 </div>
 
 <!-- ================================================================= -->
 <h2>1 · Button <small>earned by 32 hand-built buttons in Brightfield; the ribbon command is this, laid out in a row</small></h2>
 <p>An optional icon, a label and an optional keycap, in three weights. The default weight is a neutral fill wearing a 0.5px warm surface ring and diffused shadow (<code>--m-shadow-control</code>). The primary weight is the accent fill, for the one action a surface is for. The quiet weight has no fill and no rule until the pointer is on it, and is what a toolbar and the ribbon use. An unavailable button keeps its place and its keycap, and reports its reason for the popover (5).</p>
-<div class="spec"><div class="cap">Default</div>
+<div class="spec" data-page="button"><div class="cap">Default</div>
   <div class="row">
     <figure><span class="btn still"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>rest</figcaption></figure>
     <figure><span class="btn is-hover"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>hover</figcaption></figure>
@@ -1728,13 +1740,13 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   <div class="row">
     <figure><span class="btn primary still"><i class="ic" data-i="player-play"></i>Run<span class="kc">⌘↩</span></span><figcaption>A · rest</figcaption></figure>
     <figure><span class="btn primary is-hover"><i class="ic" data-i="player-play"></i>Run<span class="kc">⌘↩</span></span><figcaption>A · hover</figcaption></figure>
-    <figure><span class="btn primary still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · rest</figcaption></figure>
-    <figure><span class="btn primary is-hover"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · hover</figcaption></figure>
-    <figure><span class="btn primary is-active"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · pressed</figcaption></figure>
-    <figure><span class="btn primary is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · keyboard focus</figcaption></figure>
+    <figure data-page="button"><span class="btn primary still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · rest</figcaption></figure>
+    <figure data-page="button"><span class="btn primary is-hover"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · hover</figcaption></figure>
+    <figure data-page="button"><span class="btn primary is-active"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · pressed</figcaption></figure>
+    <figure data-page="button"><span class="btn primary is-focus still"><i class="ic" data-i="player-play"></i>Run<span class="kc solid">⌘↩</span></span><figcaption>B · keyboard focus</figcaption></figure>
   </div>
 </div>
-<div class="spec"><div class="cap">Quiet<span>the toolbar and ribbon weight</span></div>
+<div class="spec" data-page="button"><div class="cap">Quiet<span>the toolbar and ribbon weight</span></div>
   <div class="row">
     <figure><span class="btn quiet still"><i class="ic" data-i="filter"></i>Filter<span class="kc">F</span></span><figcaption>rest</figcaption></figure>
     <figure><span class="btn quiet is-hover"><i class="ic" data-i="filter"></i>Filter<span class="kc">F</span></span><figcaption>hover</figcaption></figure>
@@ -1747,9 +1759,9 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   <div class="row">
     <figure><span class="btn is-off"><i class="ic" data-i="download"></i>Export<span class="kc">⌘E</span></span><figcaption>A · default</figcaption></figure>
     <figure><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc">J</span></span><figcaption>A · quiet</figcaption></figure>
-    <figure><span class="btn is-off"><i class="ic" data-i="download"></i>Export<span class="kc dim">⌘E</span></span><figcaption>B · default</figcaption></figure>
-    <figure><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span><figcaption>B · quiet</figcaption></figure>
-    <figure><span class="btn primary is-off"><i class="ic" data-i="player-play"></i>Run<span class="kc dim">⌘↩</span></span><figcaption>B · primary</figcaption></figure>
+    <figure data-page="button"><span class="btn is-off"><i class="ic" data-i="download"></i>Export<span class="kc dim">⌘E</span></span><figcaption>B · default</figcaption></figure>
+    <figure data-page="button"><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span><figcaption>B · quiet</figcaption></figure>
+    <figure data-page="button"><span class="btn primary is-off"><i class="ic" data-i="player-play"></i>Run<span class="kc dim">⌘↩</span></span><figcaption>B · primary</figcaption></figure>
   </div>
 </div>
 <p class="pick"><b>Pick: A for the key inside a control.</b> It keeps the keycap's look, its foot included, and the ribbon keeps its 24 rung. It does mean the keycap has two sizes, 21 in a row and 16 in a control, which the chrome guideline's "it keeps the key chip's size" has to be rewritten to allow; the alternative that keeps one size is to make every keycap 16. B has no overlap by construction and loses the cap. C keeps everything and no longer fits the 32 band.</p>
@@ -1760,7 +1772,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>2 · Text field <small>earned by 14 hand-built inputs; wraps egui's own text editing</small></h2>
 <p>The guideline already fixes most of this: a field is a sunken fill over a 1px rule, and while it has the keys the rule is 2px in the focus ink. What is open is whether the fill is also boxed, as the mockups drew it. A field carries an optional leading icon and an optional unit. It draws its own message line beneath, for help or an error; its label is laid out by the form that holds it.</p>
-<div class="spec"><div class="cap">A<span>a rule under the fill</span></div>
+<div class="spec" data-page="text-field"><div class="cap">A<span>a rule under the fill</span></div>
   <div class="row">
     <figure><div class="fld"><span class="v ph">Name</span></div><figcaption>empty, with placeholder</figcaption></figure>
     <figure><div class="fld is-hover"><span class="v">ranking</span></div><figcaption>hover</figcaption></figure>
@@ -1799,7 +1811,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure><div class="frow"><label>Window</label><div class="fld ek-d"><span class="v">thirty</span><span class="caret"></span><span class="unit">days</span></div><span class="msg err">Enter a whole number of days.</span></div><figcaption>D · the focus rule stacked over the danger rule</figcaption></figure>
   </div>
   <div class="row">
-    <figure><div class="frow"><label>Window</label><div class="fld ek-e"><span class="v">thirty</span><span class="caret"></span><span class="unit">days</span></div><span class="msg err">Enter a whole number of days.</span></div><figcaption>E · the focus ring drawn in the danger ink, all four sides</figcaption></figure>
+    <figure data-page="text-field"><div class="frow"><label>Window</label><div class="fld ek-e"><span class="v">thirty</span><span class="caret"></span><span class="unit">days</span></div><span class="msg err">Enter a whole number of days.</span></div><figcaption>E · the focus ring drawn in the danger ink, all four sides</figcaption></figure>
     <figure><div class="frow"><label>Window</label><div class="fld ek-f"><span class="v">thirty</span><span class="caret"></span><span class="unit">days</span></div><span class="msg err">Enter a whole number of days.</span></div><figcaption>F · the danger foot over a red wash</figcaption></figure>
   </div>
 </div>
@@ -1809,7 +1821,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>3 · Ribbon tabs &nbsp;and&nbsp; 4 · Ribbon row</h2>
 <p>The stage tabs, then the contextual tab set apart by a divider and a tint and named for the focused activity and node. The row beneath holds quiet buttons (1) in groups divided by a rule, in a 36 band (<code>--m-band-height</code>) with its contents at the 28 rung (<code>--m-control-md</code>). The open tab must not read as a line tab, whose mark is a bar under the word.</p>
-<div class="spec"><div class="cap">A<span>the open tab is a cell joined to the command row</span></div>
+<div class="spec" data-page="ribbon"><div class="cap">A<span>the open tab is a cell joined to the command row</span></div>
   <figure class="wide"><div class="rib a">
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab open">Shape</span><span class="rtab is-hover">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
     <div class="rrow">
@@ -1846,7 +1858,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <div class="rtabs"><span class="rtab">Bring in</span><span class="rtab sel">Shape</span><span class="rtab">Model</span><span class="rtab">Publish</span><span class="rsep"></span><span class="rtab ctx">Grid · ranking</span></div>
   </div><figcaption>collapsed</figcaption></figure>
 </div>
-<div class="spec"><div class="cap">The row as it narrows<span>labels are dropped from the right until it fits; the icon and the key remain</span></div>
+<div class="spec" data-page="ribbon"><div class="cap">The row as it narrows<span>labels are dropped from the right until it fits; the icon and the key remain</span></div>
   <figure><div class="rib a"><div class="rrow" style="overflow: visible">
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="filter"></i>Filter<span class="kc">F</span></span><span class="btn quiet bare still"><i class="ic" data-i="arrows-sort"></i>Sort<span class="kc">S</span></span><span class="btn quiet bare still"><i class="ic" data-i="eye-off"></i>Hide<span class="kc">H</span></span></div>
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="math-function"></i>Derive<span class="kc">D</span></span><span class="btn quiet bare is-off"><i class="ic" data-i="arrows-join"></i><span class="kc dim">J</span></span><span class="btn quiet bare still"><i class="ic" data-i="sum"></i><span class="kc">G</span></span></div>
@@ -1859,7 +1871,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="trash"></i><span class="kc">⌫</span></span></div>
   </div></div><figcaption>narrowest: every label dropped</figcaption></figure>
 </div>
-<div class="spec"><div class="cap">Key tips on<span>composed from the keycap; not a component of its own</span></div>
+<div class="spec" data-page="ribbon"><div class="cap">Key tips on<span>composed from the keycap; not a component of its own</span></div>
   <figure class="wide"><div class="rib a">
     <div class="rtabs"><span class="rtab tipped">Bring in<span class="kc tip">B</span></span><span class="rtab open tipped">Shape<span class="kc tip">S</span></span><span class="rtab tipped">Model<span class="kc tip">M</span></span><span class="rtab tipped">Publish<span class="kc tip">P</span></span><span class="rsep"></span><span class="rtab ctx tipped">Grid · ranking<span class="kc tip">G</span></span></div>
     <div class="rrow" style="overflow: visible">
@@ -1882,12 +1894,12 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <p>An overlay card anchored below a rect, or above it when there is no room below, holding any body. It casts the overlay shadow (<code>--m-shadow-overlay</code>), not the modal's (<code>--m-shadow-modal</code>), and has no arrow. The reason form is one sentence and, when given, the command's keycap. The width scale has only the modal's 480 and 560, which are too wide for a sentence, so a popover width is a new token.</p>
 <div class="spec">
   <div class="row" style="align-items: flex-start">
-    <figure><div class="anchor"><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span><div class="pop reason"><p>Join needs a second table. Bring one in first.</p><span class="kc">J</span></div></div><figcaption>240, below its anchor</figcaption></figure>
+    <figure data-page="popover"><div class="anchor"><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span><div class="pop reason"><p>Join needs a second table. Bring one in first.</p><span class="kc">J</span></div></div><figcaption>240, below its anchor</figcaption></figure>
     <figure><div class="anchor"><span class="btn quiet is-off"><i class="ic" data-i="arrows-join"></i>Join<span class="kc dim">J</span></span><div class="pop reason wide"><p>Join needs a second table. Bring one in first.</p><span class="kc">J</span></div></div><figcaption>320</figcaption></figure>
-    <figure><div class="anchor up"><span class="btn quiet is-off"><i class="ic" data-i="file-import"></i>Publish<span class="kc dim">⌘P</span></span><div class="pop reason"><p>Nothing has run yet, so there is nothing to publish.</p></div></div><figcaption>above its anchor, no keycap</figcaption></figure>
+    <figure data-page="popover"><div class="anchor up"><span class="btn quiet is-off"><i class="ic" data-i="file-import"></i>Publish<span class="kc dim">⌘P</span></span><div class="pop reason"><p>Nothing has run yet, so there is nothing to publish.</p></div></div><figcaption>above its anchor, no keycap</figcaption></figure>
   </div>
   <div class="row" style="align-items: flex-start">
-    <figure><div class="anchor"><span class="rtab sel" style="background: var(--m-neutral-bg-hover)">Shape</span><div class="pop body"><div class="rrow" style="box-shadow: none">
+    <figure data-page="popover"><div class="anchor"><span class="rtab sel" style="background: var(--m-neutral-bg-hover)">Shape</span><div class="pop body"><div class="rrow" style="box-shadow: none">
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="filter"></i>Filter<span class="kc">F</span></span><span class="btn quiet bare still"><i class="ic" data-i="arrows-sort"></i>Sort<span class="kc">S</span></span></div>
       <div class="rgrp"><span class="btn quiet bare still"><i class="ic" data-i="math-function"></i>Derive<span class="kc">D</span></span></div></div></div></div><figcaption>any body: the collapsed ribbon's row, dropped from its tab</figcaption></figure>
   </div>
@@ -1898,7 +1910,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>6 · Segmented control <small>the activity switcher</small></h2>
 <p>A small set of mutually exclusive options in a pane header, each with its keycap. It must not read as a tab strip. Because it carries keycaps it fills the header's 28 (<code>--m-control-md</code>); without them it draws at 24 (<code>--m-control-sm</code>).</p>
-<div class="spec"><div class="cap">Settled look (29 December 2026)<span>gliding concentric 4px inset pill on a sunken 6px ringed track; 10px slot padding (8px inside the pill)</span></div>
+<div class="spec" data-page="segmented"><div class="cap">Settled look (29 December 2026)<span>gliding concentric 4px inset pill on a sunken 6px ringed track; 10px slot padding (8px inside the pill)</span></div>
   <div class="row">
     <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt" aria-checked="false">Model<span class="kc">M</span></span></div><figcaption>Grid selected (28 rung)</figcaption></figure>
     <figure><div class="lseg"><span class="lseg-opt" aria-checked="true">Grid<span class="kc">G</span></span><span class="lseg-opt is-hover" aria-checked="false">Chart<span class="kc">C</span></span><span class="lseg-opt is-off" aria-checked="false">Model<span class="kc dim">M</span></span></div><figcaption>Chart hovered; Model unavailable</figcaption></figure>
@@ -1931,7 +1943,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>7 · Section with a count &nbsp;and&nbsp; 8 · Distribution bar</h2>
 <p>A section is a header row (a disclosure, a title, an optional count) and a body drawn only while it is open. The distribution bar draws a column's values in chart ink: equal bins low to high for a number, the top values for a category with the others as one bar, and the missing count in the null ink. The bar under the pointer is reported back, and Brightfield writes the line beneath.</p>
-<div class="spec"><div class="cap">A<span>a small capital label over a hairline, the count at the right</span></div>
+<div class="spec" data-page="section"><div class="cap">A<span>a small capital label over a hairline, the count at the right</span></div>
   <div class="row" style="align-items: flex-start">
     <figure><div class="insp sec a">
       <div class="sech"><i class="ic" data-i="chevron-down"></i><span class="t">Column</span></div>
@@ -1961,10 +1973,10 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 <div class="spec"><div class="cap">Distribution bar<span>candidates for a category's top values</span></div>
   <div class="row" style="align-items: flex-start">
-    <figure class="w240"><div class="dist"><i style="height:92%"></i><i style="height:64%"></i><i style="height:41%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:15%"></i><i style="height:11%"></i><i style="height:8%"></i><i style="height:5%"></i><i style="height:4%"></i><i style="height:3%"></i><i style="height:2%"></i><span class="gap"></span><i class="null" style="height:12%"></i></div><div class="readout"><span>0 to 12,000</span><span>412 missing</span></div><figcaption>a number: twelve bins, then the missing</figcaption></figure>
-    <figure class="w240"><div class="dist"><i style="height:92%"></i><i class="hov" style="height:71%"></i><i style="height:38%"></i><i style="height:20%"></i><i style="height:9%"></i><span class="gap"></span><i class="rest" style="height:26%"></i><span class="gap"></span><i class="null none" style="height:0%"></i></div><div class="readout"><span><b>cask</b></span><span>5,410 rows</span></div><figcaption>A · a category: top five, the others, the missing (none)</figcaption></figure>
+    <figure data-page="distribution-bar" class="w240"><div class="dist"><i style="height:92%"></i><i style="height:64%"></i><i style="height:41%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:15%"></i><i style="height:11%"></i><i style="height:8%"></i><i style="height:5%"></i><i style="height:4%"></i><i style="height:3%"></i><i style="height:2%"></i><span class="gap"></span><i class="null" style="height:12%"></i></div><div class="readout"><span>0 to 12,000</span><span>412 missing</span></div><figcaption>a number: twelve bins, then the missing</figcaption></figure>
+    <figure data-page="distribution-bar" class="w240"><div class="dist"><i style="height:92%"></i><i class="hov" style="height:71%"></i><i style="height:38%"></i><i style="height:20%"></i><i style="height:9%"></i><span class="gap"></span><i class="rest" style="height:26%"></i><span class="gap"></span><i class="null none" style="height:0%"></i></div><div class="readout"><span><b>cask</b></span><span>5,410 rows</span></div><figcaption>A · a category: top five, the others, the missing (none)</figcaption></figure>
     <figure class="w240"><div style="height: var(--m-row-preview); display: flex; align-items: flex-end"><div class="stack" style="width: 100%"><i style="flex:38"></i><i class="hov" style="flex:28"></i><i style="flex:14"></i><i style="flex:7"></i><i style="flex:3"></i><i class="rest" style="flex:8"></i><i class="null" style="flex:2"></i></div></div><div class="readout"><span><b>cask</b></span><span>5,410 rows</span></div><figcaption>B · one stacked bar</figcaption></figure>
-    <figure class="w240"><div class="dist sm"><i style="height:92%"></i><i style="height:64%"></i><i style="height:41%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:15%"></i><i style="height:11%"></i><i style="height:8%"></i><span class="gap"></span><i class="null" style="height:12%"></i></div><figcaption>at the 20 rung, for a column header</figcaption></figure>
+    <figure data-page="distribution-bar" class="w240"><div class="dist sm"><i style="height:92%"></i><i style="height:64%"></i><i style="height:41%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:15%"></i><i style="height:11%"></i><i style="height:8%"></i><span class="gap"></span><i class="null" style="height:12%"></i></div><figcaption>at the 20 rung, for a column header</figcaption></figure>
   </div>
 </div>
 <p class="pick"><b>Pick: A for the section, A for the category.</b> The small capital label is the detail the mockups took from Foundry, and it leaves the pane header as the only grey band in a rail, so a stack of sections reads as one pane. It needs letter-spacing, which no token carries yet. For categories, bars keep one shape for both kinds of column, and a bar's height can be compared where a segment's width in a stack cannot.</p>
@@ -1975,7 +1987,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <p>A list row with a check column, a label, a right-aligned keycap and, for a submenu, a chevron. It takes the list row's three states. Unavailable, it is greyed, keeps its keycap, and still takes the cursor so its reason can be read from the keys. The picker row's disabled state is the same treatment and is not a component of its own.</p>
 <div class="spec">
   <div class="row" style="align-items: flex-start">
-    <figure><div class="pop menu">
+    <figure data-page="menu-item"><div class="pop menu">
       <div class="mi"><span class="chk"></span><span class="l">Sort ascending</span><span class="kc">S</span></div>
       <div class="mi is-hover"><span class="chk"></span><span class="l">Sort descending</span><span class="kc">⇧S</span></div>
       <div class="mi is-cursor"><span class="chk"></span><span class="l">Filter to this value</span><span class="kc">F</span></div>
@@ -1987,8 +1999,8 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
       <div class="mi is-off"><span class="chk"></span><span class="l">Join on this column</span><span class="kc dim">J</span></div>
       <div class="mi is-off is-cursor"><span class="chk"></span><span class="l">Split by delimiter</span><span class="kc dim">⌥S</span></div>
     </div><figcaption>rest, hover, cursor; checked; submenu; unavailable; unavailable with the cursor</figcaption></figure>
-    <figure class="w360"><div class="mi is-pressed"><span class="chk"></span><span class="l">Filter to this value</span><span class="kc">F</span></div><figcaption>pressed</figcaption></figure>
-    <figure class="w360"><div style="width: 100%">
+    <figure data-page="menu-item" class="w360"><div class="mi is-pressed"><span class="chk"></span><span class="l">Filter to this value</span><span class="kc">F</span></div><figcaption>pressed</figcaption></figure>
+    <figure data-page="picker" class="w360"><div style="width: 100%">
       <div class="mi lrow" style="padding-left: var(--m-space-4)"><span class="l">Open a Protocol <span class="d">&nbsp; from a folder</span></span><span class="kc">⌘O</span></div>
       <div class="mi lrow is-off is-cursor" style="padding-left: var(--m-space-4)"><span class="l">Run this step <span class="d">&nbsp; Nothing is focused.</span></span><span class="kc dim">⌘↩</span></div>
     </div><figcaption>the picker row's disabled state: the reason is its detail</figcaption></figure>
@@ -2001,26 +2013,29 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <h2>10 · Step row <small>the spine row, with its state mark and its thin form</small></h2>
 <p>One row per step or table: the graph's edges in a gutter at the leading edge, the state mark on its lane, the name, what it produced, and for a step a timeline bar and a duration. A folded group shows a fold control and its member count. The row has two marks of place. The cursor is the list row's: the row the keys act on. Focused is the node the canvas shows.</p>
 <p>The state mark's shape and ink per state is plain data in <code>meridian-design</code>, so the graph Brightfield draws and this row read one definition. Drawing the mark on its lane, as a commit graph does, is my call; the chrome plan lists the gutter and the mark as separate columns.</p>
+<div class="spec" data-page="step-row"><div class="cap">State marks, settled<span>told apart by shape and ink</span></div>
+  <div class="marks" data-marks="B"></div>
+</div>
 <div class="spec"><div class="cap">State marks<span>candidates</span></div>
-  <div class="marks" id="marks"></div>
+  <div class="marks" data-marks="A B C"></div>
 </div>
 <div class="spec"><div class="cap">A<span>the focused step takes the selection wash</span></div>
   <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa" data-steps="list"></div><figcaption>ranking is focused; rising has the cursor; join_installs is under the pointer; the loads are folded</figcaption></figure></div>
-  <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa" data-steps="states"></div><figcaption>rest · hover · pressed · focused · cursor · focused with the cursor</figcaption></figure></div>
+  <div class="row" data-page="step-row" style="align-items: flex-start"><figure class="wide"><div class="steps fa tb" data-steps="states"></div><figcaption>rest · hover · pressed · focused · cursor · focused with the cursor</figcaption></figure></div>
 </div>
 <div class="spec"><div class="cap">B<span>the focused step has a heavier name and a dot</span></div>
   <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fb" data-steps="list"></div><figcaption>the same list</figcaption></figure></div>
 </div>
-<div class="spec"><div class="cap">The timeline bar<span>candidates: A is the 6 bar drawn above; B is a 12 bar inside a rule, on gridlines</span></div>
-  <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa tb" data-steps="list"></div><figcaption>B · measured from Flight Explainer, whose bar is 16 in a 30 row, ruled, with a 2px corner, over a gridline per interval</figcaption></figure></div>
+<div class="spec" data-page="step-row"><div class="cap">The timeline bar<span>candidates: A is the 6 bar drawn above; B is a 12 bar inside a rule, on gridlines</span></div>
+  <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa tb" data-steps="list"></div><figcaption>B · a bar half the height of its row, ruled, over a gridline per interval</figcaption></figure></div>
 </div>
-<div class="spec"><div class="cap">Readouts<span>a row no click acts on, a row that is going, and a fold no click changes</span></div>
-  <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa" data-steps="readouts"></div><figcaption>ranking is inert, and stays at rest under the pointer · join_installs is struck · the loads show their count without a control</figcaption></figure></div>
+<div class="spec" data-page="step-row"><div class="cap">Readouts<span>a row no click acts on, a row that is going, and a fold no click changes</span></div>
+  <div class="row" style="align-items: flex-start"><figure class="wide"><div class="steps fa tb" data-steps="readouts"></div><figcaption>ranking is inert, and stays at rest under the pointer · join_installs is struck · the loads show their count without a control</figcaption></figure></div>
 </div>
-<div class="spec"><div class="cap">Before a run<span>no row of the list has a timeline, so the list draws no timeline column</span></div>
+<div class="spec" data-page="step-row"><div class="cap">Before a run<span>no row of the list has a timeline, so the list draws no timeline column</span></div>
   <div class="row" style="align-items: flex-start"><figure><div class="steps fa tb" data-steps="unrun" style="width: 240px"></div><figcaption>the names take the column's room and the duration's</figcaption></figure></div>
 </div>
-<div class="spec"><div class="cap">The thin form<span>one mark per step in a 24 cell; composed from the mark, not a component of its own</span></div>
+<div class="spec" data-page="step-row"><div class="cap">The thin form<span>one mark per step in a 24 cell; composed from the mark, not a component of its own</span></div>
   <div class="row" style="align-items: flex-start">
     <figure><div class="thin" data-thin></div><figcaption>ranking focused</figcaption></figure>
     <figure><div class="thin on-frame" data-thin></div><figcaption>on the frame: the frame's hover fill</figcaption></figure>
@@ -2036,6 +2051,25 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>11 · Vertical tab <small>an open place</small></h2>
 <p>One row naming a node and an activity, with a dot while it holds an unsaved draft and a close control shown under the pointer and on the current place. The current mark has to differ from the list row's cursor (a 3px bar on the leading edge) and from a line tab (a bar under the word).</p>
+<div class="spec" data-page="vertical-tab"><div class="cap">Settled look (29 December 2026)<span>a concentric pill in an inset rail</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="lvtabs">
+      <div class="lvt"><span class="l">ranking <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt" aria-selected="true"><span class="l">ranking <em>· Chart</em></span><span class="dirty"></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt is-hover"><span class="l">rising <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt"><span class="l">join_installs <em>· Model</em></span><span class="dirty"></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt is-focus"><span class="l">analytics_30d <em>· Grid</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+    </div><figcaption>rest · current, unsaved · hover · unsaved · keyboard focus</figcaption></figure>
+    <figure><div class="lvtabs">
+      <div class="lvt" aria-selected="true"><span class="l">ranking <em>· Chart</em></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt is-hover"><span class="l">rising <em>· Grid</em></span><span class="x is-hover"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="lvt"><span class="l">analytics_30d <em>· Grid</em></span><span class="x is-focus"><i class="ic xs" data-i="x"></i></span></div>
+    </div><figcaption>current · the close control under the pointer · the close control with the keys</figcaption></figure>
+    <figure><div class="lvtabs">
+      <div class="lvt only is-hover" aria-selected="true"><span class="l">ranking <em>· Chart</em></span><span class="dirty"></span><span class="x"><i class="ic xs" data-i="x"></i></span></div>
+    </div><figcaption>the only place open, under the pointer: no close control, and its room stays empty</figcaption></figure>
+  </div>
+</div>
 <div class="spec"><div class="cap">A<span>the current place is a cell joined to the canvas</span></div>
   <div class="row" style="align-items: flex-start">
     <figure><div class="vwrap"><div class="vtabs a">
@@ -2073,7 +2107,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2>12 · Run status <small>the activity area in the title band's centre</small></h2>
 <p>During a run: the step running, how many are done of how many, and a progress bar. Otherwise: when the Protocol last ran and how long ago, with the state mark for fresh, stale or failed. Before any run: a quiet "Not run yet". It is clickable. Brightfield supplies every word.</p>
-<div class="spec"><div class="cap">A<span>the progress bar runs along the foot</span></div>
+<div class="spec" data-page="run-status"><div class="cap">A<span>the progress bar runs along the foot</span></div>
   <figure class="wide"><div class="band"><span class="rs a"><span class="mk" data-mk="running"></span><b>join_installs</b><span>3 of 7</span><span class="pb"><i style="width:43%"></i></span></span></div><figcaption>running</figcaption></figure>
   <div class="row"></div>
   <figure class="wide"><div class="band"><span class="rs a is-hover"><span class="mk" data-mk="running"></span><b>join_installs</b><span>3 of 7</span><span class="pb"><i style="width:43%"></i></span></span></div><figcaption>running, under the pointer</figcaption></figure>
@@ -2081,7 +2115,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <div class="spec"><div class="cap">B<span>the progress bar inline</span></div>
   <figure class="wide"><div class="band"><span class="rs"><span class="mk" data-mk="running"></span><b>join_installs</b><span class="pb"><i style="width:43%"></i></span><span>3 of 7</span></span></div><figcaption>running</figcaption></figure>
 </div>
-<div class="spec"><div class="cap">The other cases<span>the same in A and B</span></div>
+<div class="spec" data-page="run-status"><div class="cap">The other cases<span>the same in A and B</span></div>
   <figure class="wide"><div class="band"><span class="rs"><span class="mk" data-mk="ok"></span><span>Ran 22 Nov, 14:02</span><span class="q">3 hours ago</span></span></div><figcaption>ran, fresh</figcaption></figure>
   <div class="row"></div>
   <figure class="wide"><div class="band"><span class="rs is-hover"><span class="mk" data-mk="ok"></span><span>Ran 22 Nov, 14:02</span><span class="q">3 hours ago</span></span></div><figcaption>ran, under the pointer: the quiet words take the secondary ink</figcaption></figure>
@@ -2092,7 +2126,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   <div class="row"></div>
   <figure class="wide"><div class="band"><span class="rs"><span class="mk" data-mk="notrun"></span><span class="q">Not run yet</span></span></div><figcaption>not run</figcaption></figure>
 </div>
-<div class="spec"><div class="cap">The teaching message<span>composed from a label and a keycap; not a component of its own</span></div>
+<div class="spec" data-page="run-status"><div class="cap">The teaching message<span>composed from a label and a keycap; not a component of its own</span></div>
   <figure class="wide"><div class="sband"><span><b>Fold group</b> · next time, press</span><span class="kc">⌥F</span><span class="end">19,028 rows</span></div><figcaption>in a status band at the 24 rung, which the keycap needs</figcaption></figure>
 </div>
 <p class="pick"><b>Pick: A.</b> The bar along the foot uses the width the words already take, so the area does not jump when a run starts, and it is the same 2px the tab bar uses.</p>
@@ -2101,7 +2135,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2 id="callout">13 · Callout <small>a boxed message with an icon, a title and a sentence</small></h2>
 <p>An inline box at the panel corner, with a 1px rule in the tone's border ink, a 14px Tabler icon (<code>alert-triangle</code> for warning, <code>info-circle</code> for info), a medium-weight title in primary ink and an optional wrapped body in secondary ink. Takes the full width it is given and casts no shadow. The icon takes step 11 of its scale (<code>--m-amber-11</code>, <code>--m-blue-11</code>) rather than step 9: in light mode <code>--m-warning-border</code> measures 2.32:1 on amber-2 and 2.47:1 on the raised plane, below the 3:1 non-text floor, whereas step 11 clears 4.5:1 on every ground in both modes.</p>
-<div class="spec"><div class="cap">A<span>a step-2 tone wash inside the 1px tone rule</span></div>
+<div class="spec" data-page="callout"><div class="cap">A<span>a step-2 tone wash inside the 1px tone rule</span></div>
   <div class="row" style="align-items: flex-start">
     <figure class="w360"><div class="callout warn"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div><figcaption>warning, title and wrapped body</figcaption></figure>
     <figure class="w360"><div class="callout"><i class="ic" data-i="info-circle"></i><div class="copy"><div class="title">Original files stay where they are</div><div class="desc">Bringing files in copies them into the Protocol folder. Later edits to the originals won't reach this Protocol.</div></div></div><figcaption>info, title and wrapped body</figcaption></figure>
@@ -2118,7 +2152,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 <div class="spec"><div class="cap">In a modal card<span>on the overlay surface, where Brightfield's Save dialog places it</span></div>
   <div class="row" style="align-items: flex-start">
-    <figure class="w360"><div class="mcard"><div class="callout warn"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div></div><figcaption>A · step-2 wash on the overlay surface</figcaption></figure>
+    <figure data-page="callout" class="w360"><div class="mcard"><div class="callout warn"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div></div><figcaption>A · step-2 wash on the overlay surface</figcaption></figure>
     <figure class="w360"><div class="mcard"><div class="callout warn neutral"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div></div><figcaption>B · sunken neutral on the overlay surface</figcaption></figure>
   </div>
 </div>
@@ -2128,7 +2162,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2 id="loading">14 · Loading <small>the Meridian mark forming, in place of a spinner</small></h2>
 <p>Shown where work can pass 100 ms. The motion is the tracked brand animation (<code>brand/motion/form.svg</code> here, its Lottie twin in egui) and nothing redraws it. The words are required, because a mark that has settled for a reader who asked for less motion says the brand and not that anything is happening. In egui the pen never goes under a point, so the strokes hold at the small size.</p>
-<div class="spec"><div class="row">
+<div class="spec" data-page="loading"><div class="row">
   <figure><span class="load"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg"><img class="still-l" alt="" src="../meridian-design/brand/meridian_black.svg"><img class="still-d" alt="" src="../meridian-design/brand/meridian_white.svg">Downloading the map</span><figcaption>beside its words</figcaption></figure>
   <figure><span class="load big"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg"><img class="still-l" alt="" src="../meridian-design/brand/meridian_black.svg"><img class="still-d" alt="" src="../meridian-design/brand/meridian_white.svg">Reading earthquakes_2024.csv</span><figcaption>large, for a pane with nothing else in it</figcaption></figure>
 </div></div>
@@ -2136,7 +2170,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 <!-- ================================================================= -->
 <h2 id="on-frame">On the frame <small>what stands straight on the window's frame</small></h2>
 <p>The frame is darker than the content sheets, and the hover and pressed fills made for a sheet all but vanish on it (1.06:1 in light). A quiet button there takes <code>--m-surface-frame-hover</code> and <code>--m-surface-frame-active</code>; so do the ribbon's tabs when pressed the run status when pointed at, and the thin spine's step marks when pointed at. The filled button is the same on both.</p>
-<div class="spec"><div class="band" style="gap: var(--m-space-5)">
+<div class="spec" data-page="button"><div class="band" style="gap: var(--m-space-5)">
   <span class="btn quiet still on-frame">Share</span><span class="btn quiet still on-frame is-hover">Share, pointed at</span><span class="btn quiet still on-frame is-active">Share, pressed</span><span class="btn primary still">Run<span class="kc solid">⌘↩</span></span>
 </div></div>
 
@@ -2280,8 +2314,12 @@ const STEP_LISTS = { list: LIST, states: STATES, readouts: READOUTS, unrun: UNRU
 document.querySelectorAll('[data-steps]').forEach(el => { el.innerHTML = STEP_LISTS[el.dataset.steps].map(stepRow).join(''); });
 document.querySelectorAll('[data-thin]').forEach(el => { el.innerHTML = ['ok', 'ok', 'ok', 'ok', 'failed', 'stale', 'running', 'notrun'].map((s, i) => `<div class="cell${i === 3 ? ' is-focused' : i === 1 ? ' is-hover' : ''}"><span class="mk">${markSvg(s)}</span></div>`).join(''); });
 const order = ['notrun', 'running', 'ok', 'failed', 'stale'], words = ['not run', 'running', 'ok', 'failed', 'stale'];
-document.getElementById('marks').innerHTML = '<span></span>' + words.map(w => `<span class="h">${w}</span>`).join('') +
-  [['A', 'round, told apart by ink'], ['B', 'told apart by shape and ink'], ['C', 'Tabler icons']].map(([v, t]) => `<span>${v} · <span class="h">${t}</span></span>` + order.map(s => `<span class="mk">${markSvg(s, v)}</span>`).join('')).join('');
+const MARK_SETS = { A: 'round, told apart by ink', B: 'told apart by shape and ink', C: 'Tabler icons' };
+document.querySelectorAll('[data-marks]').forEach(el => {
+  const sets = el.dataset.marks.split(' ');
+  el.innerHTML = '<span></span>' + words.map(w => `<span class="h">${w}</span>`).join('') +
+    sets.map(v => `<span>${sets.length > 1 ? v + ' · ' : ''}<span class="h">${MARK_SETS[v]}</span></span>` + order.map(s => `<span class="mk">${markSvg(s, v)}</span>`).join('')).join('');
+});
 document.querySelectorAll('[data-mk]').forEach(el => { el.innerHTML = markSvg(el.dataset.mk); });
 
 // ---- icons

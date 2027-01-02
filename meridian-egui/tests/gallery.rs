@@ -66,6 +66,46 @@ fn the_gallery_draws_every_section_in_both_modes() {
     }
 }
 
+/// The width a component page gives this crate's drawing when three stand side
+/// by side, and the width it gives a wide one.
+const PART_WIDTHS: [f32; 2] = [420.0, 1300.0];
+
+#[test]
+fn each_part_draws_alone_in_both_modes() {
+    for part in body::PARTS {
+        for mode in MODES {
+            for width in PART_WIDTHS {
+                let mut state = GalleryState::default();
+                state.mode = mode;
+                let mut harness = Harness::builder()
+                    .with_size(egui::vec2(width, 1600.0))
+                    .build_ui_state(
+                        |ui, state| {
+                            assert!(body::show_part(ui, state, part), "{part} is not a part");
+                            assert!(ui.min_rect().height() > 8.0, "{part} drew nothing");
+                        },
+                        state,
+                    );
+                harness.run_steps(4);
+            }
+        }
+    }
+}
+
+/// The measure [`each_part_draws_alone_in_both_modes`] trusts: it reads nothing
+/// when nothing is drawn.
+#[test]
+fn an_unknown_part_draws_nothing() {
+    let mut harness = Harness::builder().build_ui_state(
+        |ui, state| {
+            assert!(!body::show_part(ui, state, "no-such-part"));
+            assert!(ui.min_rect().height() <= 8.0, "{:?}", ui.min_rect());
+        },
+        GalleryState::default(),
+    );
+    harness.run_steps(1);
+}
+
 #[test]
 fn esc_closes_the_open_modal_and_no_popover_under_it_takes_the_key() {
     for mode in MODES {

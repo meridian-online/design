@@ -18,11 +18,12 @@ The single source of truth for how Meridian looks, reads, and feels — across t
 | `meridian-egui/` | The egui adapter and an inventoried set of desktop components (ADR 0011; `meridian-egui/INVENTORY.md`). Takes dependencies of its own; the token crate's contract is unaffected. |
 | `decisions/` | Architecture decision records, ADRs 0001–0013 — the scoping decisions that shaped the system, and the record of every amendment to them. |
 | `guidelines/` | Seven citable pages: identity, density, speed budgets, colour method, typography, icons, chrome. |
-| `components/` | The component sheet, which draws each `meridian-egui` component in every state and both themes, and `file-just-opened.html`, one whole screen for judging the shared values together. |
+| `components/` | The component sheet, which draws each `meridian-egui` component in every state and both themes; the list and the styles the published component pages are built from; and `file-just-opened.html`, one whole screen for judging the shared values together. |
+| `gallery-web/` | The component gallery drawn in a browser by the real crate, for the component pages. Not published as a crate. |
 | `reference/` | [`tokens.md`](reference/tokens.md) — every token, both themes, generated. Not written by hand and not to be edited by hand. |
 | `validation/` | Palette gates and evidence — colour maths runs in CI, never by eye. |
 | `motion/` | The offline generator for brand motion. What it emits lives in `meridian-design/brand/motion/` — two formats from one source, pinned by CI. |
-| `scripts/` | Repo scripts and gates that are not Rust tests: the brand-motion pin, `build-pages.py` (which assembles the published evidence site), and `build-fonts-woff2.py` (the offline script that emits lossless WOFF2 copies beside the bundled TTFs). |
+| `scripts/` | Repo scripts and gates that are not Rust tests: the brand-motion pin, `build-fonts-woff2.py` (the offline script that emits lossless WOFF2 copies beside the bundled TTFs), and the scripts that build the published site: `build-pages.py`, `component_pages.py`, `build-live.sh` and `capture-website.mjs`, with `check-live.mjs` to open every page and try it. |
 
 `meridian-design` is the token crate, and its dependency-free, framework-neutral contract binds **that crate**, not the repository (ADR 0003). Sibling crates live here too and may take dependencies of their own — the first is `meridian-egui`, the egui adapter and desktop primitives (ADR 0011).
 
@@ -41,9 +42,28 @@ The single source of truth for how Meridian looks, reads, and feels — across t
 
 Generated from the crate, not drawn — every chip's fill is the string the web consumes, and a CI gate fails if one is a colour `tokens.css` does not emit. It has a dark twin because the system does; both are pinned byte-for-byte.
 
+## The components
+
+**<https://meridian-online.github.io/design/>** has a page for each component, with three versions of it side by side: the design, as the component sheet draws it; Brightfield's, which is the real component running in the page; and the website's, pictured on [meridian.online](https://meridian.online). A difference between them is there to be seen. Under them each page says when to use the component and when not to, what the keyboard and a screen reader get, and every property it takes.
+
+The pages are for keeping Meridian's own products in line, and are public because there is no reason for them not to be. They are not a library to install: the website draws its components in its own code, from `tokens.css` and the same rules.
+
+To build the site:
+
+```sh
+rustup target add wasm32-unknown-unknown
+scripts/build-live.sh                                    # Brightfield's half; needs wasm-bindgen
+python3 scripts/component_pages.py > target/website.json  # what to picture
+node scripts/capture-website.mjs target/website.json target/pages/website
+(cd motion && python3 build_form.py --explore)           # what the evidence pages read
+python3 scripts/build-pages.py _site && python3 -m http.server -d _site
+```
+
+Any step but the last two can be skipped, and each page says what it is missing. The website is pictured again each week, and whenever `main` changes.
+
 ## The evidence
 
-These pages are published at **<https://meridian-online.github.io/design/>** — the palette review gallery ADR 0006 rests on, and the six harnesses the brand motion was measured with. They were always in the repo and always unreadable without cloning it and serving from the repository root, which is a strange place to keep the evidence for a decision anyone might want to check.
+These pages are published at **<https://meridian-online.github.io/design/evidence.html>** — the palette review gallery ADR 0006 rests on, and the six harnesses the brand motion was measured with. They were always in the repo and always unreadable without cloning it and serving from the repository root, which is a strange place to keep the evidence for a decision anyone might want to check.
 
 ## Looking things up
 

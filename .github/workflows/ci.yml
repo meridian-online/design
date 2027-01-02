@@ -45,12 +45,16 @@ jobs:
         with:
           toolchain: 1.95.0
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
       # `fmt` first: it builds nothing, so a formatting slip reports in seconds.
       - run: cargo fmt --all --check
       # `--all-targets` so the `tests/` gates, the `meridian-egui` harness test
       # and the eframe `gallery` example are all linted and compiled — not just
       # the libs. A lib-only run would never see a broken example.
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # `gallery-web` is empty on every other target, so the line above sees none
+      # of it.
+      - run: cargo clippy -p gallery-web --target wasm32-unknown-unknown -- -D warnings
       # The docs' intra-doc links: a link to a private item, or one that names
       # both a module and a function, is a warning, and denied here.
       - run: cargo doc --workspace --no-deps
