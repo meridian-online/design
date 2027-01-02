@@ -54,27 +54,33 @@ pub use icons::Icon;
 pub mod button;
 pub mod callout;
 pub mod distribution;
+pub mod floating_panel;
 pub mod key_chip;
 pub mod list_row;
 pub mod loading;
 pub mod menu;
 pub mod notify;
+pub mod number_ticker;
 pub mod overlay;
 pub mod picker;
 pub mod popover;
 pub mod query;
 pub mod ribbon;
 pub mod run_status;
+pub mod scroll_area;
 pub mod section;
 pub mod segmented;
+pub mod splitter;
 pub mod step_row;
 pub mod tabs;
 pub mod text_field;
+pub mod tooltip;
 pub mod vertical_tab;
 
 pub use button::{button, Button, ButtonResponse, Weight};
 pub use callout::{Callout, CalloutTone};
 pub use distribution::{distribution_bar, Bars, DistributionBar, DistributionResponse};
+pub use floating_panel::{floating_panel, FloatingPanel, FloatingPanelResponse};
 pub use key_chip::{key_chip, key_chip_with, tooltip_for_action, KeyInk, KeySize};
 pub use list_row::{list_row, ListRow, ListRowResponse, RowHeight, RowState};
 pub use loading::{loading, Loading};
@@ -83,6 +89,7 @@ pub use notify::{
     Notification, NotificationAction, NotificationActionClick, NotificationId, NotificationLayer,
     NotificationLayerResponse, Severity, Toast, ToastLayer,
 };
+pub use number_ticker::{number_ticker, NumberTicker, NumberTickerResponse};
 pub use overlay::{
     card_frame, overlay_frame, ModalChrome, ModalLayer, ModalLayerResponse, ModalWidth,
 };
@@ -96,12 +103,15 @@ pub use ribbon::{
     RibbonTabs, RibbonTabsResponse, TabPick,
 };
 pub use run_status::{run_status, teaching_message, RunStatus};
+pub use scroll_area::{scroll_area, ScrollArea, ScrollAreaResponse, ScrollAxis};
 pub use section::{section, Section, SectionResponse};
 pub use segmented::{segmented, Segmented, SegmentedOption, SegmentedResponse};
+pub use splitter::{splitter, Splitter, SplitterAxis, SplitterResponse};
 pub use step_row::{
     step_mark, step_row, Fold, Gutter, StepEntry, StepMark, StepRow, StepRowResponse, ThinMark,
     Timeline,
 };
 pub use tabs::{line_tabs, LineTabs, LineTabsResponse};
 pub use text_field::{text_field, TextField, TextFieldResponse};
+pub use tooltip::{hover_card, tooltip, HoverCard, HoverCardResponse, Tooltip};
 pub use vertical_tab::{vertical_tab, VerticalTab, VerticalTabResponse};

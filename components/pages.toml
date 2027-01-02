@@ -31,7 +31,11 @@ slugs = ["line-tabs", "vertical-tab", "list-row"]
 
 [[group]]
 title = "Show data"
-slugs = ["section", "distribution-bar", "pane-header", "status-pill"]
+slugs = ["section", "distribution-bar", "pane-header", "status-pill", "number-ticker"]
+
+[[group]]
+title = "Arrange panes"
+slugs = ["floating-panel", "splitter", "scroll-area"]
 
 [[group]]
 title = "Show work under way"
@@ -39,7 +43,7 @@ slugs = ["step-row", "run-status", "loading"]
 
 [[group]]
 title = "Tell someone something"
-slugs = ["callout", "notification", "popover", "modal"]
+slugs = ["callout", "notification", "popover", "tooltip", "hover-card", "modal"]
 
 [[page]]
 slug = "button"
@@ -495,3 +499,141 @@ access = [
   "A press outside closes it.",
 ]
 related = ["popover", "picker", "callout"]
+
+[[page]]
+slug = "floating-panel"
+title = "Floating panel"
+summary = "A lifted sidebar or inspector rail floating on the sidebar tint with 14px corners and soft elevation over a flush canvas."
+items = ["floating_panel"]
+use = [
+  "Chrome rails such as the Welcome sidebar, Protocol spine, and right-hand Inspector.",
+  "Distinct floating surfaces separated from a flush white or charcoal working canvas.",
+]
+avoid = [
+  "Docked data-grid or chart panes inside the working workspace; keep those flush with 1px hairlines.",
+  "Temporary overlays or menus; use a popover.",
+]
+access = [
+  "A pure surface container with no extra tab stop of its own.",
+  "Maintains 4.5:1 muted-text contrast on both light and dark sidebar tints.",
+]
+related = ["splitter", "pane-header", "section"]
+[[page.website]]
+caption = "Dataset explorer, floating sidebar panel"
+url = "/datasets/census/naics_2022"
+selector = "[data-slot='floating-panel']"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+
+[[page]]
+slug = "splitter"
+title = "Splitter"
+summary = "A resizable handle between panes with hover affordance, keyboard arrow resizing, and double-click reset."
+items = ["splitter"]
+use = [
+  "Between a floating sidebar or inspector rail and the working canvas.",
+  "Any docked split where someone needs to widen a long column list or preview.",
+]
+avoid = [
+  "Fixed-width toolbars or bands that should not resize.",
+  "A visual divider with no resize action; draw a 1px hairline.",
+]
+access = [
+  "Announced as a splitter with its current, minimum and maximum size.",
+  "While focused, arrow keys resize (Shift for fine 4px steps), Home and End jump to bounds, and Enter or Space resets to default width.",
+]
+related = ["floating-panel", "scroll-area", "pane-header"]
+
+[[page]]
+slug = "scroll-area"
+title = "Scroll area"
+summary = "A scrollable region with a quiet floating thumb that suppresses entrance fades under reduced motion."
+items = ["scroll_area"]
+use = [
+  "Long rails, inspector panels, and lists that exceed the viewport height.",
+  "Anywhere a stock scrollbar would otherwise animate opacity or width across frames when reduced motion is enabled.",
+]
+avoid = [
+  "Short bodies that fit comfortably without scrolling.",
+  "Nesting two scroll areas along the same axis.",
+]
+access = [
+  "Zeroes scrollbar animation time under reduced motion so the thumb appears immediately with zero idle repaints.",
+  "Preserves standard wheel, trackpad and keyboard scrolling inside the body.",
+]
+related = ["floating-panel", "splitter", "list-row"]
+
+[[page]]
+slug = "tooltip"
+title = "Tooltip"
+summary = "A short delayed hover or focus hint pairing plain words with an optional single keycap."
+items = ["tooltip"]
+use = [
+  "Icon-only buttons and compact toolbar controls whose shortcut or full verb is worth learning.",
+  "Short labels that fit on one line without interactive controls inside.",
+]
+avoid = [
+  "Rich previews or multi-line summaries; use a hover card.",
+  "Reasons why a command is unavailable; use a reason popover.",
+]
+access = [
+  "Announced as a tooltip and shown immediately when its trigger receives keyboard focus.",
+  "Pressing Esc dismisses it immediately without moving focus off the trigger.",
+]
+related = ["hover-card", "popover", "keycap"]
+[[page.website]]
+caption = "Dataset explorer, control tooltip"
+url = "/datasets/census/naics_2022"
+selector = "[data-slot='tooltip']"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+
+[[page]]
+slug = "hover-card"
+title = "Hover card"
+summary = "An anchored preview card for truncated names and column summaries that stays open under the pointer."
+items = ["hover_card"]
+use = [
+  "Revealing full truncated column or file names alongside type, missingness, or range facts.",
+  "Read-mostly summaries that someone can glance at without opening a modal.",
+]
+avoid = [
+  "Short one-line shortcut hints; use a tooltip.",
+  "Actions that require confirmation before continuing; use a popover or modal.",
+]
+access = [
+  "Pressing Esc dismisses the card and restores keyboard focus directly to its trigger.",
+  "Snaps on frame zero under reduced motion and settles to zero idle repaints.",
+]
+related = ["tooltip", "popover", "pane-header"]
+[[page.website]]
+caption = "Dataset explorer, column hover card"
+url = "/datasets/census/naics_2022"
+selector = "[data-slot='hover-card']"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+
+[[page]]
+slug = "number-ticker"
+title = "Number ticker"
+summary = "A bounded 320 ms eased numeric counter with thousands grouping and instant reduced-motion snap."
+items = ["number_ticker"]
+use = [
+  "Live row totals, filter match counts, and summary metrics that update as data changes.",
+  "Keeping surrounding layout steady while counts roll to their new figure.",
+]
+avoid = [
+  "Static dates, identifiers, or codes that never count up or down.",
+  "Rapid per-frame telemetry where animation would lag behind live values.",
+]
+access = [
+  "Announces the target value once rather than per animation frame.",
+  "Snaps immediately under reduced motion and stops requesting repaints once settled.",
+]
+related = ["status-pill", "run-status", "distribution-bar"]
+[[page.website]]
+caption = "Dataset explorer, live row count"
+url = "/datasets/census/naics_2022"
+selector = "[data-slot='number-ticker']"
+width = 1440
+waitFor = "div.not-prose input[type=number]"

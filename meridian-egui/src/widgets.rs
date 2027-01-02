@@ -50,8 +50,9 @@ pub(crate) fn medium_family(ui: &egui::Ui) -> egui::FontFamily {
     }
 }
 
-/// One inspector field: a muted uppercase label, the value beside it in the
-/// panel's shared column, and an optional one-line explainer under the value.
+/// One inspector field: a muted sentence-case label (rendered as passed), the
+/// value beside it in the panel's shared column, and an optional one-line
+/// explainer under the value.
 ///
 /// `mono` picks the face the *value* is set in — true for a value the reader
 /// compares character by character (an address, a hash), false for prose.
@@ -81,7 +82,7 @@ pub fn field_row(
 
     let mut split_x = left_x;
     let row = ui.horizontal(|ui| {
-        let label_response = ui.label(RichText::new(label.to_uppercase()).color(muted));
+        let label_response = ui.label(RichText::new(label).color(muted));
 
         // Register what this row's label wants; consume what the whole scope
         // agreed on last frame.

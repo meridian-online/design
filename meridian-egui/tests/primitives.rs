@@ -65,7 +65,7 @@ fn field_rows_inside_a_scope_share_one_value_column() {
     assert_eq!(bx, cx, "all rows of the scope share the column");
 
     // The column clears the widest label: the value never overlaps it.
-    let wide_label_right = harness.get_by_label("A MUCH LONGER LABEL").rect().right();
+    let wide_label_right = harness.get_by_label("a much longer label").rect().right();
     assert!(
         bx >= wide_label_right,
         "the shared column ({bx}) starts after the widest label ({wide_label_right})"

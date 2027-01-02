@@ -404,6 +404,75 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .rs.a .pb, .rs.a .pb i { border-radius: var(--m-radius-none); }
 .band, .sband, .rrow, .ltabs, .dist i, .stack i { border-radius: var(--m-radius-none); }
 
+/* ---------- settled section 0 additions: query-line, status-pill, notification, modal ---------- */
+.qline { display: flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-lg); width: 280px; padding: 0 var(--m-space-4); background: var(--m-surface-sunken); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-control); color: var(--m-text-primary); border-radius: var(--m-radius-none); }
+.qline .prompt { color: var(--m-text-muted); }
+.qline .ph { color: var(--m-text-placeholder); }
+.qline.is-focus { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-border-focus); }
+
+.pcard { width: 280px; background: var(--m-surface-raised); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-card); border-radius: var(--m-radius-panel); overflow: hidden; }
+.pcard .kv { padding: var(--m-space-4) var(--m-space-5); }
+.pcard .kv .mono { font-family: var(--m-font-mono), monospace; font-feature-settings: "calt" 0; }
+.pcard .kv .exp { grid-column: 2; font-size: var(--m-font-size-chart); color: var(--m-text-muted); margin-top: calc(-1 * var(--m-space-1)); }
+
+.spill { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-xs); padding: 0 var(--m-space-3); border-radius: var(--m-radius-chip); border: var(--m-surface-ring) solid var(--m-neutral-border); background: var(--m-neutral-bg); color: var(--m-neutral-fg); white-space: nowrap; }
+.spill.ok { background: var(--m-success-bg); border-color: var(--m-success-border); color: var(--m-success-fg); }
+.spill.warn { background: var(--m-warning-bg); border-color: var(--m-warning-border); color: var(--m-warning-fg); }
+.spill.err { background: var(--m-danger-bg); border-color: var(--m-danger-border); color: var(--m-danger-fg); }
+
+.nbnr { width: 320px; background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-space-4) var(--m-space-5); display: flex; flex-direction: column; gap: var(--m-space-3); }
+.nbnr .nhd { display: flex; align-items: center; gap: var(--m-space-3); }
+.nbnr .ndot { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); flex: none; background: var(--m-warning-bg); }
+.nbnr .ndot.info { background: var(--m-info-bg); }
+.nbnr .ntitle { font-weight: 500; color: var(--m-text-primary); flex: 1; }
+.nbnr .nbody { color: var(--m-text-secondary); padding-left: calc(var(--m-dot) + var(--m-space-3)); }
+.nbnr .nacts { display: flex; gap: var(--m-control-gap); padding-left: calc(var(--m-dot) + var(--m-space-3)); }
+.ntoast { display: inline-flex; align-items: center; gap: var(--m-space-3); max-width: 320px; background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-space-3) var(--m-space-4); color: var(--m-text-primary); }
+.ntoast .ndot { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); flex: none; background: var(--m-info-bg); }
+
+.mcard .mtitle { font-weight: 600; color: var(--m-text-primary); }
+.mcard .mbody { color: var(--m-text-secondary); }
+.mcard .mfoot { display: flex; justify-content: flex-end; align-items: center; gap: var(--m-space-4); }
+.mcard .mhint { display: inline-flex; align-items: center; gap: var(--m-space-2); font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
+
+/* ---------- 15. floating panel, splitter, scroll area, tooltip, hover card, number ticker ---------- */
+.fstage { background: var(--m-surface-app); border: var(--m-hairline) solid var(--m-border-subtle); border-radius: var(--m-radius-panel); padding: var(--m-floating-inset); display: flex; gap: var(--m-floating-inset); width: 420px; }
+.fpanel { background: var(--m-surface-sidebar); box-shadow: var(--m-shadow-floating-panel); border-radius: var(--m-radius-floating-panel); padding: var(--m-panel-padding); width: 200px; display: flex; flex-direction: column; gap: var(--m-space-2); }
+.fpanel .ftitle { font-weight: 500; color: var(--m-text-primary); }
+.fpanel .fmeta { font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
+.fcanvas { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--m-text-muted); font-size: var(--m-font-size-chart); }
+
+.splitwrap { display: inline-flex; align-items: stretch; height: 96px; background: var(--m-surface-app); border: var(--m-hairline) solid var(--m-border-subtle); border-radius: var(--m-radius-panel); overflow: hidden; }
+.splitpane { width: 88px; background: var(--m-surface-sidebar); display: flex; align-items: center; justify-content: center; font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
+.splitpane.main { background: var(--m-surface-app); width: 112px; }
+.split { width: var(--m-space-4); position: relative; display: flex; align-items: center; justify-content: center; flex: none; }
+.split::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: var(--m-hairline); transform: translateX(-50%); background: var(--m-border-subtle); }
+.split .grip { width: 3px; height: var(--m-control-md); border-radius: var(--m-radius-full); background: transparent; position: relative; z-index: 1; }
+.split.is-hover .grip { background: var(--m-border-strong); }
+.split.is-active::before, .split.is-focus::before { background: var(--m-border-focus); }
+.split.is-active .grip, .split.is-focus .grip { background: var(--m-border-focus); }
+.split.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); border-radius: var(--m-radius-chip); }
+
+.sarea { position: relative; width: 220px; height: 112px; background: var(--m-surface-sidebar); box-shadow: var(--m-shadow-card); border-radius: var(--m-radius-panel); padding: var(--m-space-2) var(--m-space-5) var(--m-space-2) var(--m-space-4); overflow: hidden; display: flex; flex-direction: column; gap: var(--m-space-1); }
+.sarea .srow-item { height: var(--m-row-grid); display: flex; align-items: center; justify-content: space-between; color: var(--m-text-primary); font-variant-numeric: tabular-nums; }
+.sarea .srow-item span:last-child { color: var(--m-text-muted); }
+.sarea .sbar { position: absolute; top: var(--m-space-3); right: var(--m-space-1); width: 2px; height: 42px; border-radius: var(--m-radius-full); background: var(--m-border-strong); opacity: 0.45; }
+.sarea.is-hover .sbar, .sarea.is-reduced .sbar { width: 6px; opacity: 0.65; }
+
+.ttip { display: inline-flex; align-items: center; gap: var(--m-space-3); padding: var(--m-space-2) var(--m-space-3); background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); color: var(--m-text-primary); white-space: nowrap; }
+
+.hcard { width: var(--m-popover-width); background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-panel-padding); display: flex; flex-direction: column; gap: var(--m-space-2); }
+.hcard .htitle { font-weight: 500; color: var(--m-text-primary); }
+.hcard .hsub { font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
+.hcard .hrule { height: var(--m-hairline); background: var(--m-border-divider-overlay); }
+.hcard .hbody { color: var(--m-text-secondary); }
+
+.ntick-row { display: inline-flex; align-items: baseline; gap: var(--m-space-5); padding: var(--m-space-3) var(--m-space-4); background: var(--m-surface-raised); box-shadow: var(--m-shadow-card); border-radius: var(--m-radius-panel); }
+.ntick { font-variant-numeric: tabular-nums; color: var(--m-text-primary); }
+.ntick.strong { font-weight: 500; }
+.ntick.mono { font-family: var(--m-font-mono), monospace; font-feature-settings: "calt" 0; }
+.ntick.muted { color: var(--m-text-secondary); }
+
 /* =========================================================================
    Theme visibility and reduced motion parity
    ========================================================================= */
@@ -1695,6 +1764,39 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     <figure data-page="line-tabs" class="w360"><div class="ltabs"><span class="on">Run log</span><span>Problems</span><span>Editor</span><span>Versions</span></div><figcaption>line tabs</figcaption></figure>
   </div>
 </div>
+<div class="spec"><div class="cap">Also in the crate<span>query line, pane header and field rows, status pills, notifications and modal card</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure data-page="query-line"><div class="qline"><span class="prompt">›</span><span class="ph">Search…</span></div><figcaption>query line, rest</figcaption></figure>
+    <figure data-page="query-line"><div class="qline is-focus"><span class="prompt">›</span><span>ranking</span><span class="caret"></span></div><figcaption>has the keys</figcaption></figure>
+  </div>
+  <div class="row" style="align-items: flex-start">
+    <figure data-page="pane-header"><div class="pcard">
+      <div class="phead"><i class="ic" data-i="table"></i><span class="t">ranking</span><span class="end">19,028 rows</span></div>
+      <div class="kv"><span class="k">Address</span><span class="mono">example/things</span><span class="exp">where it lives</span><span class="k">Rows</span><span class="n">19,028</span></div>
+    </div><figcaption>pane header over sentence-case field rows</figcaption></figure>
+    <figure data-page="status-pill"><div class="row" style="gap: var(--m-space-3)">
+      <span class="spill ok"><i class="ic xs" data-i="circle-check"></i>ok</span>
+      <span class="spill"><i class="ic xs" data-i="clock"></i>waiting</span>
+      <span class="spill warn"><i class="ic xs" data-i="alert-triangle"></i>stale</span>
+      <span class="spill err"><i class="ic xs" data-i="circle-x"></i>failed</span>
+    </div><figcaption>status pills in four roles</figcaption></figure>
+  </div>
+  <div class="row" style="align-items: flex-start">
+    <figure data-page="notification"><div class="nbnr">
+      <div class="nhd"><span class="ndot"></span><span class="ntitle">A source has changed</span><span class="btn quiet icon-only sm"><i class="ic xs" data-i="x"></i></span></div>
+      <div class="nbody">Run the Protocol again to bring its tables up to date.</div>
+      <div class="nacts"><span class="btn primary still sm">Run now</span><span class="btn still sm">View diff</span></div>
+    </div><figcaption>persistent notification banner</figcaption></figure>
+    <figure data-page="notification"><div class="ntoast"><span class="ndot"></span><span>Copied the address</span></div><figcaption>transient toast</figcaption></figure>
+  </div>
+  <div class="row" style="align-items: flex-start">
+    <figure data-page="modal" class="w360"><div class="mcard">
+      <div class="mtitle">Jump to asset</div>
+      <div class="mbody">The one modal card every overlay and confirmation shares across narrow, default and sheet rungs.</div>
+      <div class="mfoot"><span class="mhint"><span class="kc">Enter</span>run</span><span class="mhint"><span class="kc">Esc</span>close</span></div>
+    </div><figcaption>modal card with keycap footer hints</figcaption></figure>
+  </div>
+</div>
 
 <!-- ================================================================= -->
 <h2>1 · Button <small>earned by 32 hand-built buttons in Brightfield; the ribbon command is this, laid out in a row</small></h2>
@@ -2167,6 +2269,77 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   <figure><span class="load"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg"><img class="still-l" alt="" src="../meridian-design/brand/meridian_black.svg"><img class="still-d" alt="" src="../meridian-design/brand/meridian_white.svg">Downloading the map</span><figcaption>beside its words</figcaption></figure>
   <figure><span class="load big"><img class="l" alt="" src="../meridian-design/brand/motion/form.svg"><img class="d" alt="" src="../meridian-design/brand/motion/form_dark.svg"><img class="still-l" alt="" src="../meridian-design/brand/meridian_black.svg"><img class="still-d" alt="" src="../meridian-design/brand/meridian_white.svg">Reading earthquakes_2024.csv</span><figcaption>large, for a pane with nothing else in it</figcaption></figure>
 </div></div>
+
+<!-- ================================================================= -->
+<h2 id="layout-and-overlays">15 · Floating panels, splitters, scroll areas, overlays, and counters</h2>
+<p>Layout chrome and micro-interaction primitives built for Crisp Studio: floating rails lifted above the flush working canvas, keyboard-accessible splitters with double-click reset, reduced-motion-safe scrollbars, anchored tooltips and hover cards that unwind on Escape, and bounded 320 ms rolling numeric counters.</p>
+<div class="spec" data-page="floating-panel"><div class="cap">Floating panel<span>14px corner, 12px outer inset, sidebar tint and diffused elevation over the flush canvas</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="fstage">
+      <div class="fpanel"><div class="ftitle">Recent Protocols</div><div class="fmeta">earthquakes_2024 · 3 tables</div><div class="fmeta">census_naics · 19,028 rows</div></div>
+      <div class="fcanvas">Flush working canvas</div>
+    </div><figcaption>floating sidebar rail beside a flush canvas</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="splitter"><div class="cap">Splitter<span>1px hairline at rest; centred grip pill on hover, drag or keyboard focus; double-click resets</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="splitwrap"><div class="splitpane">Sidebar</div><div class="split"><span class="grip"></span></div><div class="splitpane main">Canvas</div></div><figcaption>rest</figcaption></figure>
+    <figure><div class="splitwrap"><div class="splitpane">Sidebar</div><div class="split is-hover"><span class="grip"></span></div><div class="splitpane main">Canvas</div></div><figcaption>hover</figcaption></figure>
+    <figure><div class="splitwrap"><div class="splitpane">Sidebar</div><div class="split is-focus"><span class="grip"></span></div><div class="splitpane main">Canvas</div></div><figcaption>active / keyboard focus</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="scroll-area"><div class="cap">Scroll area<span>quiet floating thumb; holds fixed width and suppresses fade repaints under reduced motion</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="sarea">
+      <div class="srow-item"><span>install_count</span><span>whole number</span></div>
+      <div class="srow-item"><span>growth_30d</span><span>decimal</span></div>
+      <div class="srow-item"><span>package_name</span><span>words</span></div>
+      <div class="srow-item"><span>updated_at</span><span>date</span></div>
+      <span class="sbar"></span>
+    </div><figcaption>rest, quiet floating thumb</figcaption></figure>
+    <figure><div class="sarea is-reduced">
+      <div class="srow-item"><span>install_count</span><span>whole number</span></div>
+      <div class="srow-item"><span>growth_30d</span><span>decimal</span></div>
+      <div class="srow-item"><span>package_name</span><span>words</span></div>
+      <div class="srow-item"><span>updated_at</span><span>date</span></div>
+      <span class="sbar"></span>
+    </div><figcaption>hovered or reduced motion (steady full width)</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="tooltip"><div class="cap">Tooltip<span>delayed hover or immediate focus hint pairing plain words with a single keycap</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="anchor">
+      <span class="btn primary still"><i class="ic" data-i="player-play"></i>Run</span>
+      <div class="ttip"><span>Run the Protocol</span><span class="kc">⌘↩</span></div>
+    </div><figcaption>below trigger, with keycap</figcaption></figure>
+    <figure><div class="anchor">
+      <span class="btn quiet icon-only still"><i class="ic" data-i="refresh"></i></span>
+      <div class="ttip"><span>Refresh sources</span></div>
+    </div><figcaption>plain label only</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="hover-card"><div class="cap">Hover card<span>anchored preview that stays open under the pointer and restores focus on Escape</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="anchor">
+      <span class="btn quiet still">install_count</span>
+      <div class="hcard">
+        <div class="htitle">install_count</div>
+        <div class="hsub">whole number · 19,028 rows</div>
+        <div class="hrule"></div>
+        <div class="hbody">412 missing values (2.2%). Range 0 to 12,000.</div>
+      </div>
+    </div><figcaption>column summary preview below trigger</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="number-ticker"><div class="cap">Number ticker<span>320 ms ease-out counter with thousands grouping; snaps on frame zero under reduced motion</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="ntick-row">
+      <span class="ntick strong">19,028 rows</span>
+      <span class="ntick muted">+142</span>
+      <span class="ntick mono">98.4%</span>
+    </div><figcaption>tabular counts and decimal metrics</figcaption></figure>
+  </div>
+</div>
 
 <!-- ================================================================= -->
 <h2 id="on-frame">On the frame <small>what stands straight on the window's frame</small></h2>
