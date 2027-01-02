@@ -30,14 +30,14 @@ There are four kinds, and a column wears its kind's colours wherever it appears:
 
 | Kind | Mode | Name and values | Glyph, bars and header rule | Wash |
 |---|---|---|---|---|
-| Number | light | `#0a612e` | `#218a45` | `#f3f7f4` |
-| | dark | `#6fd087` | `#219047` | `#171b16` |
-| Words | light | `#0a567c` | `#3f93cb` | `#f3f7f8` |
-| | dark | `#78c3f7` | `#4a9cd4` | `#161a1c` |
-| Date and time | light | `#56468c` | `#6a55b8` | `#f6f5f8` |
-| | dark | `#b5acd9` | `#7c63d6` | `#1c191e` |
-| Place | light | `#a8234c` | `#ee4e89` | `#fdf4f7` |
-| | dark | `#fb99b0` | `#ec568b` | `#23181a` |
+| Number | light | `#106337` | `#218a45` | `#f6faf8` |
+| | dark | `#6fd087` | `#219047` | `#181e1a` |
+| Words | light | `#075985` | `#3f93cb` | `#f6fafc` |
+| | dark | `#78c3f7` | `#4a9cd4` | `#17202a` |
+| Date and time | light | `#514490` | `#6a55b8` | `#f9f8fc` |
+| | dark | `#b7afde` | `#7c63d6` | `#1d1f2b` |
+| Place | light | `#803922` | `#923719` | `#fbf7f6` |
+| | dark | `#fd9e84` | `#e04e24` | `#231a18` |
 
 - **Words covers** true or false, UUIDs and enums. A nested or binary column has no kind and stays neutral.
 - **The host decides a column's kind;** this system decides what the kind looks like.

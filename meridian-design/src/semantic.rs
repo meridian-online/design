@@ -42,13 +42,14 @@ use crate::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT, KIND_DARK, KIND_LIGHT, STA
 /// spelling `0x00, 0x00, 0x00` inline.
 const BLACK: Rgba = Rgba::from_u8(0x00, 0x00, 0x00, 0xff);
 
-/// The place kind's cell ink and light wash. The other three kinds take their
-/// inks from a scale step or a flattened hue; no scale carries pink. Light's
-/// wash is approved as this value rather than as a flattened hue. Dark's ink
-/// sits at the lightness of the dark scales' step 11, where the other three are.
-const PLACE_INK_LIGHT: Rgba = Rgba::from_u8(0xa8, 0x23, 0x4c, 0xff);
-const PLACE_WASH_LIGHT: Rgba = Rgba::from_u8(0xfd, 0xf4, 0xf7, 0xff);
-const PLACE_INK_DARK: Rgba = Rgba::from_u8(0xfb, 0x99, 0xb0, 0xff);
+/// The place kind's cell inks (warm terracotta). The other three kinds take
+/// their inks from a scale step or a flattened hue; no scale carries warm
+/// terracotta. Light's ink sits near the uniform ~0.44 OKL lightness of the
+/// other three light inks, and dark's ink sits at the lightness of the dark
+/// scales' step 11 (~0.79 OKL). Both washes flatten the bar hue over
+/// [`Surfaces::raised`] (4% in light, 6% in dark), matching the other kinds.
+const PLACE_INK_LIGHT: Rgba = Rgba::from_u8(0x80, 0x39, 0x22, 0xff);
+const PLACE_INK_DARK: Rgba = Rgba::from_u8(0xfd, 0x9e, 0x84, 0xff);
 
 /// Crisp Studio recessed, floating-rail, overlay, Cobalt hover, dark Cobalt
 /// foreground, and map backdrop anchors (ADR 0004 / ADR 0007 2027-01-02
@@ -63,8 +64,8 @@ const COBALT_HOVER_DARK: Rgba = Rgba::from_u8(0x7b, 0xb4, 0xfc, 0xff); // #7bb4f
 const ON_COBALT_DARK: Rgba = Rgba::from_u8(0x09, 0x14, 0x26, 0xff); // #091426
 
 /// Achromatic neutral at the luminance of dark `surfaces.raised` (`#171a21`),
-/// used when blending the 6% resting green and rose column washes so dark's
-/// cool blue-charcoal tint does not shift them into teal or purple.
+/// used when blending the 6% resting green and warm terracotta column washes so
+/// dark's cool blue-charcoal tint does not shift them off their hue families.
 const NEUTRAL_RAISED_DARK: Rgba = Rgba::from_u8(0x17, 0x17, 0x17, 0xff); // #171717
 
 const MAP_OCEAN_LIGHT: Rgba = Rgba::from_u8(0xf8, 0xfa, 0xfd, 0xff); // #f8fafd
@@ -503,7 +504,7 @@ pub struct KeycapInks {
 /// Grid column shading and inline distribution bar tokens.
 ///
 /// Four kinds of column, one hue each: number (green), words (blue), date and
-/// time (violet) and place (pink). [`Self::kind`] hands back one kind's three
+/// time (violet) and place (warm terracotta). [`Self::kind`] hands back one kind's three
 /// colours. The field names `numeric`, `text` and `temporal` predate the kinds
 /// and mean number, words, and date and time.
 ///
@@ -1007,7 +1008,7 @@ pub const LIGHT: Semantic = {
         column_shading: ColumnShading {
             // One hue family per kind across ink, wash, accent, and
             // distribution bars: green (number), blue (words), violet (date
-            // and time), pink (place). Type and sentinel inks sit at uniform
+            // and time), warm terracotta (place). Type and sentinel inks sit at uniform
             // lightness (~0.44 OKL) by flattening step 11 (and Harbour violet)
             // at 72% over primary ink, clearing 4.5:1 on every column wash and
             // row state including the cursor row.
@@ -1022,7 +1023,7 @@ pub const LIGHT: Semantic = {
             numeric_wash: n[8].flattened_over(0.04, surfaces.raised),
             text_wash: b[8].flattened_over(0.04, surfaces.raised),
             temporal_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
-            place_wash: PLACE_WASH_LIGHT,
+            place_wash: KIND_LIGHT.place.flattened_over(0.04, surfaces.raised),
             numeric_accent: KIND_LIGHT.number,
             text_accent: KIND_LIGHT.words,
             temporal_accent: KIND_LIGHT.datetime,
