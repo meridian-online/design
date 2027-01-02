@@ -23,7 +23,7 @@ The single source of truth for how Meridian looks, reads, and feels — across t
 | `reference/` | [`tokens.md`](reference/tokens.md) — every token, both themes, generated. Not written by hand and not to be edited by hand. |
 | `validation/` | Palette gates and evidence — colour maths runs in CI, never by eye. |
 | `motion/` | The offline generator for brand motion. What it emits lives in `meridian-design/brand/motion/` — two formats from one source, pinned by CI. |
-| `scripts/` | Repo gates that are not Rust tests: the brand-motion pin, and the scripts that build the published site: `build-pages.py`, `component_pages.py`, `build-live.sh` and `capture-website.mjs`, with `check-live.mjs` to open every page and try it. |
+| `scripts/` | Repo scripts and gates that are not Rust tests: the brand-motion pin, `build-fonts-woff2.py` (the offline script that emits lossless WOFF2 copies beside the bundled TTFs), and the scripts that build the published site: `build-pages.py`, `component_pages.py`, `build-live.sh` and `capture-website.mjs`, with `check-live.mjs` to open every page and try it. |
 
 `meridian-design` is the token crate, and its dependency-free, framework-neutral contract binds **that crate**, not the repository (ADR 0003). Sibling crates live here too and may take dependencies of their own — the first is `meridian-egui`, the egui adapter and desktop primitives (ADR 0011).
 
