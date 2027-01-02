@@ -56,7 +56,7 @@ These say what is happening to a column or a value, so they count as status and 
 | Missing value, such as `NA` | a pill round the token | `sentinel-fill`, `sentinel-ink` |
 | Fails its type's check | a fill in the one cell | `invalid-wash` |
 
-`tests/chrome_gate.rs` holds each at least 3.5 (OKLab distance) from all four washes and from a bare sheet, 2.5 for a red-green colour-blind reader, and 3.5 from each other. A previewed column is amber step 3, the missing-value pill amber step 4 and a failing cell red step 4, because one step lower each sat too close to a wash.
+`tests/chrome_gate.rs` holds each at least 3.5 (OKLab distance) from all four washes and from a bare sheet, 2.5 for a red-green colour-blind reader, and 3.5 from each other. A filtered column is blue step 4 in light (step 3 in dark), a previewed column is amber step 3, the missing-value pill is amber step 5 in light (step 4 in dark), and a failing cell is red step 4, because one step lower each sat too close to a wash or to an adjacent grid state.
 
 ### The tokens behind it
 
@@ -89,9 +89,9 @@ Three limits bind it:
 A Protocol step may carry an authored stage, and the stage is drawn as a pill carrying its word. `semantic::StagePalette` (`--m-stage-<stage>-fg`, `-bg`, `-border`, ADR 0006, 2026-12-20 update) gives each pill a word, a fill and a 1px rule:
 
 - **One hue family per canonical stage:** acquire takes Cobalt, shape takes Harbour violet (`CATEGORICAL_*[4]`, as temporal columns do), join takes amber, model takes green and publish takes blue. Fills are step 3 and rules step 7; words are step 11, except light join, which takes amber step 12 because step 11 sits below the text floor on its fill.
-- **A stage outside the five takes `custom`,** warm grey. `StagePalette::for_stage` matches a stage word without regard to case and returns `custom` for any other name, so an authored stage is never unpainted and never borrows a canonical hue.
+- **A stage outside the five takes `custom`,** cool-neutral slate grey. `StagePalette::for_stage` matches a stage word without regard to case and returns `custom` for any other name, so an authored stage is never unpainted and never borrows a canonical hue.
 - **The word is the identity, the colour is a help.** A pill always carries its stage word, and a stage pill is never a bare coloured dot beside a status mark. Amber and green here mark a stage, not a state; no slot reuses an exact `viz::STATUS` literal.
-- **Acquire and publish are close.** Maritime and blue share a hue angle (about 241° in OKLCH), so their pills differ in chroma and lightness only. The word separates them; nothing else should be asked to.
+- **Acquire and publish are both blue.** Cobalt (`#2563eb` / `#60a5fa`) and blue (`#1479b0` / `#78c3f7`) sit in the same hue neighbourhood, so the word separates them; nothing else should be asked to.
 
 `tests/chrome_gate.rs` holds every stage word to 4.5:1 on its own fill in both modes, keeps every slot opaque and off the status literals, keeps the six fills distinct, and checks that each canonical stage's word, fill and rule stay within one hue family.
 

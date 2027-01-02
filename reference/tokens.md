@@ -251,7 +251,7 @@ Six roles, three channels each, six states each: interaction state is a token sl
 
 ## Component surfaces
 
-Named parts that earn their own slots because two consumers both need them and neither should invent them. Cards, controls, overlays, and modals pair a 0.5 px warm surface ring with diffused elevation, while flat rows, table cells, full-width bands, and viewport-docked sheets cast nothing.
+Named parts that earn their own slots because two consumers both need them and neither should invent them. Cards, floating rails, controls, overlays, and modals pair a 0.5 px surface ring with diffused elevation, while flat rows, table cells, full-width bands, and viewport-docked sheets cast nothing.
 
 | Token | Light | Dark |
 |---|---|---|

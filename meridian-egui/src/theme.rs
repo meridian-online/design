@@ -94,7 +94,9 @@ impl Palette {
                 cobalt: COBALT_LIGHT,
                 ink: INK_LIGHT,
                 overlay: OVERLAY_LIGHT,
-                warn: AMBER_LIGHT[10],
+                // Step 12 in light: regenerated amber step 11 (`#a66900`) dips
+                // below 4.5:1 on light sidebar (`#f8f9fb`) and sunken (`#f1f3f7`).
+                warn: AMBER_LIGHT[11],
                 error: RED_LIGHT[10],
                 dark: false,
             },
@@ -452,6 +454,31 @@ mod tests {
         assert_eq!(s.spacing.interact_size.y, control::HEIGHT_MD);
         assert_eq!(s.animation_time, motion::ANIMATION_TIME);
         assert!(s.animation_time < 0.2, "must undercut egui's stock value");
+    }
+
+    /// Warning and error foreground colours in `egui::Visuals` clear WCAG AA
+    /// `4.5:1` across every working, sidebar, sunken, and overlay surface.
+    #[test]
+    fn warn_and_error_fg_clear_aa_on_all_visual_surfaces() {
+        use meridian_design::validate::{contrast, TEXT_MIN};
+        let to_rgba = |c: egui::Color32| Rgba::from_u8(c.r(), c.g(), c.b(), c.a());
+        for mode in [Mode::Light, Mode::Dark] {
+            let v = meridian_visuals(mode);
+            for (ink_name, fg) in [("warn", v.warn_fg_color), ("error", v.error_fg_color)] {
+                for (bg_name, bg) in [
+                    ("panel_fill", v.panel_fill),
+                    ("window_fill", v.window_fill),
+                    ("faint_bg_color", v.faint_bg_color),
+                    ("extreme_bg_color", v.extreme_bg_color),
+                ] {
+                    let c = contrast(to_rgba(fg), to_rgba(bg));
+                    assert!(
+                        c >= TEXT_MIN,
+                        "{mode:?}: {ink_name}_fg_color on {bg_name} is {c:.2}:1, below {TEXT_MIN}"
+                    );
+                }
+            }
+        }
     }
 
     /// Fonts install without panicking and set the default families to the

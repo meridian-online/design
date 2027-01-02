@@ -85,58 +85,46 @@ const SHAPE_FILL_DARK: f32 = 0.16;
 const SHAPE_RULE_DARK: f32 = 0.75;
 
 /// The planes. "Raised" here is [`crate::elevation::Elevation::Raised`]: a
-/// distinct card or sheet on the working plane, wearing the `0.5 px` warm
-/// surface ring ([`crate::elevation::SURFACE_RING`]) and a subtle diffused
-/// shadow; only [`crate::elevation::Elevation::Flat`] casts nothing.
+/// distinct card or sheet on the working plane, wearing the `0.5 px` surface
+/// ring ([`crate::elevation::SURFACE_RING`]) and a subtle diffused shadow;
+/// only [`crate::elevation::Elevation::Flat`] casts nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surfaces {
-    /// The window's frame: the title band, the foot, and the ground showing
-    /// between sheets. Content sits on it as sheets of [`Self::raised`].
-    ///
-    /// **Darker than the content in both modes,** so the data is brighter than
-    /// what surrounds it, and far enough from it that the step between the two
-    /// separates regions and no rule is drawn there. `tests/chrome_gate.rs`
-    /// holds that distance.
+    /// The window's frame: the title band, the foot, and the root working
+    /// ground. Under Crisp Studio (ADR 0004, 2027-01-02 update), `frame` equals
+    /// [`Self::app`] (`#ffffff` light, `#111317` dark), while floating rails
+    /// lift onto [`Self::sidebar`] and standalone cards sit on [`Self::raised`].
+    /// `tests/chrome_gate.rs` verifies the separation and WCAG AA contrast
+    /// across every plane.
     pub frame: Rgba,
     /// The fill under the pointer for a control drawn straight on
-    /// [`Self::frame`]. [`Rows::hover_background`] is chosen against a sheet
-    /// and all but vanishes on the frame (1.06:1 in light).
+    /// [`Self::frame`] (grey step 3 in light, step 2 in dark so controls on the
+    /// darker dark frame stay distinct from sheet hovers).
     pub frame_hover: Rgba,
     /// The pressed fill on [`Self::frame`]. Carries primary ink only.
     pub frame_active: Rgba,
-    /// The app plane behind everything (step 1–2 territory).
+    /// The working canvas plane behind docked panes (`#ffffff` light, `#111317`
+    /// dark).
     pub app: Rgba,
-    /// Panels, cards, tables, editors — the reading surface, and the content
-    /// sheets that sit on [`Self::frame`].
+    /// Standalone cards, tiles, and chart surfaces (`#ffffff` light, `#171a21`
+    /// dark).
     pub raised: Rgba,
-    /// Recessed regions: inputs on a panel, wells, code blocks.
+    /// Recessed regions: inputs on a panel, segmented trays, wells, code blocks.
     ///
-    /// **Below the raised plane in both modes.** Light takes step 2; dark
-    /// takes step 1, one step under its panel, because dark's step 2 sits a
-    /// shade *above* the panel (1.03:1) and a field on a card barely showed
-    /// its fill. Step 1 holds 1.06:1 under the panel, near light's 1.08:1,
-    /// and is the darkest step dark has. Its cost: dark's sidebar is step 1
-    /// too, and dark's app plane measures 1.00:1 against it, so a field
-    /// straight on either shows its rule and not its fill. Asserted in
+    /// **Below the raised plane in both modes.** Light takes `#f1f3f7` (1.11:1
+    /// under `#ffffff`); dark takes `#0d0f13` (1.10:1 under `#171a21` and below
+    /// dark's `#111317` app plane and `#16181e` sidebar). Asserted in
     /// `tests/chrome_gate.rs`.
     pub sunken: Rgba,
     /// Menus, popovers, tooltips, dialogs — the floating plane.
     ///
     /// **Asymmetric by mode, deliberately.** In light this equals
-    /// [`Self::raised`]: a popover over a panel has *zero* surface contrast
-    /// and is separated by its `0.5 px` warm surface ring and diffused shadow
-    /// alone. In dark it takes its own lighter step. That is not an oversight
-    /// and not a missing light-mode step - it is the quiet-chrome rule
-    /// (`guidelines/identity.md`) applied per mode. Light chrome separates by
-    /// edge: the light scale's steps 1 to 3 span a few percent of luminance,
-    /// so a distinct overlay tint reads as a dirty panel rather than as depth,
-    /// while the diffused shadow ([`crate::elevation::Elevation::Overlay`])
-    /// already carries "floating". Dark chrome cannot separate by shadow alone,
-    /// so lightening the surface is the primary signal, and dark's steps climb
-    /// fast enough for one step to read.
+    /// [`Self::raised`] (`#ffffff`): a popover over a panel has *zero* surface
+    /// contrast and is separated by its `0.5 px` surface ring and diffused
+    /// shadow alone. In dark it lifts to `#1b1f27` above `#171a21` raised.
     ///
     /// Consequence for consumers: in light mode an overlay **must** paint
-    /// its warm surface ring and diffused shadow. It is the only thing
+    /// its surface ring and diffused shadow. It is the only thing
     /// distinguishing it. Asserted in `tests/chrome_gate.rs`.
     pub overlay: Rgba,
     /// The hover fill for rows and quiet controls drawn directly on
@@ -187,17 +175,17 @@ pub struct Borders {
     pub default_: Rgba,
     /// Step 8 — emphasis: hovered control edges, a drag target's outline.
     pub strong: Rgba,
-    /// **Above the border band, deliberately** — step 9 in light, step 10 in
-    /// dark. WCAG 1.4.11 asks 3:1 of any boundary that identifies a control,
-    /// and the whole 6–8 band tops out near 2:1 against the surfaces. The dark
-    /// scale needs the extra step because it climbs more slowly and this
-    /// boundary must also survive the selection wash. Use this for the
-    /// boundary a user must find to know a control exists (an empty input, a
-    /// segmented group). Gated at 3:1 in `tests/chrome_gate.rs`.
+    /// **Above the border band, deliberately** - step 10 in both modes. WCAG
+    /// 1.4.11 asks 3:1 of any boundary that identifies a control, and both
+    /// modes need step 10 to clear 3:1 across every working plane, sunken
+    /// well, hovered row, and selection wash. Use this for the boundary a user
+    /// must find to know a control exists (an empty input, a segmented group).
+    /// Gated at 3:1 in `tests/chrome_gate.rs`.
     pub control: Rgba,
-    /// The focus ring colour — Maritime, because focus is the purest case of
-    /// "Maritime is a verb" (`guidelines/identity.md`). Gated at 3:1 against
-    /// every surface. Geometry lives in [`crate::focus`].
+    /// The focus ring colour - Cobalt (`#2563eb` light, `#60a5fa` dark),
+    /// because focus is the purest case of "Cobalt is a verb"
+    /// (`guidelines/identity.md`). Gated at 3:1 against every surface.
+    /// Geometry lives in [`crate::focus`].
     pub focus: Rgba,
     /// Step 3 — **below the border band, deliberately.** A rule that repeats
     /// at every row (table row rules, chart gridlines) reads as a lattice if
@@ -244,7 +232,8 @@ pub struct Text {
     /// chrome's `ink_secondary`.
     pub secondary: Rgba,
     /// Supporting annotation: the quietest ink a reader relies on, held to
-    /// 4.5:1 on every ground a row, an overlay or a hue's tint gives it.
+    /// 4.5:1 on every working surface, floating rail, overlay, row state, and
+    /// hue tint (`#61666d` light, `#959ba8` dark).
     ///
     /// **The one ink slot with no chrome counterpart, deliberately.** Chrome
     /// has three inks (primary, secondary, muted) because a chart needs
@@ -252,35 +241,29 @@ pub struct Text {
     /// placeholder text and they cannot be the same value. So the two layers
     /// line up like this, and it is checked in `tests/chrome_gate.rs`:
     ///
-    /// | slot | step | chrome |
+    /// | slot | source | chrome |
     /// |---|---|---|
-    /// | [`Self::primary`] | 12 | `ink_primary` |
-    /// | [`Self::secondary`] | 11 | `ink_secondary` |
-    /// | `muted` (this) | between 10 and 11 | *none* |
-    /// | [`Self::placeholder`] | 9 | `ink_muted` |
+    /// | [`Self::primary`] | Crisp Studio primary (`#0f172a` / `#f3f4f6`) | `ink_primary` |
+    /// | [`Self::secondary`] | Crisp Studio secondary (`#475569` / `#a1a7b3`) | `ink_secondary` |
+    /// | `muted` (this) | between grey steps 10 and 11 | *none* |
+    /// | [`Self::placeholder`] | grey step 10 (light) / step 9 (dark) | `ink_muted` |
     ///
-    /// It is not a scale step because no step fits: on Radix anatomy only
-    /// steps 11 and 12 are text steps, step 10 measures about 4.1:1 on a light
-    /// sheet, and step 11 is `secondary`. The value is the quietest mix of the
-    /// two that clears the floor on the hardest ground, a hovered row under a
-    /// hue's tint in light and a selected one in dark.
-    ///
-    /// One ground is out of its reach: light's `surfaces.frame_hover`, where
-    /// `secondary` itself measures 4.75:1. Quiet text drawn there takes
-    /// `secondary` under the pointer, as `run_status` does.
+    /// It sits strictly between grey steps 10 and 11 on every channel in both
+    /// modes, clearing 4.5:1 even on a hovered or selected row under a hue tint.
     pub muted: Rgba,
-    /// Step 9 — placeholder/hint inside an empty control. Assigned from
-    /// chrome's `ink_muted`, which is the same step: see [`Self::muted`] for
-    /// why this layer has four ink slots where chrome has three.
+    /// Placeholder/hint inside an empty control (grey step 10 in light so it
+    /// clears 3:1 on sunken `#f1f3f7`; grey step 9 in dark). Assigned from
+    /// chrome's `ink_muted`: see [`Self::muted`] for why this layer has four
+    /// ink slots where chrome has three.
     pub placeholder: Rgba,
-    /// Step 8 — disabled ink.
+    /// Step 8 - disabled ink.
     pub disabled: Rgba,
-    /// Ink on a dark solid (the accent, danger, success, info roles). The
-    /// warm near-white surface colour, not pure white — pure white on warm
-    /// chrome reads blue.
+    /// Light ink on dark solids (`#ffffff` from `INK_LIGHT.surface`): used by
+    /// light `accent` and both modes' `danger`, `success`, and `info` roles.
     pub on_solid: Rgba,
-    /// Ink on a *bright* solid — the warning role. ADR 0007 carries the Radix
-    /// caveat: bright scales design their solid for black foreground text.
+    /// Dark ink on bright solids (`#0f172a` in light for `warning`; `#091426`
+    /// in dark for `accent` Cobalt `#60a5fa` and `warning`). Decoupled from
+    /// [`Self::on_solid`] so dark `danger`, `success`, and `info` stay light.
     pub on_solid_bright: Rgba,
     /// Ink for a knockout label inside a deemphasised (ghosted) chart mark,
     /// such as an unselected bar under a cross-filter highlight.
@@ -486,8 +469,9 @@ pub struct MarkInks {
 }
 
 /// The inks of a keycap drawn on a solid accent fill, which has no face of its
-/// own: a rule on three sides and a heavier foot, both the on-solid text ink
-/// ([`Text::on_solid`]) at 70% and 100% laid over the accent's rest fill
+/// own: a rule on three sides and a heavier foot, both the accent's foreground
+/// ink ([`Role::Accent`]'s `foreground.base` - `#ffffff` in light, `#091426`
+/// in dark) at 70% and 100% laid over the accent's rest fill
 /// ([`Role::Accent`]'s `background.base`) and stored flattened, so a consumer
 /// draws an opaque ink and does no blending. Both clear the 3:1 non-text floor
 /// on the accent in each state it is shown in (`tests/chrome_gate.rs`).
@@ -495,9 +479,10 @@ pub struct MarkInks {
 pub struct KeycapInks {
     /// The hairline on the key's top and sides.
     pub on_solid_rule: Rgba,
-    /// The foot under the key. At 100% this is [`Text::on_solid`] itself; it is
-    /// its own slot so the look is stated where a later change would look for
-    /// it. The owner chose it so that a visible step remains between rule and foot.
+    /// The foot under the key. At 100% this equals [`Role::Accent`]'s
+    /// `foreground.base`; it is its own slot so the look is stated where a
+    /// later change would look for it. The owner chose it so that a visible
+    /// step remains between rule and foot.
     pub on_solid_foot: Rgba,
 }
 
@@ -651,13 +636,13 @@ pub struct StageInk {
 /// it alone (`guidelines/colour.md`).
 ///
 /// Each canonical stage keeps one hue family across its word, fill and rule:
-/// Maritime for acquire, Harbour violet for shape (`CATEGORICAL_*[4]`, the
+/// Cobalt for acquire, Harbour violet for shape (`CATEGORICAL_*[4]`, the
 /// anchor [`ColumnShading`] uses for temporal, since `scales.rs` carries no
 /// violet ramp), amber for join, green for model and blue for publish. Custom
-/// is warm grey. Fills are step 3 and rules step 7 of each scale (component
-/// background and subtle border in ADR 0007's anatomy); words are step 11, the
-/// coloured-text step, except where the gate needs otherwise and the field
-/// says so.
+/// is cool-neutral slate grey. Fills are step 3 and rules step 7 of each scale
+/// (component background and subtle border in ADR 0007's anatomy); words are
+/// step 11, the coloured-text step, except where the gate needs otherwise and
+/// the field says so.
 ///
 /// Every token is stored opaque, no slot reuses a reserved `viz::STATUS`
 /// literal, and every word clears 4.5:1 on its own fill in both modes

@@ -791,9 +791,9 @@ pub fn tokens_md() -> String {
     sheet.line("");
     sheet.line(
         "Named parts that earn their own slots because two consumers both need them and \
-         neither should invent them. Cards, controls, overlays, and modals pair a 0.5 px \
-         warm surface ring with diffused elevation, while flat rows, table cells, \
-         full-width bands, and viewport-docked sheets cast nothing.",
+         neither should invent them. Cards, floating rails, controls, overlays, and \
+         modals pair a 0.5 px surface ring with diffused elevation, while flat rows, \
+         table cells, full-width bands, and viewport-docked sheets cast nothing.",
     );
     sheet.line("");
     let rows = sheet.prefix(&[
