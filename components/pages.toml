@@ -39,11 +39,11 @@ slugs = ["floating-panel", "splitter", "scroll-area"]
 
 [[group]]
 title = "Show work under way"
-slugs = ["step-row", "run-status", "loading"]
+slugs = ["step-row", "run-status", "loading", "live-step-card", "change-summary", "skeleton"]
 
 [[group]]
 title = "Tell someone something"
-slugs = ["callout", "notification", "popover", "tooltip", "hover-card", "modal"]
+slugs = ["callout", "notification", "decision-card", "recommendation-card", "empty-state", "popover", "tooltip", "hover-card", "modal"]
 
 [[page]]
 slug = "button"
@@ -441,11 +441,11 @@ related = ["notification", "text-field", "modal"]
 [[page]]
 slug = "notification"
 title = "Notification and toast"
-summary = "News that arrives: a notification stays until it is dealt with, and a toast goes by itself."
+summary = "News that arrives: stacked persistent notifications with severity marks and actions stay until dealt with, and toasts expire on their own."
 items = ["NotificationLayer", "ToastLayer"]
 layout = "pair"
 use = [
-  "A notification for something that needs an answer, with its actions on it.",
+  "A stacked notification banner for conditions that need an answer, with severity marks, actions, and an optional overflow cap.",
   "A toast to confirm a small thing that worked, such as a copy.",
 ]
 avoid = [
@@ -453,9 +453,10 @@ avoid = [
   "Anything that must be read in a toast, which may be missed.",
 ]
 access = [
-  "Raising the same notification again replaces it, so a step that fails five times shows one.",
+  "Warning and error banners are announced as alerts; info and success banners as statuses.",
+  "Raising the same notification again replaces it in place, so a step that fails five times shows one.",
 ]
-related = ["callout", "run-status"]
+related = ["callout", "run-status", "decision-card"]
 
 [[page]]
 slug = "popover"
@@ -795,3 +796,120 @@ access = [
   "Pressing Esc closes the menu and restores keyboard focus directly to the target control.",
 ]
 related = ["menu-item", "popover", "filter-menu"]
+
+[[page]]
+slug = "live-step-card"
+title = "Live step card"
+summary = "A fixed-height Protocol step card across Idle, Running, Done, Failed, and Skipped states with rolled-up durations and foldable details."
+items = ["live_step_card"]
+use = [
+  "Showing live execution progress and per-step details in the Run and Step Inspector without shifting surrounding layout.",
+  "Morphing cleanly from an active run state into a settled check mark and rolled-up duration, or an inline Retry action on failure.",
+]
+avoid = [
+  "Dense list rows in the Protocol spine; use step rows.",
+  "A one-line title-band activity readout; use run status.",
+]
+access = [
+  "Header height stays locked at 36 px across all five states so status changes cause zero layout jump.",
+  "When collapsible, the header is one button announcing the step title, state word, and expanded state; reduced motion replaces spinning traces with a steady ring and zero idle repaints.",
+]
+related = ["step-row", "run-status", "change-summary"]
+
+[[page]]
+slug = "decision-card"
+title = "Decision card"
+summary = "An inline two-action choice card that settles in place into a status strip with Undo."
+items = ["decision_card"]
+use = [
+  "Non-destructive exploration choices such as applying a suggested join rule or overriding a column kind.",
+  "Choices that are easy to reverse without interrupting the user with a blocking modal.",
+]
+avoid = [
+  "Destructive, security, trust, or write-step approvals; keep those in a blocking modal.",
+  "Passive hints that do not settle into a confirmed decision; use a recommendation card.",
+]
+access = [
+  "Action buttons carry standard keyboard focus rings and Enter/Space activation.",
+  "Once settled, the strip publishes a polite status role with an inline Undo button.",
+]
+related = ["recommendation-card", "modal", "notification"]
+
+[[page]]
+slug = "change-summary"
+title = "Change summary"
+summary = "A compact post-run diff strip and Before-vs-Now field diff in tabular figures."
+items = ["change_summary"]
+use = [
+  "Summarising what changed since the previous Protocol run: added or removed rows, refined column kinds, and unmatched join counts.",
+  "Compact Before-vs-Now readouts inside the Step Inspector.",
+]
+avoid = [
+  "Full record-by-record diffs or large tables; render a data grid.",
+  "Actionable warnings that require confirmation; pair with a decision card or callout.",
+]
+access = [
+  "Announced as a status summary with no extra Tab stops.",
+  "All semantic tone badges clear 4.5:1 text contrast in both Light and Dark modes.",
+]
+related = ["live-step-card", "status-pill", "number-ticker"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "recommendation-card"
+title = "Recommendation card"
+summary = "A calm Cobalt-soft suggestion card for auto-joins, auto-charts, and data-cleaning next moves."
+items = ["recommendation_card"]
+use = [
+  "Inviting an exploratory next move (such as trying a chart or previewing a join) with one-click Try and optional Dismiss controls.",
+  "Keeping suggestions visually secondary to the working data canvas.",
+]
+avoid = [
+  "Required warnings or refusals; use a callout.",
+  "Two-way choices that settle into a reversible status pill; use a decision card.",
+]
+access = [
+  "Uses calm step-2 Cobalt wash with AA-contrasting Cobalt and primary text inks in both modes.",
+  "Action and dismiss controls use standard buttons with keyboard focus rings.",
+]
+related = ["decision-card", "callout", "empty-state"]
+
+[[page]]
+slug = "empty-state"
+title = "Empty state"
+summary = "A centred next move pairing a quiet icon, plain title, one-sentence next step, and primary action."
+items = ["empty_state"]
+use = [
+  "Any canvas, table, or inspector pane that has no content yet, so no screen ever shows a bare blank rectangle.",
+  "Giving a clear first step with an optional primary and secondary action.",
+]
+avoid = [
+  "A loading wait where data is already on its way; use a skeleton or loading cue.",
+  "An inline error on an already populated pane; use a callout.",
+]
+access = [
+  "Copy stays constrained to a readable width and action buttons take normal keyboard focus.",
+  "Pure layout composition with zero idle repaints.",
+]
+related = ["skeleton", "loading", "recommendation-card"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "skeleton"
+title = "Skeleton"
+summary = "Layout-matched calm loading placeholders that honour the 100 ms shimmer delay and static reduced-motion tint."
+items = ["skeleton"]
+use = [
+  "Holding the exact shape of incoming text lines, table rows, cards, or charts while toolbars and navigation remain live.",
+  "Avoiding layout shift and preventing sub-100 ms local work from flashing.",
+]
+avoid = [
+  "Progress with known step counts; use run status or a live step card.",
+  "Long-running brand-level waits with explanatory words; use loading.",
+]
+access = [
+  "Announced as a progress indicator named by the caller's label with no per-frame live chatter.",
+  "Waits 100 ms before starting shimmer motion and renders a calm static tint with zero repaints under reduced motion.",
+]
+related = ["loading", "empty-state", "live-step-card"]
+# Website capture added once meridian.online ships this component.

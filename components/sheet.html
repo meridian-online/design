@@ -423,11 +423,16 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 
 .nbnr { width: 320px; background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-space-4) var(--m-space-5); display: flex; flex-direction: column; gap: var(--m-space-3); }
 .nbnr .nhd { display: flex; align-items: center; gap: var(--m-space-3); }
-.nbnr .ndot { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); flex: none; background: var(--m-warning-bg); }
-.nbnr .ndot.info { background: var(--m-info-bg); }
+.nbnr .nmark { flex: none; display: inline-flex; align-items: center; color: var(--m-amber-12); }
+.dark .nbnr .nmark { color: var(--m-amber-11); }
+.nbnr .nmark.ok { color: var(--m-green-11); }
+.nbnr .nmark.err { color: var(--m-red-11); }
+.nbnr .nmark.info { color: var(--m-blue-11); }
 .nbnr .ntitle { font-weight: 500; color: var(--m-text-primary); flex: 1; }
-.nbnr .nbody { color: var(--m-text-secondary); padding-left: calc(var(--m-dot) + var(--m-space-3)); }
-.nbnr .nacts { display: flex; gap: var(--m-control-gap); padding-left: calc(var(--m-dot) + var(--m-space-3)); }
+.nbnr .nbody { color: var(--m-text-secondary); padding-left: calc(var(--m-icon-sm) + var(--m-space-3)); }
+.nbnr .nacts { display: flex; gap: var(--m-control-gap); padding-left: calc(var(--m-icon-sm) + var(--m-space-3)); }
+.nstack { display: flex; flex-direction: column; gap: var(--m-space-3); }
+.nstack .nmore { width: 320px; display: flex; align-items: center; justify-content: space-between; background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-space-2) var(--m-space-5); font-size: var(--m-font-size-chart); color: var(--m-text-secondary); }
 .ntoast { display: inline-flex; align-items: center; gap: var(--m-space-3); max-width: 320px; background: var(--m-surface-overlay); box-shadow: var(--m-shadow-overlay); border-radius: var(--m-radius-panel); padding: var(--m-space-3) var(--m-space-4); color: var(--m-text-primary); }
 .ntoast .ndot { width: var(--m-dot); height: var(--m-dot); border-radius: var(--m-radius-full); flex: none; background: var(--m-info-bg); }
 
@@ -530,6 +535,70 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .numbox .step span + span { border-top: var(--m-hairline) solid var(--m-border-subtle); }
 .numbox.is-focus { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-border-focus); }
 .numbox.is-err { box-shadow: inset 0 calc(-1 * var(--m-focus-ring-width)) 0 var(--m-danger-border); }
+
+/* 17 · Living workflow and exploration */
+.lsc { width: 340px; background: var(--m-surface-raised); border-radius: var(--m-radius-panel); box-shadow: var(--m-shadow-card); overflow: hidden; }
+.lsc.is-running { box-shadow: inset 0 0 0 var(--m-hairline) var(--m-border-focus), var(--m-shadow-card); }
+.lsc-hd { display: flex; align-items: center; gap: var(--m-space-3); height: var(--m-band-height); padding: 0 var(--m-space-4); }
+.lsc-mark { width: 16px; height: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.lsc-mark.idle::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--m-mark-not-run); }
+.lsc-mark.running::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--m-cobalt-5); border-top-color: var(--m-accent-bg); }
+.lsc-mark.done { border-radius: 50%; background: var(--m-mark-ok); color: var(--m-text-on-solid); }
+.lsc-mark.failed { color: var(--m-mark-failed); }
+.lsc-mark.skipped::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--m-mark-not-run); }
+.lsc-title { font-weight: 500; color: var(--m-text-primary); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lsc.is-skipped .lsc-title { color: var(--m-text-muted); text-decoration: line-through; }
+.lsc-meta { font-size: var(--m-font-size-chart); color: var(--m-text-muted); font-family: var(--m-font-mono), monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lsc.is-running .lsc-meta { font-family: var(--m-font-sans), sans-serif; color: var(--m-text-secondary); }
+.lsc.is-failed .lsc-meta { color: var(--m-red-11); }
+.lsc-err { display: flex; align-items: center; justify-content: space-between; gap: var(--m-space-3); padding: var(--m-space-3) var(--m-space-4); border-top: var(--m-hairline) solid var(--m-border-divider); color: var(--m-red-11); font-size: var(--m-font-size-ui); }
+.lsc-body { padding: var(--m-space-3) var(--m-space-4); border-top: var(--m-hairline) solid var(--m-border-divider); font-family: var(--m-font-mono), monospace; font-size: var(--m-font-size-chart); color: var(--m-text-secondary); }
+
+.dcard { width: 340px; position: relative; background: var(--m-surface-raised); border-radius: var(--m-radius-panel); box-shadow: var(--m-shadow-card); padding: var(--m-space-4); display: flex; flex-direction: column; gap: var(--m-space-2); }
+.dcard::before { content: ""; position: absolute; left: 1px; top: 8px; bottom: 8px; width: 2.5px; border-radius: 2px; background: var(--m-accent-bg); }
+.dcard-hd { display: flex; align-items: center; gap: var(--m-space-2); font-weight: 500; color: var(--m-text-primary); }
+.dcard-hd .ic { color: var(--m-accent-bg); }
+.dcard-body { color: var(--m-text-secondary); }
+.dcard-acts { display: flex; gap: var(--m-control-gap); padding-top: var(--m-space-1); }
+.dcard-settled { width: 340px; display: flex; align-items: center; gap: var(--m-space-2); background: var(--m-surface-sunken); border: var(--m-hairline) solid var(--m-border-subtle); border-radius: var(--m-radius-panel); padding: var(--m-space-2) var(--m-space-4); }
+.dcard-settled .ic.ok { color: var(--m-green-11); }
+.dcard-settled .lbl { font-weight: 500; color: var(--m-text-primary); flex: 1; }
+
+.csum { width: 360px; background: var(--m-surface-sunken); border: var(--m-hairline) solid var(--m-border-subtle); border-radius: var(--m-radius-panel); padding: var(--m-space-3) var(--m-space-4); display: flex; flex-direction: column; gap: var(--m-space-2); }
+.csum-hd { display: flex; align-items: center; gap: var(--m-space-2); font-weight: 500; color: var(--m-text-primary); }
+.csum-hd .ic { color: var(--m-text-muted); }
+.csum-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--m-space-2); color: var(--m-text-secondary); }
+.csum-chip { display: inline-flex; align-items: center; padding: 1px var(--m-space-2); border-radius: var(--m-radius-chip); border: var(--m-surface-ring) solid var(--m-border-subtle); font-family: var(--m-font-mono), monospace; font-size: var(--m-font-size-chart); font-variant-numeric: tabular-nums; }
+.csum-chip.add { background: var(--m-green-2); color: var(--m-green-11); }
+.csum-chip.mod { background: var(--m-cobalt-2); color: var(--m-cobalt-11); }
+.csum-chip.warn { background: var(--m-amber-2); color: var(--m-amber-12); }
+.dark .csum-chip.warn { color: var(--m-amber-11); }
+.csum-before { font-family: var(--m-font-mono), monospace; font-size: var(--m-font-size-chart); color: var(--m-text-muted); }
+
+.rcard { width: 340px; background: var(--m-cobalt-2); border: var(--m-hairline) solid var(--m-cobalt-6); border-radius: var(--m-radius-panel); padding: var(--m-space-4); display: flex; flex-direction: column; gap: var(--m-space-2); }
+.rcard-eyebrow { display: flex; align-items: center; gap: var(--m-space-2); font-size: var(--m-font-size-chart); font-weight: 500; color: var(--m-cobalt-11); }
+.rcard-title { font-weight: 500; color: var(--m-text-primary); }
+.rcard-body { color: var(--m-text-secondary); }
+.rcard-acts { display: flex; gap: var(--m-control-gap); padding-top: var(--m-space-1); }
+
+.estate { width: 340px; padding: var(--m-space-7) var(--m-space-5); display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--m-space-2); }
+.estate-ic { width: 40px; height: 40px; border-radius: var(--m-radius-panel); background: var(--m-surface-sunken); border: var(--m-surface-ring) solid var(--m-border-subtle); display: flex; align-items: center; justify-content: center; color: var(--m-text-muted); margin-bottom: var(--m-space-2); }
+.estate-title { font-weight: 500; color: var(--m-text-primary); }
+.estate-desc { max-width: 280px; color: var(--m-text-secondary); }
+.estate-acts { display: flex; gap: var(--m-control-gap); padding-top: var(--m-space-2); }
+
+@keyframes sk-pulse {
+  0%, 100% { background-color: var(--m-surface-sunken); }
+  50% { background-color: var(--m-gray-4); }
+}
+.sk-box { width: 300px; display: flex; flex-direction: column; gap: var(--m-space-2); }
+.sk-line { height: 12px; border-radius: var(--m-radius-chip); background: var(--m-surface-sunken); animation: sk-pulse 1.4s ease-in-out var(--m-motion-shimmer-delay) infinite; }
+.sk-line.short { width: 68%; }
+.sk-card { width: 300px; padding: var(--m-space-4); border-radius: var(--m-radius-panel); background: var(--m-surface-raised); box-shadow: var(--m-shadow-card); display: flex; flex-direction: column; gap: var(--m-space-2); }
+.sk-card .sk-line.head { width: 45%; margin-bottom: var(--m-space-1); }
+.sk-card .sk-line.mid { width: 72%; }
+.sk-chart { width: 300px; height: 112px; padding: var(--m-space-4); border-radius: var(--m-radius-panel); background: var(--m-surface-raised); box-shadow: var(--m-shadow-card); display: flex; align-items: flex-end; gap: var(--m-space-2); }
+.sk-chart i { flex: 1; display: block; border-radius: var(--m-radius-chip); background: var(--m-surface-sunken); animation: sk-pulse 1.4s ease-in-out var(--m-motion-shimmer-delay) infinite; }
 
 /* =========================================================================
    Theme visibility and reduced motion parity
@@ -1840,11 +1909,18 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
     </div><figcaption>status pills in four roles</figcaption></figure>
   </div>
   <div class="row" style="align-items: flex-start">
-    <figure data-page="notification"><div class="nbnr">
-      <div class="nhd"><span class="ndot"></span><span class="ntitle">A source has changed</span><span class="btn quiet icon-only sm"><i class="ic xs" data-i="x"></i></span></div>
-      <div class="nbody">Run the Protocol again to bring its tables up to date.</div>
-      <div class="nacts"><span class="btn primary still sm">Run now</span><span class="btn still sm">View diff</span></div>
-    </div><figcaption>persistent notification banner</figcaption></figure>
+    <figure data-page="notification"><div class="nstack">
+      <div class="nbnr">
+        <div class="nhd"><span class="nmark"><i class="ic" data-i="alert-triangle"></i></span><span class="ntitle">A source has changed</span><span class="btn quiet icon-only sm"><i class="ic xs" data-i="x"></i></span></div>
+        <div class="nbody">Run the Protocol again to bring its tables up to date.</div>
+        <div class="nacts"><span class="btn primary still sm">Run now</span><span class="btn still sm">View diff</span></div>
+      </div>
+      <div class="nbnr">
+        <div class="nhd"><span class="nmark ok"><i class="ic" data-i="circle-check"></i></span><span class="ntitle">Published snapshot</span><span class="btn quiet icon-only sm"><i class="ic xs" data-i="x"></i></span></div>
+        <div class="nbody">19,028 rows written in 1.42s.</div>
+      </div>
+      <div class="nmore"><span>+1 more notification</span><span class="btn quiet sm">Clear all</span></div>
+    </div><figcaption>Crisp Studio notification stack with severity marks and overflow summary</figcaption></figure>
     <figure data-page="notification"><div class="ntoast"><span class="ndot"></span><span>Copied the address</span></div><figcaption>transient toast</figcaption></figure>
   </div>
   <div class="row" style="align-items: flex-start">
@@ -2502,6 +2578,92 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 </div>
 
 <!-- ================================================================= -->
+<h2 id="workflow-components">17 · Living workflow and exploration</h2>
+<p>Components for living Protocol runs and guided exploration under the Attention Standard: fixed-height step cards across all five states, inline human-in-the-loop decision cards with Undo, post-run change summaries, calm Cobalt-soft recommendations, centred empty states, and 100 ms delayed calm skeletons.</p>
+<div class="spec" data-page="live-step-card"><div class="cap">Live step card<span>fixed 36 px header across Idle, Running, Done, Failed, and Skipped (0 px jump), rolled-up durations, inline retry, and foldable details</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="lsc">
+      <div class="lsc-hd"><span class="lsc-mark idle"></span><span class="lsc-title">Load earthquakes</span><span class="lsc-meta">Not run</span></div>
+    </div><figcaption>idle</figcaption></figure>
+    <figure><div class="lsc is-running">
+      <div class="lsc-hd"><span class="lsc-mark running"></span><span class="lsc-title">Join countries</span><span class="lsc-meta">Matching ISO codes…</span></div>
+    </div><figcaption>running, active Cobalt trace</figcaption></figure>
+    <figure><div class="lsc">
+      <div class="lsc-hd"><span class="lsc-mark done"><i class="ic xs" data-i="check"></i></span><span class="lsc-title">Aggregate regions</span><span class="lsc-meta">19,028 rows · 1.42s</span><i class="ic xs" data-i="chevron-down"></i></div>
+      <div class="lsc-body">SELECT region, count(*) FROM joined GROUP BY 1</div>
+    </div><figcaption>done, folded open</figcaption></figure>
+  </div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="lsc is-failed">
+      <div class="lsc-hd"><span class="lsc-mark failed"><i class="ic" data-i="circle-x"></i></span><span class="lsc-title">Fetch exchange rates</span><span class="lsc-meta">Failed · 184 ms</span></div>
+      <div class="lsc-err"><span>Timed out after 10s.</span><span class="btn sm"><i class="ic xs" data-i="refresh"></i>Retry</span></div>
+    </div><figcaption>failed, inline recovery</figcaption></figure>
+    <figure><div class="lsc is-skipped">
+      <div class="lsc-hd"><span class="lsc-mark skipped"></span><span class="lsc-title">Export weekly CSV</span><span class="lsc-meta">Skipped</span></div>
+    </div><figcaption>skipped, readable muted ink and strike</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="decision-card"><div class="cap">Decision card<span>inline two-action choice that settles in place into a status pill with Undo</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="dcard">
+      <div class="dcard-hd"><i class="ic" data-i="git-branch"></i><span>Join on iso3?</span></div>
+      <div class="dcard-body">Matches 99.4% of rows cleanly against countries.</div>
+      <div class="dcard-acts"><span class="btn primary still sm">Apply join</span><span class="btn still sm">Keep separate</span></div>
+    </div><figcaption>pending choice</figcaption></figure>
+    <figure><div class="dcard-settled">
+      <i class="ic ok" data-i="circle-check"></i><span class="lbl">Applied join on iso3</span><span class="btn quiet sm"><i class="ic xs" data-i="arrow-back-up"></i>Undo</span>
+    </div><figcaption>settled in place with Undo</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="change-summary"><div class="cap">Change summary<span>compact diff strip and Before-vs-Now field transitions in tabular figures</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="csum">
+      <div class="csum-hd"><i class="ic" data-i="list-details"></i><span>Since last run</span></div>
+      <div class="csum-row"><span class="csum-chip add">+142</span><span>new rows</span></div>
+      <div class="csum-row"><span>recorded_at</span><span class="csum-before">Text</span><span>→</span><span class="csum-chip mod">Date</span></div>
+      <div class="csum-row"><span class="csum-chip warn">3 rows</span><span>unmatched on iso3</span></div>
+    </div><figcaption>post-run delta and Before-vs-Now rows</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="recommendation-card"><div class="cap">Recommendation card<span>calm Cobalt-soft suggestion with one-click Try action and optional Dismiss</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="rcard">
+      <div class="rcard-eyebrow"><i class="ic" data-i="chart-dots"></i><span>Suggested chart</span></div>
+      <div class="rcard-title">Plot magnitude by depth</div>
+      <div class="rcard-body">Both columns are numeric with low missingness.</div>
+      <div class="rcard-acts"><span class="btn still sm">Try chart</span><span class="btn quiet sm">Dismiss</span></div>
+    </div><figcaption>Cobalt-soft wash with Try and Dismiss</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="empty-state"><div class="cap">Empty state<span>centred next move pairing a quiet icon, plain title, one sentence, and primary action</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="estate">
+      <div class="estate-ic"><i class="ic" data-i="file-import"></i></div>
+      <div class="estate-title">No steps in this Protocol yet</div>
+      <div class="estate-desc">Bring in a CSV or Parquet file to start exploring.</div>
+      <div class="estate-acts"><span class="btn primary still">Bring in data</span><span class="btn still">Open example</span></div>
+    </div><figcaption>empty pane with primary and secondary actions</figcaption></figure>
+  </div>
+</div>
+<div class="spec" data-page="skeleton"><div class="cap">Skeleton<span>layout-matched loading placeholders honouring the 100 ms shimmer delay and static reduced-motion tint</span></div>
+  <div class="row" style="align-items: flex-start">
+    <figure><div class="sk-box">
+      <div class="sk-line"></div>
+      <div class="sk-line"></div>
+      <div class="sk-line short"></div>
+    </div><figcaption>text lines</figcaption></figure>
+    <figure><div class="sk-card">
+      <div class="sk-line head"></div>
+      <div class="sk-line"></div>
+      <div class="sk-line mid"></div>
+    </div><figcaption>card block</figcaption></figure>
+    <figure><div class="sk-chart">
+      <i style="height:35%"></i><i style="height:72%"></i><i style="height:56%"></i><i style="height:88%"></i><i style="height:64%"></i><i style="height:42%"></i><i style="height:78%"></i>
+    </div><figcaption>chart placeholder</figcaption></figure>
+  </div>
+</div>
+
+<!-- ================================================================= -->
 <h2 id="on-frame">On the frame <small>what stands straight on the window's frame</small></h2>
 <p>The frame is darker than the content sheets, and the hover and pressed fills made for a sheet all but vanish on it (1.06:1 in light). A quiet button there takes <code>--m-surface-frame-hover</code> and <code>--m-surface-frame-active</code>; so do the ribbon's tabs when pressed the run status when pointed at, and the thin spine's step marks when pointed at. The filled button is the same on both.</p>
 <div class="spec" data-page="button"><div class="band" style="gap: var(--m-space-5)">
@@ -2579,6 +2741,10 @@ const ICONS = {
   "file": "M14 3v4a1 1 0 0 0 1 1h4;M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2",
   "download": "M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2;M7 11l5 5l5 -5;M12 4l0 12",
   "arrows-sort": "M3 9l4 -4l4 4m-4 -4v14;M21 15l-4 4l-4 -4m4 4v-14",
+  "arrow-back-up": "M9 14l-4 -4l4 -4;M5 10h11a4 4 0 1 1 0 8h-1",
+  "git-branch": "M5 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0;M5 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0;M15 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0;M7 8l0 8;M9 18h6a2 2 0 0 0 2 -2v-5;M14 14l3 -3l3 3",
+  "list-details": "M13 5h8;M13 9h5;M13 15h8;M13 19h5;M3 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4;M3 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4",
+  "schema": "M5 2h5v4h-5l0 -4;M15 10h5v4h-5l0 -4;M5 18h5v4h-5l0 -4;M5 10h5v4h-5l0 -4;M10 12h5;M7.5 6v4;M7.5 14v4",
 };
 
 // ---- state marks: shape and ink per state. variant A round, B shapes, C icons.

@@ -53,13 +53,17 @@ pub use icons::Icon;
 // the token system.
 pub mod button;
 pub mod callout;
+pub mod change_summary;
 pub mod checkbox;
 pub mod context_menu;
+pub mod decision_card;
 pub mod distribution;
+pub mod empty_state;
 pub mod filter_menu;
 pub mod floating_panel;
 pub mod key_chip;
 pub mod list_row;
+pub mod live_step_card;
 pub mod loading;
 pub mod menu;
 pub mod notify;
@@ -69,12 +73,14 @@ pub mod overlay;
 pub mod picker;
 pub mod popover;
 pub mod query;
+pub mod recommendation_card;
 pub mod ribbon;
 pub mod run_status;
 pub mod scroll_area;
 pub mod section;
 pub mod segmented;
 pub mod select;
+pub mod skeleton;
 pub mod splitter;
 pub mod step_row;
 pub mod switch;
@@ -87,13 +93,21 @@ pub mod vertical_tab;
 
 pub use button::{button, Button, ButtonResponse, Weight};
 pub use callout::{Callout, CalloutTone};
+pub use change_summary::{
+    change_summary, ChangeItem, ChangeSummary, ChangeSummaryResponse, ChangeTone,
+};
 pub use checkbox::{checkbox, CheckState, Checkbox, CheckboxResponse};
 pub use context_menu::{context_menu, ContextMenu, ContextMenuEntry, ContextMenuResponse};
+pub use decision_card::{decision_card, DecisionCard, DecisionCardResponse, DecisionOutcome};
 pub use distribution::{distribution_bar, Bars, DistributionBar, DistributionResponse};
+pub use empty_state::{empty_state, EmptyState, EmptyStateResponse};
 pub use filter_menu::{filter_menu, FilterMenu, FilterMenuResponse, FilterOption};
 pub use floating_panel::{floating_panel, FloatingPanel, FloatingPanelResponse};
 pub use key_chip::{key_chip, key_chip_with, tooltip_for_action, KeyInk, KeySize};
 pub use list_row::{list_row, ListRow, ListRowResponse, RowHeight, RowState};
+pub use live_step_card::{
+    format_duration_ms, live_step_card, LiveStepCard, LiveStepCardResponse, StepCardState,
+};
 pub use loading::{loading, Loading};
 pub use menu::{menu_item, menu_separator, MenuItem, MenuItemResponse};
 pub use notify::{
@@ -110,6 +124,9 @@ pub use picker::{
 };
 pub use popover::{Anchor, Popover, PopoverResponse};
 pub use query::{query_line, QueryLineResponse, PROMPT_GLYPH};
+pub use recommendation_card::{
+    recommendation_card, RecommendationCard, RecommendationCardResponse,
+};
 pub use ribbon::{
     key_tip, ribbon_row, ribbon_tabs, CommandAt, RibbonRow, RibbonRowResponse, RibbonTab,
     RibbonTabs, RibbonTabsResponse, TabPick,
@@ -121,6 +138,7 @@ pub use segmented::{segmented, Segmented, SegmentedOption, SegmentedResponse};
 pub use select::{
     combobox, select, Combobox, ComboboxResponse, Select, SelectOption, SelectResponse,
 };
+pub use skeleton::{skeleton, Skeleton, SkeletonResponse, SkeletonShape};
 pub use splitter::{splitter, Splitter, SplitterAxis, SplitterResponse};
 pub use step_row::{
     step_mark, step_row, Fold, Gutter, StepEntry, StepMark, StepRow, StepRowResponse, ThinMark,
