@@ -44,10 +44,10 @@ cargo run -p meridian-egui --example gallery
 | `meridian-egui/` | The egui adapter and inventoried desktop components (ADR 0011; [`meridian-egui/INVENTORY.md`](meridian-egui/INVENTORY.md)). |
 | `decisions/` | Architecture decision records, ADRs 0001 to 0013, including dated amendments. |
 | `guidelines/` | Seven citable design rules: identity, density, speed budgets, colour method, typography, icons, and chrome. |
-| `components/` | Interactive HTML component sheet (`sheet.html`) drawing every `meridian-egui` component across all states and both themes, page metadata (`pages.toml`), and `file-just-opened.html`. |
+| `components/` | Interactive HTML component sheet (`sheet.html`) drawing the chrome components across their states and both themes, page metadata (`pages.toml`), and `file-just-opened.html`. |
 | `gallery-web/` | Browser build of the `meridian-egui` gallery for the published component pages. Unpublished crate. |
 | `reference/` | Generated [`tokens.md`](reference/tokens.md) and light/dark palette SVGs. Regenerated from the crate; never edited by hand. |
-| `validation/` | Reproducible OKLCH colour pipeline and palette evidence checked in CI. |
+| `validation/` | Offline, reproducible OKLCH colour pipeline, approved palette record, and review gallery; CI enforces the palette gates on the committed values through `meridian-design/tests/palette_gate.rs`. |
 | `motion/` | Dependency-free Python generator for brand motion, emitting into `meridian-design/brand/motion/` in Lottie and SVG formats. |
 | `scripts/` | Non-Rust gates and site builders: `check-motion.sh`, `build-fonts-woff2.py`, `build-pages.py`, `component_pages.py`, `build-live.sh`, `capture-website.mjs`, and `check-live.mjs`. |
 
@@ -68,12 +68,12 @@ For design rules and rationale, read the seven pages in [`guidelines/`](guidelin
 
 ## Published component pages and evidence
 
-- **Component pages (<https://meridian-online.github.io/design/>):** Each component page places three views side by side: the design reference from `components/sheet.html`, the live `meridian-egui` widget compiled to WebAssembly via `gallery-web`, and the matching component captured from [meridian.online](https://meridian.online). Below the previews, each page lists usage guidance, keyboard and screen-reader contracts, and public properties. These pages keep Meridian's products aligned and are published in the open; the website still implements its own components over `tokens.css`.
+- **Component pages (<https://meridian-online.github.io/design/>):** Each component page places up to three views side by side: the design reference from `components/sheet.html`, the live `meridian-egui` widget compiled to WebAssembly via `gallery-web`, and the matching component captured from [meridian.online](https://meridian.online), noting where a sheet drawing or website counterpart is absent. Below the previews, each page lists usage guidance, keyboard and screen-reader contracts, and public properties. These pages keep Meridian's products aligned and are published in the open; the website still implements its own components over `tokens.css`.
 - **Evidence pages (<https://meridian-online.github.io/design/evidence.html>):** Publishes the palette review gallery behind ADR 0006 and the six brand-motion measurement harnesses so anyone can inspect them in a browser without cloning the repository.
 
 ### Build the published site locally
 
-Building the full local site requires `wasm-bindgen` for Brightfield's WebAssembly preview and Node.js 22 for website captures:
+Building the full local site requires `wasm-bindgen` matching the exact version pinned in `Cargo.lock` (printed by `scripts/build-live.sh` on mismatch) for Brightfield's WebAssembly preview, plus Node.js 22 and Chrome or Chromium (or the `CHROME` environment variable) for website captures:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -90,8 +90,8 @@ You can skip the WebAssembly build and website capture; each generated page note
 
 ## Architecture and status
 
-- **Shipped baseline ([ROADMAP.md](ROADMAP.md)):** Phases 0 to 10 are complete and live on [meridian.online](https://meridian.online) and Brightfield. That covers the OKLCH-derived colour ramps and Harbour categorical chart set, Inter and JetBrains Mono typography (adopted after Geist failed the font gate), Tabler icons, seven guideline pages, the desktop component crate, brand assets and motion, and the published component pages.
-- **Desktop component layer (`meridian-egui`):** When Brightfield moved from GPUI to egui, the earlier GPUI theme emitter was retired and `meridian-egui` took over desktop theming alongside an inventoried set of chrome components (ADR 0011). Every public item has a row in [`meridian-egui/INVENTORY.md`](meridian-egui/INVENTORY.md), verified by `tests/inventory.rs`. Each component's appearance is settled on [`components/sheet.html`](components/sheet.html) before implementation: 5/6/10 px chrome corners (with square data rows and docked sheets), 0.5 px warm surface rings with diffused elevation, dedicated 24/28/32 px chrome control rungs alongside dense data rows, and bounded eased transitions that snap under reduced motion and stop repainting once settled.
+- **Shipped baseline ([ROADMAP.md](ROADMAP.md)):** Phases 0 to 10 are complete in this repository. That covers the OKLCH-derived colour ramps and Harbour categorical chart set, Inter and JetBrains Mono typography (adopted after Geist failed the font gate), Tabler icons, seven guideline pages, the desktop component crate, brand assets and motion, and the published component pages. The design tokens are live on [meridian.online](https://meridian.online) and in Brightfield, the brand assets are adopted on [meridian.online](https://meridian.online), the component pages are published on GitHub Pages, and Brightfield adopts the newer chrome components, work cue, and window values at its next version bump.
+- **Desktop component layer (`meridian-egui`):** When Brightfield moved from GPUI to egui, the earlier GPUI theme emitter was retired and `meridian-egui` took over desktop theming alongside an inventoried set of chrome components (ADR 0011). Every public item has a row in [`meridian-egui/INVENTORY.md`](meridian-egui/INVENTORY.md), verified by `tests/inventory.rs`. New chrome components are settled on [`components/sheet.html`](components/sheet.html) before implementation (five earlier component pages - query line, pane header and field row, status pill, notification and toast, and modal - are not drawn on the sheet yet): 5/6/10 px chrome corners (with square data rows and docked sheets), 0.5 px warm surface rings with diffused elevation, dedicated 24/28/32 px chrome control rungs alongside dense data rows, and bounded eased transitions that snap under reduced motion and stop repainting once settled.
 - **Brand assets and motion (`meridian-design/brand/`):** Consumers reference the tracked files by path so inline SVG copies never drift from the source (ADR 0012). Brand motion is capped at three animations and confined to brand surfaces, keeping application chrome free of decorative motion. Two assets are built today, emitted from one Python generator into Lottie (desktop) and animated SVG (web), byte-pinned by `scripts/check-motion.sh` and structurally verified by `tests/motion.rs`:
   - `meridian-design/brand/motion/form.*`: the mark assembling, also used as the in-app work cue once a wait passes 100 ms.
   - `meridian-design/brand/motion/lockup.*`: the mark and wordmark animation at the top of this README. Its dark variant switches through `prefers-color-scheme`, stops on the finished lockup under `prefers-reduced-motion`, and is checked by `tests/motion.rs` so the README hero path cannot silently break.
