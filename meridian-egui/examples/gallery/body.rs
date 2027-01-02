@@ -2418,24 +2418,22 @@ fn live_step_cards(ui: &mut egui::Ui, state: &mut GalleryState) {
                     };
                 }
                 ui.add_space(ui.tokens().space[2]);
-                let r = live_step_card(
-                    ui,
-                    "gallery-live-step",
-                    LiveStepCard::new("Aggregate regions", state.step_card_state)
-                        .phrase("Matching ISO codes…")
-                        .duration_ms(1_420)
-                        .summary("19,028 rows")
-                        .error("Timed out after 10s.")
-                        .open(state.step_card_open)
-                        .collapsible(true),
-                    |ui| {
-                        ui.label(
-                            RichText::new("SELECT region, count(*) FROM joined GROUP BY 1")
-                                .monospace()
-                                .small(),
-                        );
-                    },
-                );
+                let mut card = LiveStepCard::new("Aggregate regions", state.step_card_state)
+                    .phrase("Matching ISO codes…")
+                    .duration_ms(1_420)
+                    .error("Timed out after 10s.")
+                    .open(state.step_card_open)
+                    .collapsible(true);
+                if state.step_card_state == StepCardState::Done {
+                    card = card.summary("19,028 rows");
+                }
+                let r = live_step_card(ui, "gallery-live-step", card, |ui| {
+                    ui.label(
+                        RichText::new("SELECT region, count(*) FROM joined GROUP BY 1")
+                            .monospace()
+                            .small(),
+                    );
+                });
                 if r.toggled {
                     state.step_card_open = r.open;
                 }

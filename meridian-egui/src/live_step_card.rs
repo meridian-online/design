@@ -28,7 +28,7 @@ use meridian_design::spacing::BAND_HEIGHT;
 use meridian_design::typography::{CHART_LABEL_SIZE, UI_SIZE};
 use meridian_design::{elevation, radius, semantic, Role};
 
-use crate::button::{button, Button};
+use crate::button::{button, button_size, Button};
 use crate::icons;
 use crate::motion::{
     animate_eased, motion_settings, paint_rotating_chevron, scale_alpha, DURATION_MICRO_S,
@@ -45,7 +45,9 @@ pub fn format_duration_ms(ms: u64) -> String {
     if ms < 1_000 {
         format!("{ms} ms")
     } else if ms < 60_000 {
-        format!("{:.2}s", ms as f64 / 1_000.0)
+        let secs = ms / 1_000;
+        let centis = (ms % 1_000) / 10;
+        format!("{secs}.{centis:02}s")
     } else if ms < 3_600_000 {
         let mins = ms / 60_000;
         let secs = (ms % 60_000) / 1_000;
@@ -237,25 +239,20 @@ pub fn live_step_card<R>(
         ui.ctx().request_repaint();
     }
 
-    let stroke = match card.state {
-        StepCardState::Running => {
-            let accent = to_color32(sem.borders.focus);
-            let alpha = if settings.reduced_motion {
-                1.0
-            } else {
-                let wave = ((now * std::f64::consts::TAU / 1.8).sin() * 0.5 + 0.5) as f32;
-                0.55 + 0.45 * wave
-            };
-            Stroke::new(HAIRLINE, scale_alpha(accent, alpha))
-        }
+    let border_stroke = match card.state {
+        StepCardState::Running => Stroke::new(HAIRLINE, to_color32(sem.borders.focus)),
         _ if card.selected => Stroke::new(HAIRLINE, to_color32(sem.borders.focus)),
         _ => Stroke::new(elevation::SURFACE_RING, to_color32(elev.ring)),
     };
 
+    // Keep Frame::stroke constant (Stroke::NONE) across all states and paint
+    // the ring inside the outer rect so toggling Running or selected never
+    // changes the card's outer height or header top edge (0 px jump).
+    let corners = CornerRadius::same(radius::PANEL.round() as u8);
     let frame = egui::Frame::new()
         .fill(to_color32(sem.surfaces.raised))
-        .stroke(stroke)
-        .corner_radius(CornerRadius::same(radius::PANEL.round() as u8))
+        .stroke(Stroke::NONE)
+        .corner_radius(corners)
         .shadow(shadow_from_design(elev.drop))
         .inner_margin(Margin::ZERO);
 
@@ -266,8 +263,8 @@ pub fn live_step_card<R>(
     let mut inner = None;
 
     let card_width = ui.available_width();
-    frame.show(ui, |ui| {
-        ui.set_width((card_width - 2.0 * stroke.width).max(0.0));
+    let frame_resp = frame.show(ui, |ui| {
+        ui.set_width(card_width.max(0.0));
         ui.spacing_mut().item_spacing.y = 0.0;
 
         let sense = if card.collapsible {
@@ -275,10 +272,11 @@ pub fn live_step_card<R>(
         } else {
             Sense::hover()
         };
-        let (rect, resp) =
+        let (rect, mut resp) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), BAND_HEIGHT), sense);
         header_rect = rect;
 
+        let meta_text = header_meta_text(&card);
         let a11y_label = format!("{}, {}", card.title, card.state.word());
         let widget_type = if card.collapsible {
             egui::WidgetType::Button
@@ -286,28 +284,39 @@ pub fn live_step_card<R>(
             egui::WidgetType::Label
         };
         resp.widget_info(|| egui::WidgetInfo::labeled(widget_type, ui.is_enabled(), &a11y_label));
-        if card.collapsible {
-            ui.ctx().accesskit_node_builder(resp.id, |node| {
+        ui.ctx().accesskit_node_builder(resp.id, |node| {
+            if card.collapsible {
                 node.set_expanded(card.open);
-            });
-            if resp.clicked() {
-                toggled = true;
             }
+            if let Some(desc) = &meta_text {
+                node.set_description(desc.clone());
+            }
+        });
+        if card.collapsible && resp.clicked() {
+            toggled = true;
         }
 
         if ui.is_rect_visible(rect) {
-            paint_header(
+            let elided = paint_header(
                 ui,
                 rect,
                 &resp,
                 base_id,
                 &card,
+                meta_text.as_deref(),
                 dark,
                 settle_t,
                 fold_t,
                 now,
                 settings.reduced_motion,
             );
+            if elided {
+                let tip = match &meta_text {
+                    Some(meta) => format!("{} · {meta}", card.title),
+                    None => card.title.to_owned(),
+                };
+                resp = resp.on_hover_text(tip);
+            }
         }
 
         if card.state == StepCardState::Failed && (card.error.is_some() || card.can_retry) {
@@ -317,8 +326,15 @@ pub fn live_step_card<R>(
                 .inner_margin(Margin::symmetric(t.space[4] as i8, t.space[3] as i8))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        let btn_reserve = if card.can_retry { 84.0 } else { 0.0 };
-                        let text_w = (ui.available_width() - btn_reserve).max(40.0);
+                        let avail = ui.available_width();
+                        let retry_btn = Button::new(card.retry_label).icon(&icons::REFRESH).dense();
+                        let btn_reserve = if card.can_retry {
+                            (button_size(ui, &retry_btn, false).x + t.control_gap)
+                                .min((avail * 0.55).max(40.0))
+                        } else {
+                            0.0
+                        };
+                        let text_w = (avail - btn_reserve).max(40.0);
                         ui.vertical(|ui| {
                             ui.set_max_width(text_w);
                             if let Some(err) = card.error {
@@ -334,10 +350,7 @@ pub fn live_step_card<R>(
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    let b = button(
-                                        ui,
-                                        Button::new(card.retry_label).icon(&icons::REFRESH).dense(),
-                                    );
+                                    let b = button(ui, retry_btn);
                                     if b.clicked {
                                         retried = true;
                                     }
@@ -361,6 +374,12 @@ pub fn live_step_card<R>(
 
         header_response = Some(resp);
     });
+    ui.painter().rect_stroke(
+        frame_resp.response.rect,
+        corners,
+        border_stroke,
+        egui::StrokeKind::Inside,
+    );
 
     let open = if toggled { !card.open } else { card.open };
     LiveStepCardResponse {
@@ -381,6 +400,24 @@ fn paint_divider(ui: &mut egui::Ui, sem: &meridian_design::Semantic) {
     }
 }
 
+fn header_meta_text(card: &LiveStepCard<'_>) -> Option<String> {
+    match card.state {
+        StepCardState::Running => Some(card.phrase.unwrap_or("Running…").to_owned()),
+        StepCardState::Done => Some(match (card.summary, card.duration_ms) {
+            (Some(s), Some(ms)) => format!("{s}  ·  {}", format_duration_ms(ms)),
+            (Some(s), None) => s.to_owned(),
+            (None, Some(ms)) => format_duration_ms(ms),
+            (None, None) => "Done".to_owned(),
+        }),
+        StepCardState::Failed => Some(match card.duration_ms {
+            Some(ms) => format!("Failed  ·  {}", format_duration_ms(ms)),
+            None => "Failed".to_owned(),
+        }),
+        StepCardState::Skipped => Some("Skipped".to_owned()),
+        StepCardState::Idle => Some(card.summary.unwrap_or("Not run").to_owned()),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn paint_header(
     ui: &egui::Ui,
@@ -388,16 +425,17 @@ fn paint_header(
     resp: &egui::Response,
     base_id: egui::Id,
     card: &LiveStepCard<'_>,
+    meta_text: Option<&str>,
     dark: bool,
     settle_t: f32,
     fold_t: f32,
     now: f64,
     reduced_motion: bool,
-) {
+) -> bool {
     let t = ui.tokens();
     let sem = semantic(dark);
     let c = to_color32;
-    let painter = ui.painter();
+    let painter = ui.painter_at(rect);
 
     if card.collapsible {
         let hover_t = animate_eased(
@@ -431,11 +469,11 @@ fn paint_header(
     let mut left = rect.left() + t.space[4];
     let mut right = rect.right() - t.space[4];
 
-    // 1. State indicator in a fixed 16 px slot.
+    // 1. State indicator in a fixed 16 px slot (single animated cue while Running).
     let mark_rect =
         Rect::from_center_size(Pos2::new(left + ICON_MD * 0.5, cy), Vec2::splat(ICON_MD));
     paint_state_mark(
-        painter,
+        &painter,
         mark_rect,
         card.state,
         sem,
@@ -448,61 +486,36 @@ fn paint_header(
     // 2. Trailing chevron when collapsible.
     if card.collapsible {
         let chev_center = Pos2::new(right - ICON_SM * 0.5, cy);
-        paint_rotating_chevron(painter, chev_center, ICON_SM, fold_t, c(sem.text.muted));
+        paint_rotating_chevron(&painter, chev_center, ICON_SM, fold_t, c(sem.text.muted));
         right -= ICON_SM + t.space[2];
     }
 
-    // 3. Trailing metadata (duration / phrase / status label).
-    let trailing_meta: Option<(String, Color32, FontFamily)> = match card.state {
-        StepCardState::Running => {
-            let phrase = card.phrase.unwrap_or("Running…").to_owned();
-            let base = c(sem.text.secondary);
-            let ink = if reduced_motion {
-                base
-            } else {
-                let wave = ((now * std::f64::consts::TAU / 1.4).sin() * 0.5 + 0.5) as f32;
-                scale_alpha(base, 0.65 + 0.35 * wave)
-            };
-            Some((phrase, ink, FontFamily::Proportional))
-        }
-        StepCardState::Done => {
-            let text = match (card.summary, card.duration_ms) {
-                (Some(s), Some(ms)) => format!("{s}  ·  {}", format_duration_ms(ms)),
-                (Some(s), None) => s.to_owned(),
-                (None, Some(ms)) => format_duration_ms(ms),
-                (None, None) => "Done".to_owned(),
-            };
-            Some((text, c(sem.text.muted), FontFamily::Monospace))
-        }
-        StepCardState::Failed => {
-            let text = match card.duration_ms {
-                Some(ms) => format!("Failed  ·  {}", format_duration_ms(ms)),
-                None => "Failed".to_owned(),
-            };
-            let danger_ink = c(if dark { RED_DARK[10] } else { RED_LIGHT[10] });
-            Some((text, danger_ink, FontFamily::Monospace))
-        }
-        StepCardState::Skipped => Some((
-            "Skipped".to_owned(),
-            c(sem.text.muted),
-            FontFamily::Proportional,
-        )),
-        StepCardState::Idle => card
-            .summary
-            .map(|s| (s.to_owned(), c(sem.text.muted), FontFamily::Proportional)),
-    };
-
-    if let Some((text, ink, family)) = trailing_meta {
+    // 3. Trailing metadata (steady full-contrast ink so Running has only one motion cue).
+    let mut any_elided = false;
+    if let Some(text) = meta_text {
+        let (ink, family) = match card.state {
+            StepCardState::Running => (c(sem.text.secondary), FontFamily::Proportional),
+            StepCardState::Done => (c(sem.text.muted), FontFamily::Monospace),
+            StepCardState::Failed => (
+                c(if dark { RED_DARK[10] } else { RED_LIGHT[10] }),
+                FontFamily::Monospace,
+            ),
+            StepCardState::Skipped | StepCardState::Idle => {
+                (c(sem.text.muted), FontFamily::Proportional)
+            }
+        };
         let max_meta_w = ((right - left) * 0.55).max(0.0);
         let mut job = LayoutJob::single_section(
-            text,
+            text.to_owned(),
             TextFormat::simple(FontId::new(CHART_LABEL_SIZE, family), ink),
         );
         job.wrap.max_width = max_meta_w;
         job.wrap.max_rows = 1;
+        job.wrap.break_anywhere = true;
         let galley = painter.layout_job(job);
+        any_elided |= galley.elided;
         let gx = (right - galley.size().x).max(left);
-        let gy = cap_centred_galley_top(painter, &galley, cy);
+        let gy = cap_centred_galley_top(&painter, &galley, cy);
         painter.galley(Pos2::new(gx, gy), galley, Color32::PLACEHOLDER);
         right = (gx - t.space[3]).max(left);
     }
@@ -513,15 +526,18 @@ fn paint_header(
     } else {
         c(sem.text.primary)
     };
+    let title_room = (right - left).max(0.0);
     let mut title_job = LayoutJob::single_section(
         card.title.to_owned(),
         TextFormat::simple(FontId::new(UI_SIZE, medium_family(ui)), title_ink),
     );
-    title_job.wrap.max_width = (right - left).max(0.0);
+    title_job.wrap.max_width = title_room;
     title_job.wrap.max_rows = 1;
+    title_job.wrap.break_anywhere = true;
     let title_galley = painter.layout_job(title_job);
-    let ty = cap_centred_galley_top(painter, &title_galley, cy);
-    let title_w = title_galley.size().x;
+    any_elided |= title_galley.elided;
+    let ty = cap_centred_galley_top(&painter, &title_galley, cy);
+    let title_w = title_galley.size().x.min(title_room);
     painter.galley(Pos2::new(left, ty), title_galley, Color32::PLACEHOLDER);
 
     if card.state == StepCardState::Skipped && title_w > 0.0 {
@@ -535,6 +551,8 @@ fn paint_header(
     if resp.has_focus() {
         focus_ring(ui, rect, radius::PANEL);
     }
+
+    any_elided
 }
 
 fn paint_state_mark(
@@ -590,13 +608,7 @@ fn paint_state_mark(
             icons::CIRCLE_X.paint(painter, icon_rect, c(sem.marks.failed));
         }
         StepCardState::Skipped => {
-            let muted = c(sem.marks.not_run);
-            painter.circle_stroke(center, r, Stroke::new(1.4, muted));
-            painter.hline(
-                (center.x - 2.5)..=(center.x + 2.5),
-                center.y,
-                Stroke::new(1.4, muted),
-            );
+            painter.circle_stroke(center, r, Stroke::new(1.5, c(sem.marks.not_run)));
         }
     }
 }

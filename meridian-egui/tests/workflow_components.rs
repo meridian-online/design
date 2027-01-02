@@ -13,8 +13,8 @@ use meridian_egui::{
     change_summary, decision_card, empty_state, format_duration_ms, icons, live_step_card,
     recommendation_card, set_motion_settings, skeleton, theme, ChangeItem, ChangeSummary,
     ChangeTone, DecisionCard, DecisionOutcome, EmptyState, LiveStepCard, Mode, MotionSettings,
-    Notification, NotificationAction, NotificationId, NotificationLayer, RecommendationCard,
-    Severity, Skeleton, SkeletonShape, StepCardState,
+    Notification, NotificationId, NotificationLayer, RecommendationCard, Severity, Skeleton,
+    SkeletonShape, StepCardState,
 };
 
 const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
@@ -56,6 +56,8 @@ fn duration_formatter_follows_attention_standard() {
     assert_eq!(format_duration_ms(1_000), "1.00s");
     assert_eq!(format_duration_ms(1_420), "1.42s");
     assert_eq!(format_duration_ms(59_990), "59.99s");
+    assert_eq!(format_duration_ms(59_995), "59.99s");
+    assert_eq!(format_duration_ms(59_999), "59.99s");
     assert_eq!(format_duration_ms(60_000), "1m 00s");
     assert_eq!(format_duration_ms(125_000), "2m 05s");
     assert_eq!(format_duration_ms(3_600_000), "1h 00m");
@@ -66,18 +68,21 @@ fn duration_formatter_follows_attention_standard() {
 
 #[test]
 fn live_step_card_keeps_zero_px_header_jump_across_all_five_states() {
-    let states = [
-        StepCardState::Idle,
-        StepCardState::Running,
-        StepCardState::Done,
-        StepCardState::Failed,
-        StepCardState::Skipped,
+    let cases = [
+        (StepCardState::Idle, false),
+        (StepCardState::Running, false),
+        (StepCardState::Done, false),
+        (StepCardState::Done, true),
+        (StepCardState::Failed, false),
+        (StepCardState::Skipped, false),
     ];
 
     for mode in MODES {
-        let mut heights = Vec::new();
-        for state in states {
+        let mut metrics = Vec::new();
+        for (state, selected) in cases {
             let mut header_h = 0.0_f32;
+            let mut header_top = 0.0_f32;
+            let mut sibling_top = 0.0_f32;
             let ctx = warm_context(mode, true);
             let _ = ctx.run_ui(
                 egui::RawInput {
@@ -90,26 +95,73 @@ fn live_step_card_keeps_zero_px_header_jump_across_all_five_states() {
                         .phrase("Matching ISO codes…")
                         .duration_ms(1_420)
                         .summary("19,028 rows")
-                        .error("Column `iso3` had 14 unmatched rows.");
-                    let r = live_step_card(ui, ("step", state as u8), card, |_| {});
+                        .can_retry(false)
+                        .selected(selected);
+                    let r = live_step_card(ui, ("step", state as u8, selected), card, |_| {});
                     header_h = r.header_rect.height();
+                    header_top = r.header_rect.top();
+                    sibling_top = ui.label("next sibling").rect.top();
                 },
             );
             assert!(
                 header_h >= 28.0,
                 "{mode:?}/{state:?}: header height must be non-trivial, got {header_h}"
             );
-            heights.push((state, header_h));
+            metrics.push((state, selected, header_h, header_top, sibling_top));
         }
 
-        let base = heights[0].1;
-        for (state, h) in &heights {
+        let (_, _, base_h, base_top, base_sib) = metrics[0];
+        for (state, selected, h, top, sib) in &metrics {
             assert!(
-                (h - base).abs() < 0.01,
-                "{mode:?}: 0 px header jump violated for {state:?}: expected {base}, got {h} ({heights:?})"
+                (h - base_h).abs() < 0.01,
+                "{mode:?}: 0 px header height violated for {state:?}/selected={selected}: expected {base_h}, got {h}"
+            );
+            assert!(
+                (top - base_top).abs() < 0.01,
+                "{mode:?}: 0 px header top shift violated for {state:?}/selected={selected}: expected {base_top}, got {top}"
+            );
+            assert!(
+                (sib - base_sib).abs() < 0.01,
+                "{mode:?}: 0 px sibling shift violated for {state:?}/selected={selected}: expected {base_sib}, got {sib}"
             );
         }
     }
+}
+
+#[test]
+fn live_step_card_clips_long_unbroken_titles_and_keeps_custom_retry_untruncated() {
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(260.0, 220.0))
+        .build_ui_state(
+            |ui, _| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                live_step_card(
+                    ui,
+                    "long-snake",
+                    LiveStepCard::new(
+                        "fetch_exchange_rates_from_ecb_api_daily_snapshot",
+                        StepCardState::Failed,
+                    )
+                    .duration_ms(184)
+                    .error("Timed out waiting for upstream response.")
+                    .retry_label("Retry download"),
+                    |_| {},
+                );
+            },
+            (),
+        );
+    harness.run();
+    let retry_rect = harness.get_by_label("Retry download").rect();
+    assert!(
+        retry_rect.width() >= 96.0,
+        "custom retry label should reserve its full width, got {retry_rect:?}"
+    );
 }
 
 #[test]
@@ -332,6 +384,49 @@ fn decision_card_settles_in_place_and_supports_undo() {
     harness.get_by_label("Kept tables separate");
 }
 
+#[test]
+fn decision_card_long_settled_summary_keeps_undo_inside_card() {
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(260.0, 180.0))
+        .build_ui_state(
+            |ui, (outcome, card_rect): &mut (DecisionOutcome, egui::Rect)| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let r = decision_card(
+                    ui,
+                    DecisionCard::new(
+                        "Applied automatic country lookup join across 19,028 earthquake records",
+                        *outcome,
+                    ),
+                );
+                *card_rect = r.response.rect;
+                if r.changed {
+                    *outcome = r.outcome;
+                }
+            },
+            (DecisionOutcome::Accepted, egui::Rect::NOTHING),
+        );
+    harness.run();
+    let card_rect = harness.state().1;
+    let undo_rect = harness.get_by_label("Undo").rect();
+    assert!(
+        undo_rect.right() <= card_rect.right() + 0.5,
+        "Undo ({undo_rect:?}) must stay inside card ({card_rect:?})"
+    );
+    assert!(
+        undo_rect.width() >= 50.0,
+        "Undo button must retain its full width, got {undo_rect:?}"
+    );
+    harness.get_by_label("Undo").click();
+    harness.run();
+    assert_eq!(harness.state().0, DecisionOutcome::Pending);
+}
+
 // ─── change_summary ─────────────────────────────────────────────────────────
 
 #[test]
@@ -444,6 +539,37 @@ fn empty_state_renders_next_move_and_fires_primary_action() {
     assert!(*harness.state());
 }
 
+#[test]
+fn empty_state_centres_action_buttons_in_wide_container() {
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(600.0, 260.0))
+        .build_ui_state(
+            |ui, outer_rect: &mut egui::Rect| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let r = empty_state(
+                    ui,
+                    EmptyState::new(
+                        "No steps in this Protocol yet",
+                        "Bring in a CSV or Parquet file to start exploring.",
+                    )
+                    .primary_action("Bring in data")
+                    .secondary_action("Open example"),
+                );
+                *outer_rect = r.response.rect;
+            },
+            egui::Rect::NOTHING,
+        );
+    harness.run();
+    let primary = harness.get_by_label("Bring in data").rect();
+    let secondary = harness.get_by_label("Open example").rect();
+    let row_mid = (primary.left() + secondary.right()) * 0.5;
+    let container_mid = harness.state().center().x;
+    assert!(
+        (row_mid - container_mid).abs() <= 2.0,
+        "action buttons midpoint ({row_mid}) should match container midpoint ({container_mid})"
+    );
+}
+
 // ─── skeleton ───────────────────────────────────────────────────────────────
 
 #[test]
@@ -540,22 +666,23 @@ fn skeleton_honours_100ms_delay_and_static_reduced_motion_tint() {
 // ─── notification_stack (Crisp Studio NotificationLayer) ────────────────────
 
 #[test]
-fn notification_stack_caps_visible_banners_and_reports_overflow_clear() {
+fn notification_stack_prioritises_alerts_and_never_silently_drops_hidden_errors() {
+    // 1. Incoming Error is prioritised over older Info/Success when capped at 2.
     let mut layer = NotificationLayer::new().max_visible(2);
-    layer.raise(
-        Notification::new(NotificationId::new("n1"), Severity::Warning, "First notice")
-            .body("Source table updated.")
-            .action(NotificationAction::primary("run", "Run now")),
-    );
+    layer.raise(Notification::new(
+        NotificationId::new("n1"),
+        Severity::Info,
+        "Info notice",
+    ));
     layer.raise(Notification::new(
         NotificationId::new("n2"),
         Severity::Success,
-        "Second notice",
+        "Success notice",
     ));
     layer.raise(Notification::new(
         NotificationId::new("n3"),
         Severity::Error,
-        "Third notice",
+        "Error notice",
     ));
 
     let mut harness = Harness::builder()
@@ -575,14 +702,60 @@ fn notification_stack_caps_visible_banners_and_reports_overflow_clear() {
         );
     harness.run();
 
-    harness.get_by_label("First notice");
-    harness.get_by_label("Second notice");
+    harness.get_by_label("Error notice");
+    harness.get_by_label("Success notice");
     assert!(
-        harness.query_by_label("Third notice").is_none(),
-        "third banner should collapse into overflow pill when max_visible(2)"
+        harness.query_by_label("Info notice").is_none(),
+        "older info notice collapses when higher-severity Error arrives"
     );
     harness.get_by_label("+1 more notification");
     harness.get_by_label("Clear all").click();
     harness.run();
-    assert!(harness.state().is_empty());
+    assert!(
+        harness.state().is_empty(),
+        "Clear all clears visible notices and hidden non-alert Info notices"
+    );
+
+    // 2. When 3 alerts exceed max_visible(2), Clear all clears visible alerts
+    //    and promotes the unseen Warning instead of discarding it unread.
+    let mut alerts = NotificationLayer::new().max_visible(2);
+    alerts.raise(Notification::new(
+        NotificationId::new("a1"),
+        Severity::Warning,
+        "First warning",
+    ));
+    alerts.raise(Notification::new(
+        NotificationId::new("a2"),
+        Severity::Error,
+        "Second error",
+    ));
+    alerts.raise(Notification::new(
+        NotificationId::new("a3"),
+        Severity::Error,
+        "Third error",
+    ));
+
+    let mut alert_harness = Harness::builder()
+        .with_size(egui::vec2(900.0, 500.0))
+        .build_ui_state(
+            |ui, layer: &mut NotificationLayer| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                layer.show(ui.ctx());
+            },
+            alerts,
+        );
+    alert_harness.run();
+    alert_harness.get_by_label("Second error");
+    alert_harness.get_by_label("Third error");
+    assert!(alert_harness.query_by_label("First warning").is_none());
+    alert_harness.get_by_label("Clear all").click();
+    alert_harness.run();
+    assert_eq!(alert_harness.state().len(), 1);
+    alert_harness.get_by_label("First warning");
 }

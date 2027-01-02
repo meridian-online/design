@@ -12,7 +12,7 @@ use meridian_design::scales::{GREEN_DARK, GREEN_LIGHT};
 use meridian_design::typography::UI_SIZE;
 use meridian_design::{elevation, radius, semantic, Role};
 
-use crate::button::{button, Button, Weight};
+use crate::button::{button, button_size, Button, Weight};
 use crate::icons::{self, Icon};
 use crate::theme::{shadow_from_design, to_color32};
 use crate::widgets::medium_family;
@@ -223,10 +223,21 @@ pub fn decision_card(ui: &mut egui::Ui, card: DecisionCard<'_>) -> DecisionCardR
                 .shadow(egui::epaint::Shadow::NONE)
                 .inner_margin(Margin::symmetric(pad_x as i8, pad_y as i8));
             let resp = frame.show(ui, |ui| {
-                ui.set_width((width - 2.0 * pad_x - 2.0 * HAIRLINE).max(0.0));
+                let inner_w = (width - 2.0 * pad_x - 2.0 * HAIRLINE).max(0.0);
+                ui.set_width(inner_w);
                 ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
                     node.set_role(egui::accesskit::Role::Status);
                 });
+                let undo_btn = Button::new(card.undo_label)
+                    .icon(&icons::ARROW_BACK_UP)
+                    .weight(Weight::Quiet)
+                    .dense();
+                let undo_reserve = if card.allow_undo {
+                    button_size(ui, &undo_btn, false).x + t.space[2]
+                } else {
+                    0.0
+                };
+                let text_w = (inner_w - ICON_SM - t.space[2] - undo_reserve).max(40.0);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = t.space[2];
                     let (icon, ink, summary_text) = match card.outcome {
@@ -251,23 +262,21 @@ pub fn decision_card(ui: &mut egui::Ui, card: DecisionCard<'_>) -> DecisionCardR
                     } else {
                         c(sem.text.secondary)
                     };
-                    ui.label(
-                        RichText::new(summary_text)
-                            .family(medium_family(ui))
-                            .size(UI_SIZE)
-                            .color(text_color),
-                    );
+                    ui.vertical(|ui| {
+                        ui.set_max_width(text_w);
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(summary_text)
+                                    .family(medium_family(ui))
+                                    .size(UI_SIZE)
+                                    .color(text_color),
+                            )
+                            .wrap(),
+                        );
+                    });
                     if card.allow_undo {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if button(
-                                ui,
-                                Button::new(card.undo_label)
-                                    .icon(&icons::ARROW_BACK_UP)
-                                    .weight(Weight::Quiet)
-                                    .dense(),
-                            )
-                            .clicked
-                            {
+                            if button(ui, undo_btn).clicked {
                                 undone = true;
                                 outcome = DecisionOutcome::Pending;
                             }

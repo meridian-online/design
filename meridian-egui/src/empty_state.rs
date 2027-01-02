@@ -10,7 +10,7 @@ use meridian_design::control::ICON_XL;
 use meridian_design::typography::UI_SIZE;
 use meridian_design::{radius, semantic};
 
-use crate::button::{button, Button, Weight};
+use crate::button::{button, button_size, Button, Weight};
 use crate::icons::Icon;
 use crate::theme::to_color32;
 use crate::widgets::medium_family;
@@ -155,26 +155,49 @@ pub fn empty_state(ui: &mut egui::Ui, state: EmptyState<'_>) -> EmptyStateRespon
 
                 if state.primary_action.is_some() || state.secondary_action.is_some() {
                     ui.add_space(t.space[3]);
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = t.control_gap;
-                        if let Some(label) = state.primary_action {
-                            let mut btn = Button::new(label).weight(Weight::Primary);
-                            if let Some(ic) = state.primary_icon {
-                                btn = btn.icon(ic);
-                            }
-                            if let Some(key) = state.primary_keystroke {
-                                btn = btn.keystroke(key);
-                            }
-                            if button(ui, btn).clicked {
-                                primary_clicked = true;
-                            }
+                    let primary_btn = state.primary_action.map(|label| {
+                        let mut btn = Button::new(label).weight(Weight::Primary);
+                        if let Some(ic) = state.primary_icon {
+                            btn = btn.icon(ic);
                         }
-                        if let Some(label) = state.secondary_action {
-                            if button(ui, Button::new(label)).clicked {
-                                secondary_clicked = true;
-                            }
+                        if let Some(key) = state.primary_keystroke {
+                            btn = btn.keystroke(key);
                         }
+                        btn
                     });
+                    let secondary_btn = state.secondary_action.map(Button::new);
+                    let primary_sz = primary_btn
+                        .as_ref()
+                        .map(|b| button_size(ui, b, false))
+                        .unwrap_or(Vec2::ZERO);
+                    let secondary_sz = secondary_btn
+                        .as_ref()
+                        .map(|b| button_size(ui, b, false))
+                        .unwrap_or(Vec2::ZERO);
+                    let gap = if primary_btn.is_some() && secondary_btn.is_some() {
+                        t.control_gap
+                    } else {
+                        0.0
+                    };
+                    let row_w = (primary_sz.x + gap + secondary_sz.x).min(ui.available_width());
+                    let row_h = primary_sz.y.max(secondary_sz.y);
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(row_w, row_h),
+                        Layout::left_to_right(Align::Center),
+                        |ui| {
+                            ui.spacing_mut().item_spacing.x = t.control_gap;
+                            if let Some(btn) = primary_btn {
+                                if button(ui, btn).clicked {
+                                    primary_clicked = true;
+                                }
+                            }
+                            if let Some(btn) = secondary_btn {
+                                if button(ui, btn).clicked {
+                                    secondary_clicked = true;
+                                }
+                            }
+                        },
+                    );
                 }
             });
         });

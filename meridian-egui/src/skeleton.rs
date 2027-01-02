@@ -114,8 +114,8 @@ pub fn skeleton(
     let pass = ctx.cumulative_pass_nr();
     let id = ui.id().with(("meridian_skeleton", id_salt));
 
-    let elapsed_ms = match config.elapsed_ms {
-        Some(ms) => ms,
+    let elapsed_s = match config.elapsed_ms {
+        Some(ms) => f64::from(ms) / 1000.0,
         None => {
             let mounted_at = ctx.data_mut(|d| {
                 let fresh = match d.get_temp::<SkeletonMount>(id) {
@@ -131,9 +131,10 @@ pub fn skeleton(
                 );
                 fresh
             });
-            ((now - mounted_at).max(0.0) * 1000.0).round() as u32
+            (now - mounted_at).max(0.0)
         }
     };
+    let elapsed_ms = (elapsed_s * 1000.0).round() as u32;
 
     let shimmer_active = !reduced && elapsed_ms >= SHIMMER_DELAY_MS;
     if !reduced {
@@ -175,7 +176,11 @@ pub fn skeleton(
         let base_tint = to_color32(sem.surfaces.sunken);
         let lift_tint = to_color32(if dark { GRAY_DARK[3] } else { GRAY_LIGHT[3] });
         let fill = if shimmer_active {
-            let phase = ((now / SHIMMER_CYCLE_S) % 1.0) as f32;
+            // Start shimmer phase at 0.0 when the 100 ms delay elapses so the
+            // first animated frame equals the resting tint and eases smoothly
+            // upward with no snap.
+            let shimmer_s = (elapsed_s - f64::from(SHIMMER_DELAY_MS) / 1000.0).max(0.0);
+            let phase = ((shimmer_s / SHIMMER_CYCLE_S) % 1.0) as f32;
             let wave = 0.5 - 0.5 * (phase * std::f32::consts::TAU).cos();
             lerp_color(base_tint, lift_tint, wave)
         } else {

@@ -80,6 +80,20 @@ impl Severity {
             Severity::Error => Role::Danger,
         }
     }
+
+    /// Relative urgency when a visible-stack cap must choose which banners stay
+    /// visible first: errors and warnings take priority over info and success.
+    fn priority(self) -> u8 {
+        match self {
+            Severity::Error => 3,
+            Severity::Warning => 2,
+            Severity::Info | Severity::Success => 1,
+        }
+    }
+
+    fn is_alert(self) -> bool {
+        matches!(self, Severity::Warning | Severity::Error)
+    }
 }
 
 /// An action button shown below a persistent banner's text.
@@ -294,26 +308,42 @@ impl NotificationLayer {
         let mut dismissed: Vec<NotificationId> = Vec::new();
         let mut activated: Option<NotificationActionClick> = None;
         let mut clear_all_clicked = false;
-        let visible_limit = self.max_visible.unwrap_or(self.items.len());
-        let visible_count = self.items.len().min(visible_limit);
-        let overflow = self.items.len().saturating_sub(visible_count);
+        let (visible_indices, hidden_indices): (Vec<usize>, Vec<usize>) = match self.max_visible {
+            Some(max) if self.items.len() > max => {
+                // Keep highest-severity and newest banners visible when capped so
+                // an incoming Error or Warning is never buried under older Info/Success.
+                let mut ranked: Vec<usize> = (0..self.items.len()).collect();
+                ranked.sort_by(|&a, &b| {
+                    self.items[b]
+                        .severity
+                        .priority()
+                        .cmp(&self.items[a].severity.priority())
+                        .then_with(|| b.cmp(&a))
+                });
+                let mut vis = ranked[..max].to_vec();
+                vis.sort_unstable();
+                let mut hid = ranked[max..].to_vec();
+                hid.sort_unstable();
+                (vis, hid)
+            }
+            _ => ((0..self.items.len()).collect(), Vec::new()),
+        };
+        let overflow = hidden_indices.len();
 
         egui::Area::new(egui::Id::new("meridian_notification_layer"))
             .anchor(Align2::RIGHT_TOP, egui::vec2(-t.pane_gap, t.pane_gap))
             .order(egui::Order::Foreground)
             .fade_in(!motion_settings(ctx).reduced_motion)
             .show(ctx, |ui| {
-                for n in &self.items[..visible_count] {
+                for &idx in &visible_indices {
+                    let n = &self.items[idx];
                     ui.push_id(n.id, |ui| {
                         card_frame(&style, t).show(ui, |ui| {
                             crate::overlay::with_overlay_ground(ctx, || {
-                                let role = match n.severity {
-                                    Severity::Warning | Severity::Error => {
-                                        egui::accesskit::Role::Alert
-                                    }
-                                    Severity::Info | Severity::Success => {
-                                        egui::accesskit::Role::Status
-                                    }
+                                let role = if n.severity.is_alert() {
+                                    egui::accesskit::Role::Alert
+                                } else {
+                                    egui::accesskit::Role::Status
                                 };
                                 ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
                                     node.set_role(role);
@@ -361,7 +391,7 @@ impl NotificationLayer {
                                         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                                             if button(
                                                 ui,
-                                                Button::icon_only(&icons::X, "×")
+                                                Button::icon_only(&icons::X, "Dismiss")
                                                     .weight(Weight::Quiet)
                                                     .dense(),
                                             )
@@ -415,20 +445,38 @@ impl NotificationLayer {
                     } else {
                         format!("+{overflow} more notifications")
                     };
-                    let any_dismissible = self.items.iter().any(|n| n.dismissible);
+                    let top_hidden_severity = hidden_indices
+                        .iter()
+                        .map(|&i| self.items[i].severity)
+                        .max_by_key(|s| s.priority())
+                        .unwrap_or(Severity::Info);
+                    let any_clearable = visible_indices.iter().any(|&i| self.items[i].dismissible)
+                        || hidden_indices.iter().any(|&i| {
+                            self.items[i].dismissible && !self.items[i].severity.is_alert()
+                        });
                     card_frame(&style, t)
                         .inner_margin(Margin::symmetric(t.panel_padding as i8, t.space[2] as i8))
                         .show(ui, |ui| {
                             crate::overlay::with_overlay_ground(ctx, || {
+                                let role = if top_hidden_severity.is_alert() {
+                                    egui::accesskit::Role::Alert
+                                } else {
+                                    egui::accesskit::Role::Status
+                                };
+                                ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                                    node.set_role(role);
+                                });
                                 let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
                                 ui.set_width(inner_w);
                                 ui.horizontal(|ui| {
+                                    severity_mark(ui, dark, top_hidden_severity);
+                                    ui.add_space(t.space[2]);
                                     ui.label(
                                         RichText::new(overflow_label)
                                             .size(CHART_LABEL_SIZE)
                                             .color(to_color32(sem.text.secondary)),
                                     );
-                                    if any_dismissible {
+                                    if any_clearable {
                                         ui.with_layout(
                                             Layout::right_to_left(Align::Center),
                                             |ui| {
@@ -452,8 +500,18 @@ impl NotificationLayer {
             });
 
         if clear_all_clicked {
-            for n in &self.items {
+            // Dismiss visible dismissible banners and hidden Info/Success banners,
+            // never silently discarding unseen Warning/Error banners (which promote
+            // into the freed visible slots on the next frame).
+            for &idx in &visible_indices {
+                let n = &self.items[idx];
                 if n.dismissible && !dismissed.contains(&n.id) {
+                    dismissed.push(n.id);
+                }
+            }
+            for &idx in &hidden_indices {
+                let n = &self.items[idx];
+                if n.dismissible && !n.severity.is_alert() && !dismissed.contains(&n.id) {
                     dismissed.push(n.id);
                 }
             }

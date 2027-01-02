@@ -581,7 +581,7 @@ fn notification_banner_dismiss_button_removes_it() {
         layer,
     );
     harness.run();
-    harness.get_by_label("×").click();
+    harness.get_by_label("Dismiss").click();
     harness.run();
     assert!(harness.state().is_empty());
     assert!(harness.query_by_label("one banner").is_none());
@@ -1661,7 +1661,7 @@ fn non_dismissible_banner_omits_close_button_and_keeps_actions_live() {
     harness.run();
 
     assert!(
-        harness.query_by_label("×").is_none(),
+        harness.query_by_label("Dismiss").is_none(),
         "non-dismissible banner omits the close button"
     );
     harness.get_by_label("Trust").click();
@@ -1728,7 +1728,7 @@ fn notification_dismiss_is_reported_in_response_and_two_banners_keep_distinct_ac
     );
 
     // Dismiss the first banner via its close button (upper on screen).
-    let mut closes: Vec<_> = harness.query_all_by_label("×").collect();
+    let mut closes: Vec<_> = harness.query_all_by_label("Dismiss").collect();
     assert_eq!(closes.len(), 2);
     closes.sort_by(|a, b| a.rect().top().total_cmp(&b.rect().top()));
     closes[0].click();
@@ -1779,7 +1779,7 @@ fn notification_actions_wrap_and_long_body_clears_close_button() {
     .max_by(|a, b| a.height().total_cmp(&b.height()))
     .expect("banner card is painted");
 
-    let close = harness.get_by_label("×").rect();
+    let close = harness.get_by_label("Dismiss").rect();
     assert!(
         close.right() <= card.right() + 0.5,
         "close button {close:?} spilled past card right {:.1}",
