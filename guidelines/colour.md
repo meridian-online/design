@@ -34,8 +34,8 @@ There are four kinds, and a column wears its kind's colours wherever it appears:
 | | dark | `#78c3f7` | `#4a9cd4` | `#161a1c` |
 | Date and time | light | `#56468c` | `#6a55b8` | `#f6f5f8` |
 | | dark | `#b5acd9` | `#7c63d6` | `#1c191e` |
-| Place | light | `#a8234c` | `#ee4e89` | `#fdf4f7` |
-| | dark | `#fb99b0` | `#ec568b` | `#23181a` |
+| Place | light | `#803922` | `#923719` | `#f8f4f2` |
+| | dark | `#fd9e84` | `#e04e24` | `#221714` |
 
 - **Words covers** true or false, UUIDs and enums. A nested or binary column has no kind and stays neutral.
 - **The host decides a column's kind;** this system decides what the kind looks like.
