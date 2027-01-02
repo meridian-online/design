@@ -7,7 +7,7 @@
 
 # Meridian Design System
 
-The single source of truth for how Meridian looks, reads, and feels — across the web ([meridian-online/web](https://github.com/meridian-online/web)), the Brightfield desktop app ([meridian-online/brightfield](https://github.com/meridian-online/brightfield)), and the chart ink both of them render.
+The single source of truth for how Meridian looks, reads, and feels — across the web ([meridian.online](https://meridian.online)), the Brightfield desktop app ([meridian-online/brightfield](https://github.com/meridian-online/brightfield)), and the chart ink both of them render.
 
 ## What lives here
 
