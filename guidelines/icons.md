@@ -1,17 +1,17 @@
 # Icons
 
-**Tabler everywhere; framework internals exempt** (ADR 0009 + update).
+Meridian uses Tabler icons across every surface, with framework-internal plumbing exempt ([ADR 0009](../decisions/0009-icons-tabler-everywhere.md)). Cite this page in review when a call site binds icons ad hoc or mixes a second icon set into product chrome.
 
 ## Rules
 
-- **Tabler is the icon language** — outline style primary, filled variants for selected/toggle states. 24px grid, 2px stroke, `currentColor`.
-- **Framework internals keep their bundled icons.** fumadocs UI imports `lucide-react` internally (chevrons, checks, ✕ — visually identical to Tabler). `lucide-react` therefore stays a dependency and must never be "cleaned up"; it is not a second icon set, it is component plumbing.
-- **One binding module per surface.** Icon names resolve to components in exactly one place — on the web, `lib/icon-map.tsx` binds the finetype type-icon vocabulary (kebab names → Tabler components, null → the domain-coloured dot). Never bind names ad hoc at call sites. On the desktop the binding is `meridian_egui::icons::Icon::by_name`, and the manifest carries every icon name the finetype taxonomy gives a type, plus one icon per type family and per storage type for the types it names none for; `tests/icon_drift.rs` fails if any of them goes missing. What a surface draws for a type with no icon (the web's dot, the desktop's family icon) stays that surface's call.
-- **Rust ingest**: strip Tabler's invisible bounding-rect path, flatten to kurbo paths; stroke-width stays a live attribute.
-- **Web build**: `@tabler/icons-react` is a 6k-module package, and Next.js optimises its imports by default, so web sets no `optimizePackageImports` entry for it.
-- **Reuse the name precedents.** Non-1:1 Lucide→Tabler choices were settled in web PR #42 (BarChart3→IconChartBar, Sigma→IconSum, Info→IconInfoCircle, BookOpen→IconBook, FileJson2→IconJson, …) — follow them, don't re-derive.
-- **Missing a glyph?** Check Tabler first (5,000+); if genuinely absent, Carbon's icon taxonomy is the *naming and coverage checklist* for drawing a new glyph in Tabler style — never mix Carbon's rendered icons in.
+- **Tabler is the icon language:** outline style primary, filled variants for selected and toggle states, on a 24px grid with a 2px stroke and `currentColor`.
+- **Framework internals keep their bundled icons.** Fumadocs UI imports `lucide-react` internally for chevrons, checks, and close marks that are visually identical to Tabler. Keep `lucide-react` as a dependency rather than trying to remove it: it is component plumbing rather than a second icon set.
+- **One binding module per surface.** Resolve icon names to components in one place only, never ad hoc at call sites. On the web, `lib/icon-map.tsx` binds the FineType type-icon vocabulary (kebab names to Tabler components, `null` to the domain-coloured dot). On desktop, `meridian_egui::icons::Icon::by_name` holds the binding, and the manifest carries every icon name in the FineType taxonomy plus one icon per type family and per storage type for unnamed types; `meridian-egui/tests/icon_drift.rs` fails if any icon goes missing. Each surface decides what to draw for an unnamed type (a dot on the web, a family icon on desktop).
+- **Rust ingest:** strip Tabler's invisible bounding-rect path and flatten glyphs to `kurbo` paths while keeping `stroke-width` as a live attribute.
+- **Web build:** `@tabler/icons-react` is a 6k-module package whose imports Next.js optimises by default, so web configures no `optimizePackageImports` entry for it.
+- **Reuse settled Lucide-to-Tabler name mappings:** follow existing non-1:1 choices (`BarChart3` to `IconChartBar`, `Sigma` to `IconSum`, `Info` to `IconInfoCircle`, `BookOpen` to `IconBook`, `FileJson2` to `IconJson`) rather than re-deriving them.
+- **Missing a glyph?** Check Tabler first (5,000+ icons). If a glyph is genuinely absent, use Carbon's icon taxonomy as the naming and coverage checklist for drawing a new glyph in Tabler style; never mix rendered Carbon icons into the set.
 
 ## Evidence
 
-ADR 0009 (+ 2026-07-17 and 2026-12-25 updates). Shipped: web PR #42 (full migration, measured set comparison in the ADR's research trail).
+[ADR 0009](../decisions/0009-icons-tabler-everywhere.md) (with 2026-07-17 and 2026-12-25 updates), including the measured icon-set comparison in its research trail, and `meridian-egui/tests/icon_drift.rs`.
