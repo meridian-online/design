@@ -17,21 +17,23 @@ use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
 use meridian_egui::{
-    align, button, checkbox, combobox, context_menu, distribution_bar, filter_menu, floating_panel,
-    hover_card, icons, key_chip, key_tip, line_tabs, list_row, loading, menu_item, menu_separator,
-    number_input, number_ticker, overlay_frame, query_line, ribbon_row, ribbon_tabs,
+    align, button, change_summary, checkbox, combobox, context_menu, decision_card,
+    distribution_bar, empty_state, filter_menu, floating_panel, hover_card, icons, key_chip,
+    key_tip, line_tabs, list_row, live_step_card, loading, menu_item, menu_separator, number_input,
+    number_ticker, overlay_frame, query_line, recommendation_card, ribbon_row, ribbon_tabs,
     row_highlight_scope, run_status, scroll_area, section, segmented, select, set_motion_settings,
-    splitter, step_mark, step_row, switch, tag_input, teaching_message, text_field, theme,
-    toggle_group, tooltip, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button,
-    Callout, CalloutTone, CheckState, Checkbox, Combobox, ContextMenu, ContextMenuEntry,
-    DistributionBar, FilterMenu, FilterOption, FloatingPanel, Fold, Gutter, HoverCard, LineTabs,
-    ListRow, Loading, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings,
+    skeleton, splitter, step_mark, step_row, switch, tag_input, teaching_message, text_field,
+    theme, toggle_group, tooltip, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button,
+    Callout, CalloutTone, ChangeItem, ChangeSummary, ChangeTone, CheckState, Checkbox, Combobox,
+    ContextMenu, ContextMenuEntry, DecisionCard, DecisionOutcome, DistributionBar, EmptyState,
+    FilterMenu, FilterOption, FloatingPanel, Fold, Gutter, HoverCard, LineTabs, ListRow,
+    LiveStepCard, Loading, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings,
     Notification, NotificationAction, NotificationId, NotificationLayer, NumberInput, NumberTicker,
-    Picker, PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs,
-    RowHeight, RunStatus, ScrollArea, Section, Segmented, SegmentedOption, Select, SelectOption,
-    Severity, Splitter, StepEntry, StepMark, StepRow, Switch, TabPick, TagInput, TagItem,
-    TextField, ThinMark, Timeline, Toast, ToastLayer, ToggleGroup, ToggleItem, Tooltip,
-    VerticalTab, Weight,
+    Picker, PickerDelegate, PickerOutcome, PickerRow, Popover, RecommendationCard, RibbonRow,
+    RibbonTab, RibbonTabs, RowHeight, RunStatus, ScrollArea, Section, Segmented, SegmentedOption,
+    Select, SelectOption, Severity, Skeleton, SkeletonShape, Splitter, StepCardState, StepEntry,
+    StepMark, StepRow, Switch, TabPick, TagInput, TagItem, TextField, ThinMark, Timeline, Toast,
+    ToastLayer, ToggleGroup, ToggleItem, Tooltip, VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -84,6 +86,10 @@ pub struct GalleryState {
     toggle_marks: [bool; 3],
     bins_value: f64,
     ctx_open_at: Option<egui::Pos2>,
+    step_card_open: bool,
+    step_card_state: StepCardState,
+    decision_outcome: DecisionOutcome,
+    rec_dismissed: bool,
 }
 
 impl Default for GalleryState {
@@ -117,7 +123,7 @@ impl Default for GalleryState {
             loads_folded: true,
             place: 1,
             picker,
-            notifications: NotificationLayer::new(),
+            notifications: NotificationLayer::new().max_visible(2),
             toasts: ToastLayer::new(),
             modal: false,
             sheet_modal: false,
@@ -139,6 +145,10 @@ impl Default for GalleryState {
             toggle_marks: [true, false, false],
             bins_value: 20.0,
             ctx_open_at: None,
+            step_card_open: true,
+            step_card_state: StepCardState::Done,
+            decision_outcome: DecisionOutcome::Pending,
+            rec_dismissed: false,
         }
     }
 }
@@ -308,7 +318,7 @@ fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) 
 
 /// The names [`show_part`] takes, one for each component page of the published
 /// site (`components/pages.toml`).
-pub const PARTS: [&str; 37] = [
+pub const PARTS: [&str; 43] = [
     "button",
     "segmented",
     "menu-item",
@@ -346,6 +356,12 @@ pub const PARTS: [&str; 37] = [
     "toggle-group",
     "number-input",
     "context-menu",
+    "live-step-card",
+    "decision-card",
+    "change-summary",
+    "recommendation-card",
+    "empty-state",
+    "skeleton",
 ];
 
 /// Draw one component's part of the gallery, without the gallery's own heading.
@@ -397,6 +413,12 @@ pub fn show_part(ui: &mut egui::Ui, state: &mut GalleryState, part: &str) -> boo
         "toggle-group" => toggle_groups(ui, state),
         "number-input" => number_inputs(ui, state),
         "context-menu" => context_menus(ui, state),
+        "live-step-card" => live_step_cards(ui, state),
+        "decision-card" => decision_cards(ui, state),
+        "change-summary" => change_summaries(ui),
+        "recommendation-card" => recommendation_cards(ui, state),
+        "empty-state" => empty_states(ui, state),
+        "skeleton" => skeletons(ui),
         _ => return false,
     }
     raised(ui, state);
@@ -544,6 +566,17 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     toggle_groups(ui, state);
     number_inputs(ui, state);
     context_menus(ui, state);
+    heading(
+        ui,
+        "17 · Living workflow and exploration",
+        "live step cards, decision cards, change summaries, recommendation cards, empty states and calm skeletons",
+    );
+    live_step_cards(ui, state);
+    decision_cards(ui, state);
+    change_summaries(ui);
+    recommendation_cards(ui, state);
+    empty_states(ui, state);
+    skeletons(ui);
     heading(ui, "On the frame", "hover and press the quiet buttons");
     on_frame(ui);
     heading(
@@ -683,6 +716,30 @@ fn notices(ui: &mut egui::Ui, state: &mut GalleryState) {
                     .action(NotificationAction::primary("run", "Run now"))
                     .action(NotificationAction::new("details", "View diff")),
                 );
+            }
+            if button(ui, Button::new("Raise a stack (3)")).clicked {
+                state.notifications.raise(
+                    Notification::new(
+                        NotificationId::new("stack-1"),
+                        Severity::Warning,
+                        "A source has changed",
+                    )
+                    .body("Run the Protocol again to bring its tables up to date.")
+                    .action(NotificationAction::primary("run", "Run now")),
+                );
+                state.notifications.raise(
+                    Notification::new(
+                        NotificationId::new("stack-2"),
+                        Severity::Success,
+                        "Published snapshot",
+                    )
+                    .body("19,028 rows written in 1.42s."),
+                );
+                state.notifications.raise(Notification::new(
+                    NotificationId::new("stack-3"),
+                    Severity::Info,
+                    "Column types refreshed",
+                ));
             }
             if button(ui, Button::new("Show a toast")).clicked {
                 state
@@ -2321,6 +2378,223 @@ fn context_menus(ui: &mut egui::Ui, state: &mut GalleryState) {
                 state.ctx_open_at = r.open_at;
             },
         );
+    });
+}
+
+/// 17 · Live step card.
+fn live_step_cards(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            340.0,
+            "live state toggle; 0 px header jump across all five states",
+            |ui| {
+                let state_opts = [
+                    SegmentedOption::new("Idle"),
+                    SegmentedOption::new("Running"),
+                    SegmentedOption::new("Done"),
+                    SegmentedOption::new("Failed"),
+                    SegmentedOption::new("Skipped"),
+                ];
+                let idx = match state.step_card_state {
+                    StepCardState::Idle => 0,
+                    StepCardState::Running => 1,
+                    StepCardState::Done => 2,
+                    StepCardState::Failed => 3,
+                    StepCardState::Skipped => 4,
+                };
+                if let Some(pick) = segmented(
+                    ui,
+                    Segmented::new(&state_opts, idx).accessible_name("Step card state"),
+                )
+                .clicked
+                {
+                    state.step_card_state = match pick {
+                        0 => StepCardState::Idle,
+                        1 => StepCardState::Running,
+                        2 => StepCardState::Done,
+                        3 => StepCardState::Failed,
+                        _ => StepCardState::Skipped,
+                    };
+                }
+                ui.add_space(ui.tokens().space[2]);
+                let r = live_step_card(
+                    ui,
+                    "gallery-live-step",
+                    LiveStepCard::new("Aggregate regions", state.step_card_state)
+                        .phrase("Matching ISO codes…")
+                        .duration_ms(1_420)
+                        .summary("19,028 rows")
+                        .error("Timed out after 10s.")
+                        .open(state.step_card_open)
+                        .collapsible(true),
+                    |ui| {
+                        ui.label(
+                            RichText::new("SELECT region, count(*) FROM joined GROUP BY 1")
+                                .monospace()
+                                .small(),
+                        );
+                    },
+                );
+                if r.toggled {
+                    state.step_card_open = r.open;
+                }
+                if r.retried {
+                    state.step_card_state = StepCardState::Running;
+                }
+            },
+        );
+        figure(ui, 340.0, "skipped step with readable muted ink", |ui| {
+            live_step_card(
+                ui,
+                "gallery-skipped-step",
+                LiveStepCard::new("Export weekly CSV", StepCardState::Skipped),
+                |_| {},
+            );
+        });
+    });
+}
+
+/// 17 · Decision card.
+fn decision_cards(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            340.0,
+            "inline choice settles in place with Undo",
+            |ui| {
+                let r = decision_card(
+                    ui,
+                    DecisionCard::new("Join on iso3?", state.decision_outcome)
+                        .body("Matches 99.4% of rows cleanly against countries.")
+                        .accept_label("Apply join")
+                        .dismiss_label("Keep separate")
+                        .accepted_summary("Applied join on iso3")
+                        .dismissed_summary("Kept tables separate"),
+                );
+                if r.changed {
+                    state.decision_outcome = r.outcome;
+                }
+            },
+        );
+    });
+}
+
+/// 17 · Change summary.
+fn change_summaries(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            360.0,
+            "post-run deltas and Before-vs-Now field diffs",
+            |ui| {
+                let items = [
+                    ChangeItem::new("new rows")
+                        .delta("+142")
+                        .tone(ChangeTone::Added),
+                    ChangeItem::new("recorded_at")
+                        .before("Text")
+                        .after("Date")
+                        .tone(ChangeTone::Modified),
+                    ChangeItem::new("unmatched on iso3")
+                        .delta("3 rows")
+                        .tone(ChangeTone::Warning),
+                ];
+                change_summary(ui, ChangeSummary::new("Since last run", &items));
+            },
+        );
+    });
+}
+
+/// 17 · Recommendation card.
+fn recommendation_cards(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            340.0,
+            "calm Cobalt-soft suggestion with Try and Dismiss",
+            |ui| {
+                if state.rec_dismissed {
+                    if button(ui, Button::new("Restore suggestion").dense()).clicked {
+                        state.rec_dismissed = false;
+                    }
+                } else {
+                    let r = recommendation_card(
+                        ui,
+                        RecommendationCard::new("Plot magnitude by depth", "Try chart")
+                            .eyebrow("Suggested chart")
+                            .icon(&icons::CHART_DOTS)
+                            .body("Both columns are numeric with low missingness.")
+                            .dismissible(true),
+                    );
+                    if r.activated {
+                        state
+                            .toasts
+                            .push(Toast::new(Severity::Info, "Previewing magnitude by depth"));
+                    }
+                    if r.dismissed {
+                        state.rec_dismissed = true;
+                    }
+                }
+            },
+        );
+    });
+}
+
+/// 17 · Empty state.
+fn empty_states(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            340.0,
+            "centred next move with primary and secondary actions",
+            |ui| {
+                let r = empty_state(
+                    ui,
+                    EmptyState::new(
+                        "No steps in this Protocol yet",
+                        "Bring in a CSV or Parquet file to start exploring.",
+                    )
+                    .icon(&icons::FILE_IMPORT)
+                    .primary_action("Bring in data")
+                    .secondary_action("Open example"),
+                );
+                if r.primary_clicked {
+                    state
+                        .toasts
+                        .push(Toast::new(Severity::Info, "Opening file picker"));
+                }
+                if r.secondary_clicked {
+                    state
+                        .toasts
+                        .push(Toast::new(Severity::Info, "Opening example Protocol"));
+                }
+            },
+        );
+    });
+}
+
+/// 17 · Skeleton.
+fn skeletons(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            260.0,
+            "text lines; calm shimmer starts after 100 ms, snaps under reduced motion",
+            |ui| {
+                skeleton(
+                    ui,
+                    "gallery-sk-lines",
+                    Skeleton::new(SkeletonShape::Lines(3)),
+                );
+            },
+        );
+        figure(ui, 260.0, "card placeholder", |ui| {
+            skeleton(ui, "gallery-sk-card", Skeleton::new(SkeletonShape::Card));
+        });
+        figure(ui, 260.0, "chart placeholder", |ui| {
+            skeleton(ui, "gallery-sk-chart", Skeleton::new(SkeletonShape::Chart));
+        });
     });
 }
 

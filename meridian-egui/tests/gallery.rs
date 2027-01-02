@@ -23,7 +23,7 @@ const MODES: [Mode; 2] = [Mode::Light, Mode::Dark];
 
 /// Wide enough for the widest row of figures and tall enough for every
 /// section, so nothing is clipped.
-const SIZE: egui::Vec2 = egui::vec2(1400.0, 10800.0);
+const SIZE: egui::Vec2 = egui::vec2(1400.0, 12800.0);
 
 fn gallery(mode: Mode, wgpu: bool) -> Harness<'static, GalleryState> {
     let mut builder = Harness::builder().with_size(SIZE);
@@ -60,6 +60,7 @@ fn the_gallery_draws_every_section_in_both_modes() {
             "14 · Loading",
             "15 · Floating panels, splitters, overlays, and counters",
             "16 · Everyday controls",
+            "17 · Living workflow and exploration",
             "On the frame",
             "The three treatments together",
         ] {

@@ -18,12 +18,19 @@
 //! to a token [`Role`] ([`Severity::role`]) rather than to any colour named here.
 
 use egui::{Align, Align2, Layout, Margin, RichText};
-use meridian_design::{semantic, Role, Semantic};
+use meridian_design::control::ICON_SM;
+use meridian_design::scales::{
+    AMBER_DARK, AMBER_LIGHT, BLUE_DARK, BLUE_LIGHT, GREEN_DARK, GREEN_LIGHT, RED_DARK, RED_LIGHT,
+};
+use meridian_design::typography::{CHART_LABEL_SIZE, UI_SIZE};
+use meridian_design::{semantic, Role};
 
 use crate::button::{button, Button, Weight};
+use crate::icons::{self, Icon};
 use crate::motion::motion_settings;
 use crate::overlay::overlay_surface;
 use crate::theme::to_color32;
+use crate::widgets::medium_family;
 use crate::MeridianUi;
 
 /// Identity for a persistent banner. Equality is what drives replacement,
@@ -206,11 +213,12 @@ impl Notification {
 }
 
 /// Persistent, id-deduplicated banners, drawn anchored to the top-right of
-/// the viewport. The host owns the instance and calls [`NotificationLayer::show`]
-/// every frame.
+/// the viewport in a Crisp Studio stack. The host owns the instance and calls
+/// [`NotificationLayer::show`] every frame.
 #[derive(Default)]
 pub struct NotificationLayer {
     items: Vec<Notification>,
+    max_visible: Option<usize>,
 }
 
 impl NotificationLayer {
@@ -218,6 +226,19 @@ impl NotificationLayer {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Cap how many banners draw visibly at once; additional banners collapse
+    /// into a compact overflow summary with a quiet `Clear all` control.
+    #[must_use]
+    pub fn max_visible(mut self, max: usize) -> Self {
+        self.max_visible = Some(max.max(1));
+        self
+    }
+
+    /// Update or remove the visible banner cap at runtime.
+    pub fn set_max_visible(&mut self, max: Option<usize>) {
+        self.max_visible = max.map(|m| m.max(1));
     }
 
     /// Raise a banner. If a banner with the same id is already showing, it
@@ -272,23 +293,38 @@ impl NotificationLayer {
         let sem = semantic(dark);
         let mut dismissed: Vec<NotificationId> = Vec::new();
         let mut activated: Option<NotificationActionClick> = None;
+        let mut clear_all_clicked = false;
+        let visible_limit = self.max_visible.unwrap_or(self.items.len());
+        let visible_count = self.items.len().min(visible_limit);
+        let overflow = self.items.len().saturating_sub(visible_count);
 
         egui::Area::new(egui::Id::new("meridian_notification_layer"))
             .anchor(Align2::RIGHT_TOP, egui::vec2(-t.pane_gap, t.pane_gap))
             .order(egui::Order::Foreground)
             .fade_in(!motion_settings(ctx).reduced_motion)
             .show(ctx, |ui| {
-                for n in &self.items {
+                for n in &self.items[..visible_count] {
                     ui.push_id(n.id, |ui| {
                         card_frame(&style, t).show(ui, |ui| {
                             crate::overlay::with_overlay_ground(ctx, || {
+                                let role = match n.severity {
+                                    Severity::Warning | Severity::Error => {
+                                        egui::accesskit::Role::Alert
+                                    }
+                                    Severity::Info | Severity::Success => {
+                                        egui::accesskit::Role::Status
+                                    }
+                                };
+                                ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                                    node.set_role(role);
+                                });
                                 let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
                                 ui.set_width(inner_w);
                                 let card_left = ui.cursor().left();
                                 let card_right = card_left + inner_w;
                                 let mut text_left = card_left;
-                                ui.horizontal(|ui| {
-                                    severity_dot(ui, sem, n.severity);
+                                ui.horizontal_top(|ui| {
+                                    severity_mark(ui, dark, n.severity);
                                     ui.add_space(t.icon_label_gap);
                                     text_left = ui.cursor().left();
                                     let dismiss_reserve = if n.dismissible {
@@ -300,17 +336,37 @@ impl NotificationLayer {
                                         (card_right - text_left - dismiss_reserve).max(0.0);
                                     ui.vertical(|ui| {
                                         ui.set_max_width(text_w);
-                                        ui.label(RichText::new(&n.title).strong());
+                                        ui.spacing_mut().item_spacing.y = t.space[1];
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(&n.title)
+                                                    .family(medium_family(ui))
+                                                    .size(UI_SIZE)
+                                                    .color(to_color32(sem.text.primary)),
+                                            )
+                                            .wrap(),
+                                        );
                                         if let Some(body) = &n.body {
-                                            ui.label(
-                                                RichText::new(body)
-                                                    .color(to_color32(sem.text.muted)),
+                                            ui.add(
+                                                egui::Label::new(
+                                                    RichText::new(body)
+                                                        .size(UI_SIZE)
+                                                        .color(to_color32(sem.text.secondary)),
+                                                )
+                                                .wrap(),
                                             );
                                         }
                                     });
                                     if n.dismissible {
                                         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                                            if ui.small_button("×").clicked() {
+                                            if button(
+                                                ui,
+                                                Button::icon_only(&icons::X, "×")
+                                                    .weight(Weight::Quiet)
+                                                    .dense(),
+                                            )
+                                            .clicked
+                                            {
                                                 dismissed.push(n.id);
                                             }
                                         });
@@ -350,9 +406,58 @@ impl NotificationLayer {
                             });
                         });
                     });
-                    ui.add_space(t.control_gap);
+                    ui.add_space(t.space[3]);
+                }
+
+                if overflow > 0 {
+                    let overflow_label = if overflow == 1 {
+                        "+1 more notification".to_owned()
+                    } else {
+                        format!("+{overflow} more notifications")
+                    };
+                    let any_dismissible = self.items.iter().any(|n| n.dismissible);
+                    card_frame(&style, t)
+                        .inner_margin(Margin::symmetric(t.panel_padding as i8, t.space[2] as i8))
+                        .show(ui, |ui| {
+                            crate::overlay::with_overlay_ground(ctx, || {
+                                let inner_w = t.modal_width_narrow - 2.0 * t.panel_padding;
+                                ui.set_width(inner_w);
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        RichText::new(overflow_label)
+                                            .size(CHART_LABEL_SIZE)
+                                            .color(to_color32(sem.text.secondary)),
+                                    );
+                                    if any_dismissible {
+                                        ui.with_layout(
+                                            Layout::right_to_left(Align::Center),
+                                            |ui| {
+                                                if button(
+                                                    ui,
+                                                    Button::new("Clear all")
+                                                        .weight(Weight::Quiet)
+                                                        .dense(),
+                                                )
+                                                .clicked
+                                                {
+                                                    clear_all_clicked = true;
+                                                }
+                                            },
+                                        );
+                                    }
+                                });
+                            });
+                        });
                 }
             });
+
+        if clear_all_clicked {
+            for n in &self.items {
+                if n.dismissible && !dismissed.contains(&n.id) {
+                    dismissed.push(n.id);
+                }
+            }
+        }
 
         for id in &dismissed {
             self.dismiss(*id);
@@ -602,19 +707,43 @@ fn card_frame(style: &egui::Style, t: &crate::tokens::Tokens) -> egui::Frame {
         .shadow(style.visuals.popup_shadow)
 }
 
-/// The severity accent: a small filled dot in the role's solid, sized off
-/// the spacing ladder.
-fn severity_dot(ui: &mut egui::Ui, sem: &Semantic, severity: Severity) {
-    let t = ui.tokens();
-    let size = t.space[4];
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
-    if ui.is_rect_visible(rect) {
-        ui.painter().circle_filled(
-            rect.center(),
-            size / 2.0,
-            to_color32(sem.role(severity.role()).background.base),
-        );
-    }
+/// The severity mark: a crisp Tabler glyph in the severity role's AA-safe ink,
+/// aligned to the headline's first line so severity is told by shape as well
+/// as colour.
+fn severity_mark(ui: &mut egui::Ui, dark: bool, severity: Severity) {
+    let (icon, ink): (&Icon, _) = match severity {
+        Severity::Info => (
+            &icons::INFO_CIRCLE,
+            if dark { BLUE_DARK[10] } else { BLUE_LIGHT[10] },
+        ),
+        Severity::Success => (
+            &icons::CIRCLE_CHECK,
+            if dark {
+                GREEN_DARK[10]
+            } else {
+                GREEN_LIGHT[10]
+            },
+        ),
+        Severity::Warning => (
+            &icons::ALERT_TRIANGLE,
+            if dark {
+                AMBER_DARK[10]
+            } else {
+                AMBER_LIGHT[11]
+            },
+        ),
+        Severity::Error => (
+            &icons::CIRCLE_X,
+            if dark { RED_DARK[10] } else { RED_LIGHT[10] },
+        ),
+    };
+    let line_h = ui.text_style_height(&egui::TextStyle::Body);
+    let top_pad = ((line_h - ICON_SM) / 2.0).max(0.0);
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        ui.add_space(top_pad);
+        icon.show(ui, ICON_SM, to_color32(ink));
+    });
 }
 
 #[cfg(test)]
