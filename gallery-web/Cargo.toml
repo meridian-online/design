@@ -1,0 +1,27 @@
+[package]
+name = "gallery-web"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+description = "The component gallery in a web page, drawn by the real meridian-egui components"
+
+# A crate of its own rather than a feature of `meridian-egui`, so that the browser
+# runner it links never reaches a consumer's dependency graph. On any target but
+# `wasm32` it is empty: `cargo build --workspace` passes over it, and
+# `scripts/build-live.sh` is what builds it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+eframe = { version = "0.35", default-features = false, features = ["glow"] }
+egui = "0.35"
+meridian-design = { path = "../meridian-design" }
+meridian-egui = { path = "../meridian-egui" }
+# The command-line tool that writes the JavaScript half must be this exact
+# version, so the version is pinned here and read from Cargo.lock by the script.
+wasm-bindgen = "=0.2.126"
+# `#[wasm_bindgen]` on an `async fn` expands to this crate.
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["CssStyleDeclaration", "Event", "EventTarget", "HtmlCanvasElement", "HtmlElement"] }
