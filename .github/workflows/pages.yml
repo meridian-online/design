@@ -67,6 +67,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: test the Chrome runner
+        run: node --test scripts/chrome.test.mjs
       - name: picture the website
         run: |
           python3 scripts/component_pages.py > "$RUNNER_TEMP/website.json"
