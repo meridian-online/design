@@ -277,7 +277,10 @@ pub fn toggle_group(ui: &mut egui::Ui, group: ToggleGroup<'_>) -> ToggleGroupRes
         responses.push(r);
     }
 
-    // Roving keyboard navigation across available items within one Tab stop.
+    // Lock arrow keys against egui's built-in directional focus navigation so
+    // ArrowLeft/ArrowRight/ArrowUp/ArrowDown rove inside the group even when
+    // another focusable widget sits adjacent to it. Leave `tab: false` so Tab
+    // and Shift+Tab still exit the single Tab stop cleanly.
     if let Some(cur) = focused_idx {
         let mut next_focus = None;
         child.ctx().input_mut(|i| {
@@ -295,10 +298,23 @@ pub fn toggle_group(ui: &mut egui::Ui, group: ToggleGroup<'_>) -> ToggleGroupRes
                 next_focus = group.items.iter().rposition(|it| it.reason.is_none());
             }
         });
-        if let Some(next) = next_focus {
+        let active_id = if let Some(next) = next_focus {
             roving_idx = next;
             child.ctx().memory_mut(|m| m.request_focus(item_ids[next]));
-        }
+            item_ids[next]
+        } else {
+            item_ids[cur]
+        };
+        child.ctx().memory_mut(|m| {
+            m.set_focus_lock_filter(
+                active_id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            );
+        });
     }
 
     child

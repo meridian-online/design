@@ -158,6 +158,7 @@ pub fn context_menu<S: Hash + std::fmt::Debug>(
         .data(|d| d.get_temp::<bool>(was_open_key))
         .unwrap_or(false);
     if open_at.is_some() && !was_open {
+        opened_this_frame = true;
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         ctx.data_mut(|d| d.insert_temp(cursor_key, 0usize));

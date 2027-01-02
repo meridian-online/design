@@ -13,6 +13,7 @@
 
 use std::hash::Hash;
 
+use egui::accesskit::{Role as AccessRole, Toggled};
 use egui::epaint::text::{FontId, LayoutJob, TextFormat};
 use egui::{
     Align, Color32, CornerRadius, FontFamily, Key, Layout, Margin, Modifiers, Order, PointerButton,
@@ -392,6 +393,19 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
                                         Vec2::new(inner_w, CHROME_MD),
                                         Sense::CLICK,
                                     );
+                                    row_r.widget_info(|| {
+                                        egui::WidgetInfo::selected(
+                                            egui::WidgetType::Checkbox,
+                                            true,
+                                            opt.checked,
+                                            opt.label,
+                                        )
+                                    });
+                                    ui.ctx().accesskit_node_builder(row_r.id, |node| {
+                                        node.set_role(AccessRole::CheckBox);
+                                        node.set_label(opt.label);
+                                        node.set_toggled(Toggled::from(opt.checked));
+                                    });
                                     let is_cursor = pos_idx == cursor;
                                     if is_cursor {
                                         let corners =

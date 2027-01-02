@@ -17,23 +17,23 @@
 
 use std::hash::Hash;
 
-use egui::accesskit::Role as AccessRole;
+use egui::accesskit::{Role as AccessRole, Toggled};
+use egui::epaint::text::{FontId, LayoutJob, TextFormat};
 use egui::{
     Align, Color32, CornerRadius, Id, Key, Layout, Margin, Modifiers, Order, PointerButton, Pos2,
     Rect, Sense, Stroke, StrokeKind, TextEdit, UiBuilder, Vec2,
 };
-use meridian_design::control::{CHROME_MD, CHROME_SM, HAIRLINE, ICON_SM};
-use meridian_design::typography::UI_SIZE;
+use meridian_design::control::{CHROME_MD, CHROME_SM, HAIRLINE, ICON_SM, ROW_BAR_WIDTH};
+use meridian_design::typography::CHART_LABEL_SIZE;
 use meridian_design::{radius, semantic, Role};
 
 use crate::button::{label_galley, mark_unavailable};
 use crate::checkbox::{paint_checkbox_box, CheckState, CheckboxBoxPaint};
 use crate::icons::Icon;
-use crate::menu::{menu_item, MenuItem};
 use crate::motion::{
     animate_eased, animate_eased_from, clear_transition, control_ring, control_shadow, lerp_color,
-    motion_settings, paint_soft_shadow, reset_row_highlight, row_highlight_scope_id, scale_alpha,
-    DURATION_MICRO_S, DURATION_SPATIAL_S,
+    motion_settings, paint_soft_shadow, register_row_highlight, reset_row_highlight,
+    row_highlight_scope_id, scale_alpha, DURATION_MICRO_S, DURATION_SPATIAL_S,
 };
 use crate::overlay::{overlay_surface, with_overlay_ground};
 use crate::theme::to_color32;
@@ -325,6 +325,21 @@ pub(crate) fn paint_dropdown_trigger(
         mark_unavailable(ui.ctx(), response.id, r);
     }
 
+    // Lock vertical arrows against egui's built-in directional focus movement
+    // so ArrowDown / ArrowUp open the dropdown instead of moving focus to an
+    // adjacent control. Leave `tab: false` so Tab / Shift+Tab still exit cleanly.
+    if !off && response.has_focus() {
+        ui.ctx().memory_mut(|m| {
+            m.set_focus_lock_filter(
+                response.id,
+                egui::EventFilter {
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            );
+        });
+    }
+
     if ui.is_rect_visible(rect) {
         let hovered = !off && response.hovered();
         let pressed = !off && response.is_pointer_button_down_on();
@@ -490,6 +505,140 @@ fn last_available(filtered: &[usize], options: &[SelectOption<'_>]) -> Option<us
         .rposition(|&orig| options[orig].reason.is_none())
 }
 
+fn detail_galley(ui: &egui::Ui, text: &str, ink: Color32) -> std::sync::Arc<egui::Galley> {
+    let job = LayoutJob::single_section(
+        text.to_owned(),
+        TextFormat::simple(FontId::proportional(CHART_LABEL_SIZE), ink),
+    );
+    ui.painter().layout_job(job)
+}
+
+/// Paint one option row inside `select` or `combobox` popovers: concentric
+/// rounded cursor highlight with clipped leading bar, check mark (single) or
+/// `16 x 16 px` checkbox (multi), truncated label, optional right-aligned muted
+/// detail text, and complete AccessKit role/checked/unavailable semantics.
+fn paint_option_row(
+    ui: &mut egui::Ui,
+    inner_w: f32,
+    opt: SelectOption<'_>,
+    selected: bool,
+    is_cursor: bool,
+    multi: bool,
+) -> bool {
+    let t = ui.tokens();
+    let sem = semantic(ui.visuals().dark_mode);
+    let c = to_color32;
+    let off = opt.reason.is_some();
+
+    let (row_rect, row_r) = ui.allocate_exact_size(
+        Vec2::new(inner_w, CHROME_MD),
+        if off { Sense::hover() } else { Sense::CLICK },
+    );
+
+    row_r.widget_info(|| {
+        egui::WidgetInfo::selected(
+            if multi {
+                egui::WidgetType::Checkbox
+            } else {
+                egui::WidgetType::Button
+            },
+            !off,
+            selected,
+            opt.label,
+        )
+    });
+    ui.ctx().accesskit_node_builder(row_r.id, |node| {
+        node.set_role(if multi {
+            AccessRole::CheckBox
+        } else {
+            AccessRole::MenuItem
+        });
+        node.set_label(opt.label);
+        if multi {
+            node.set_toggled(Toggled::from(selected));
+        }
+    });
+    if let Some(reason) = opt.reason {
+        mark_unavailable(ui.ctx(), row_r.id, reason);
+    }
+
+    let corners = CornerRadius::same(t.radius_control.round() as u8);
+    if is_cursor {
+        ui.painter()
+            .rect_filled(row_rect, corners, c(sem.rows.cursor_background));
+        let bar_band =
+            Rect::from_min_size(row_rect.min, Vec2::new(ROW_BAR_WIDTH, row_rect.height()));
+        let bar_clip = ui.clip_rect().intersect(bar_band);
+        ui.painter().with_clip_rect(bar_clip).rect_filled(
+            row_rect,
+            corners,
+            c(sem.rows.cursor_bar),
+        );
+    } else if !off && row_r.hovered() {
+        let _ = register_row_highlight(ui.ctx(), row_rect, true);
+    }
+
+    let centre_y = row_rect.center().y;
+    let mut left = row_rect.left() + t.space[3];
+    if multi {
+        let box_rect = Rect::from_min_size(Pos2::new(left, centre_y - 8.0), Vec2::splat(16.0));
+        paint_checkbox_box(
+            ui,
+            box_rect,
+            CheckboxBoxPaint {
+                state: CheckState::from(selected),
+                hovered: row_r.hovered(),
+                pressed: row_r.is_pointer_button_down_on(),
+                focused: false,
+                off,
+                id: None,
+            },
+        );
+        left = box_rect.right() + t.space[3];
+    } else {
+        if selected {
+            if let Some(check) = Icon::by_name("check") {
+                let icon_rect = Rect::from_center_size(
+                    Pos2::new(left + ICON_SM * 0.5, centre_y),
+                    Vec2::splat(ICON_SM),
+                );
+                let check_ink = if off {
+                    c(sem.text.disabled)
+                } else {
+                    c(sem.text.primary)
+                };
+                check.paint(ui.painter(), icon_rect, check_ink);
+            }
+        }
+        left += ICON_SM + t.icon_label_gap;
+    }
+
+    let mut right = row_rect.right() - t.space[3];
+    if let Some(detail) = opt.detail {
+        let detail_ink = if off {
+            c(sem.text.disabled)
+        } else {
+            c(sem.text.muted)
+        };
+        let dg = detail_galley(ui, detail, detail_ink);
+        let dx = (right - dg.size().x).max(left);
+        let dy = cap_centred_galley_top(ui.painter(), &dg, centre_y);
+        ui.painter().galley(Pos2::new(dx, dy), dg, detail_ink);
+        right = (dx - t.space[3]).max(left);
+    }
+
+    let label_ink = if off {
+        c(sem.text.disabled)
+    } else {
+        c(sem.text.primary)
+    };
+    let g = label_galley(ui, opt.label, label_ink, (right - left).max(0.0));
+    let top = cap_centred_galley_top(ui.painter(), &g, centre_y);
+    ui.painter().galley(Pos2::new(left, top), g, label_ink);
+
+    !off && row_r.clicked()
+}
+
 /// Draw an anchored single-select dropdown.
 pub fn select<S: Hash + std::fmt::Debug>(
     ui: &mut egui::Ui,
@@ -514,17 +663,62 @@ pub fn select<S: Hash + std::fmt::Debug>(
         None => (config.placeholder, true),
     };
 
+    let filtered: Vec<usize> = (0..config.options.len()).collect();
+    let was_open = ctx
+        .data(|d| d.get_temp::<bool>(was_open_key))
+        .unwrap_or(false);
+
     let mut open = !off && config.open;
     let mut changed = None;
     let mut dismissed = false;
     let mut opened_this_frame = false;
 
-    // Strict Escape unwind: check BEFORE trigger sensing because egui clears
-    // widget focus on Escape in `Focus::begin_pass`.
+    // Strict Escape unwind and open-popup keyboard navigation/commit run BEFORE
+    // `paint_dropdown_trigger`, so consuming Enter/Space commits the highlighted
+    // option instead of firing the focused trigger's `Sense::click()`.
     if open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
         open = false;
         dismissed = true;
         ctx.memory_mut(|m| m.request_focus(trigger_id));
+    } else if open && was_open {
+        let mut cursor = ctx
+            .data(|d| d.get_temp::<usize>(cursor_key))
+            .filter(|&i| i < filtered.len())
+            .unwrap_or(0);
+        let mut commit = false;
+        ctx.input_mut(|i| {
+            if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
+                if let Some(n) = step_filtered(&filtered, config.options, cursor, 1) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
+                if let Some(n) = step_filtered(&filtered, config.options, cursor, -1) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::Home) {
+                if let Some(n) = first_available(&filtered, config.options) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::End) {
+                if let Some(n) = last_available(&filtered, config.options) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::Enter)
+                || i.consume_key(Modifiers::NONE, Key::Space)
+            {
+                commit = true;
+            }
+        });
+        ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
+        if commit {
+            if let Some(&orig) = filtered.get(cursor) {
+                if config.options[orig].reason.is_none() {
+                    changed = Some(orig);
+                    open = false;
+                    ctx.memory_mut(|m| m.request_focus(trigger_id));
+                }
+            }
+        }
     }
 
     let response = paint_dropdown_trigger(
@@ -544,10 +738,8 @@ pub fn select<S: Hash + std::fmt::Debug>(
         },
     );
 
-    let filtered: Vec<usize> = (0..config.options.len()).collect();
-
-    // Opening / toggling from the trigger.
-    if !off && !dismissed {
+    // Opening / toggling from the trigger (pointer click, or keyboard when closed).
+    if !off && !dismissed && changed.is_none() {
         if response.clicked() {
             open = !open;
             if open {
@@ -565,10 +757,7 @@ pub fn select<S: Hash + std::fmt::Debug>(
         }
     }
 
-    let was_open = ctx
-        .data(|d| d.get_temp::<bool>(was_open_key))
-        .unwrap_or(false);
-    if open && !was_open {
+    if open && (!was_open || opened_this_frame) {
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         let initial = config
@@ -577,50 +766,6 @@ pub fn select<S: Hash + std::fmt::Debug>(
             .or_else(|| first_available(&filtered, config.options))
             .unwrap_or(0);
         ctx.data_mut(|d| d.insert_temp(cursor_key, initial));
-    }
-
-    if open {
-        let mut cursor = ctx
-            .data(|d| d.get_temp::<usize>(cursor_key))
-            .filter(|&i| i < filtered.len())
-            .unwrap_or(0);
-
-        if !opened_this_frame {
-            let mut commit = false;
-            ctx.input_mut(|i| {
-                if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
-                    if let Some(n) = step_filtered(&filtered, config.options, cursor, 1) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
-                    if let Some(n) = step_filtered(&filtered, config.options, cursor, -1) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::Home) {
-                    if let Some(n) = first_available(&filtered, config.options) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::End) {
-                    if let Some(n) = last_available(&filtered, config.options) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::Enter)
-                    || i.consume_key(Modifiers::NONE, Key::Space)
-                {
-                    commit = true;
-                }
-            });
-            if commit {
-                if let Some(&orig) = filtered.get(cursor) {
-                    if config.options[orig].reason.is_none() {
-                        changed = Some(orig);
-                        open = false;
-                        ctx.memory_mut(|m| m.request_focus(trigger_id));
-                    }
-                }
-            }
-        }
-        ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
     }
 
     if open {
@@ -677,14 +822,14 @@ pub fn select<S: Hash + std::fmt::Debug>(
                         row_highlight_scope_id(ui, glow_id, t.radius_control, |ui| {
                             for (pos_idx, &orig_idx) in filtered.iter().enumerate() {
                                 let opt = config.options[orig_idx];
-                                let mut item = MenuItem::new(opt.label)
-                                    .checked(config.selected == Some(orig_idx))
-                                    .cursor(pos_idx == cursor);
-                                if let Some(r) = opt.reason {
-                                    item = item.unavailable(r);
-                                }
-                                let r = menu_item(ui, item);
-                                if r.clicked {
+                                if paint_option_row(
+                                    ui,
+                                    inner_w,
+                                    opt,
+                                    config.selected == Some(orig_idx),
+                                    pos_idx == cursor,
+                                    false,
+                                ) {
                                     clicked_opt = Some(orig_idx);
                                 }
                             }
@@ -1009,92 +1154,15 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
                                         Some(many) => many.contains(&orig_idx),
                                         None => config.selected == Some(orig_idx),
                                     };
-                                    if is_multi {
-                                        let (row_rect, row_r) = ui.allocate_exact_size(
-                                            Vec2::new(inner_w, CHROME_MD),
-                                            if opt.reason.is_some() {
-                                                Sense::hover()
-                                            } else {
-                                                Sense::CLICK
-                                            },
-                                        );
-                                        let is_cursor = pos_idx == cursor;
-                                        if is_cursor {
-                                            ui.painter().rect_filled(
-                                                row_rect,
-                                                CornerRadius::same(t.radius_control.round() as u8),
-                                                c(sem.rows.cursor_background),
-                                            );
-                                            let bar = Rect::from_min_size(
-                                                row_rect.min,
-                                                Vec2::new(
-                                                    meridian_design::control::ROW_BAR_WIDTH,
-                                                    row_rect.height(),
-                                                ),
-                                            );
-                                            ui.painter().rect_filled(
-                                                bar,
-                                                CornerRadius::same(radius::NONE as u8),
-                                                c(sem.rows.cursor_bar),
-                                            );
-                                        } else if opt.reason.is_none() && row_r.hovered() {
-                                            let _ = crate::motion::register_row_highlight(
-                                                ui.ctx(),
-                                                row_rect,
-                                                true,
-                                            );
-                                        }
-                                        let box_rect = Rect::from_min_size(
-                                            Pos2::new(
-                                                row_rect.left() + t.space[3],
-                                                row_rect.center().y - 8.0,
-                                            ),
-                                            Vec2::splat(16.0),
-                                        );
-                                        paint_checkbox_box(
-                                            ui,
-                                            box_rect,
-                                            CheckboxBoxPaint {
-                                                state: CheckState::from(selected),
-                                                hovered: row_r.hovered(),
-                                                pressed: row_r.is_pointer_button_down_on(),
-                                                focused: false,
-                                                off: opt.reason.is_some(),
-                                                id: None,
-                                            },
-                                        );
-                                        let ink = if opt.reason.is_some() {
-                                            c(sem.text.disabled)
-                                        } else {
-                                            c(sem.text.primary)
-                                        };
-                                        let text_left = box_rect.right() + t.space[3];
-                                        let g = label_galley(
-                                            ui,
-                                            opt.label,
-                                            ink,
-                                            (row_rect.right() - t.space[3] - text_left).max(0.0),
-                                        );
-                                        let top = cap_centred_galley_top(
-                                            ui.painter(),
-                                            &g,
-                                            row_rect.center().y,
-                                        );
-                                        ui.painter().galley(Pos2::new(text_left, top), g, ink);
-                                        if opt.reason.is_none() && row_r.clicked() {
-                                            clicked_opt = Some(orig_idx);
-                                        }
-                                    } else {
-                                        let mut item = MenuItem::new(opt.label)
-                                            .checked(selected)
-                                            .cursor(pos_idx == cursor);
-                                        if let Some(r) = opt.reason {
-                                            item = item.unavailable(r);
-                                        }
-                                        let r = menu_item(ui, item);
-                                        if r.clicked {
-                                            clicked_opt = Some(orig_idx);
-                                        }
+                                    if paint_option_row(
+                                        ui,
+                                        inner_w,
+                                        opt,
+                                        selected,
+                                        pos_idx == cursor,
+                                        is_multi,
+                                    ) {
+                                        clicked_opt = Some(orig_idx);
                                     }
                                 }
                             });
@@ -1122,9 +1190,6 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
             }
         }
     }
-
-    // Keep unused typography import clean across modes.
-    let _ = UI_SIZE;
 
     ctx.data_mut(|d| d.insert_temp(was_open_key, open));
 

@@ -392,7 +392,20 @@ pub fn number_input<S: Hash + std::fmt::Debug>(
     }
 
     let focused = !off && response.has_focus();
-    let submitted = focused && ui.input(|i| i.key_pressed(Key::Enter));
+    if focused {
+        ui.ctx().memory_mut(|m| {
+            m.set_focus_lock_filter(
+                response.id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            );
+        });
+    }
+    let submitted =
+        !off && (response.lost_focus() || focused) && ui.input(|i| i.key_pressed(Key::Enter));
     if (submitted || response.lost_focus()) && !state.invalid {
         state.draft = format_value(*input.value, input.decimals);
         state.last_value = *input.value;

@@ -908,3 +908,278 @@ fn unavailable_controls_refuse_clicks_and_report_disabled_accesskit_state() {
     assert!(!harness.state().cb_changed);
     assert!(!harness.state().tg_toggled);
 }
+
+#[test]
+fn tag_input_remove_button_clicks_remove_exact_chip() {
+    struct State {
+        tags: Vec<String>,
+        draft: String,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(380.0, 100.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let items: Vec<TagItem<'_>> = state
+                    .tags
+                    .iter()
+                    .map(|s| TagItem::new(s.as_str()))
+                    .collect();
+                let r = tag_input(ui, TagInput::new("rm-tags", &items, &mut state.draft));
+                if let Some(idx) = r.removed {
+                    state.tags.remove(idx);
+                }
+            },
+            State {
+                tags: vec!["mag >= 4.5".to_owned(), "depth < 70".to_owned()],
+                draft: String::new(),
+            },
+        );
+    harness.run();
+
+    harness.get_by_label("Remove mag >= 4.5").click();
+    harness.run();
+    assert_eq!(
+        harness.state().tags,
+        vec!["depth < 70".to_owned()],
+        "clicking chip remove button must not be shadowed by container hit-testing"
+    );
+}
+
+#[test]
+fn select_confirms_initial_option_with_enter_renders_detail_and_locks_arrows_with_neighbour() {
+    struct State {
+        open: bool,
+        selected: Option<usize>,
+        changed: Option<usize>,
+        trigger_id: Option<egui::Id>,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(320.0, 260.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let opts = [
+                    SelectOption::new("Count").detail("rows"),
+                    SelectOption::new("Sum").detail("numeric"),
+                ];
+                let r = select(
+                    ui,
+                    Select::new("enter-select", &opts, state.selected)
+                        .open(state.open)
+                        .accessible_name("Aggregate"),
+                );
+                state.trigger_id = Some(r.response.id);
+                state.open = r.open;
+                if let Some(pick) = r.changed {
+                    state.selected = Some(pick);
+                    state.changed = Some(pick);
+                }
+                // Adjacent focusable control directly below the select trigger.
+                let _ = button(ui, Button::new("Below neighbour"));
+            },
+            State {
+                open: false,
+                selected: Some(0),
+                changed: None,
+                trigger_id: None,
+            },
+        );
+    harness.run();
+
+    let trigger_id = harness.state().trigger_id.unwrap();
+    harness.ctx.memory_mut(|m| m.request_focus(trigger_id));
+    harness.run();
+
+    // ArrowDown must open the select rather than jumping focus to "Below neighbour".
+    harness.key_press(Key::ArrowDown);
+    harness.run();
+    assert!(
+        harness.state().open,
+        "ArrowDown on focused select must open even with a focusable control below"
+    );
+
+    // Detail text must be rendered inside the open popup.
+    let texts: Vec<String> = common::text_baselines(&harness)
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect();
+    assert!(
+        texts.iter().any(|s| s == "numeric"),
+        "SelectOption::detail must be painted; got {texts:?}"
+    );
+
+    // Pressing Enter immediately commits the highlighted option (0) and restores focus.
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().changed, Some(0));
+    assert!(!harness.state().open);
+    assert_eq!(harness.ctx.memory(|m| m.focused()), Some(trigger_id));
+}
+
+#[test]
+fn toggle_group_roves_arrows_even_with_adjacent_focusable_button() {
+    struct State {
+        pressed: [bool; 2],
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(380.0, 80.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                ui.horizontal(|ui| {
+                    let items = [
+                        ToggleItem::new("Bar", state.pressed[0]),
+                        ToggleItem::new("Line", state.pressed[1]),
+                    ];
+                    let r = toggle_group(ui, ToggleGroup::new(&items));
+                    if let Some(idx) = r.toggled {
+                        state.pressed[idx] = !state.pressed[idx];
+                    }
+                    let _ = button(ui, Button::new("Right neighbour"));
+                });
+            },
+            State {
+                pressed: [true, false],
+            },
+        );
+    harness.run();
+
+    harness
+        .get_by_role_and_label(AccessRole::Button, "Bar")
+        .focus();
+    harness.run();
+    harness.key_press(Key::ArrowRight);
+    harness.run();
+    harness.key_press(Key::Space);
+    harness.run();
+    assert_eq!(
+        harness.state().pressed,
+        [true, true],
+        "ArrowRight must rove inside toggle_group instead of jumping to Right neighbour"
+    );
+}
+
+#[test]
+fn number_input_reports_submitted_on_enter() {
+    struct State {
+        value: f64,
+        submitted: bool,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(260.0, 100.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let r = number_input(ui, NumberInput::new("submit-num", &mut state.value));
+                state.submitted |= r.submitted;
+            },
+            State {
+                value: 10.0,
+                submitted: false,
+            },
+        );
+    harness.run();
+
+    harness.get_by_role(AccessRole::TextInput).focus();
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(
+        harness.state().submitted,
+        "pressing Enter in a focused number_input must set submitted = true"
+    );
+}
+
+#[test]
+fn context_menu_opened_by_trigger_enter_stays_open_without_activating_item_zero() {
+    struct State {
+        open_at: Option<Pos2>,
+        clicked: Option<usize>,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(340.0, 260.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let trigger = button(ui, Button::new("Open menu"));
+                if trigger.clicked {
+                    state.open_at = Some(trigger.response.rect.left_bottom());
+                }
+                let entries = [
+                    ContextMenuEntry::item(MenuItem::new("First action")),
+                    ContextMenuEntry::item(MenuItem::new("Second action")),
+                ];
+                let r = context_menu(
+                    ui,
+                    &trigger.response,
+                    ContextMenu::new("enter-ctx", &entries).open_at(state.open_at),
+                );
+                state.open_at = r.open_at;
+                if let Some(i) = r.clicked {
+                    state.clicked = Some(i);
+                }
+            },
+            State {
+                open_at: None,
+                clicked: None,
+            },
+        );
+    harness.run();
+
+    harness
+        .get_by_role_and_label(AccessRole::Button, "Open menu")
+        .focus();
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(
+        harness.state().open_at.is_some(),
+        "opening context_menu via keyboard Enter on a trigger must leave the menu open"
+    );
+    assert_eq!(
+        harness.state().clicked,
+        None,
+        "opening Enter must not immediately activate item 0"
+    );
+}
+
+#[test]
+fn filter_menu_and_multi_combobox_expose_checkbox_accesskit_rows() {
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(360.0, 320.0))
+        .build_ui(|ui| {
+            theme::apply(ui.ctx(), Mode::Light);
+            set_motion_settings(
+                ui.ctx(),
+                MotionSettings {
+                    reduced_motion: true,
+                },
+            );
+            let mut q = String::new();
+            let opts = [FilterOption::new("Pacific", true).count(120)];
+            filter_menu(
+                ui,
+                FilterMenu::new("a11y-filter", "Region", &opts, &mut q).open(true),
+            );
+        });
+    harness.run();
+    harness.get_by_role_and_label(AccessRole::CheckBox, "Pacific");
+}

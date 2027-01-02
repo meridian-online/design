@@ -180,6 +180,7 @@ pub fn tag_input<S: Hash + std::fmt::Debug>(
                 ui.set_min_width(inner_w);
                 ui.set_min_height(CHIP_H);
 
+                let mut any_remove_clicked = false;
                 // Render each active chip.
                 for (idx, tag) in config.tags.iter().enumerate() {
                     let chip_ink = if off {
@@ -268,6 +269,7 @@ pub fn tag_input<S: Hash + std::fmt::Debug>(
                         }
                         if btn_r.clicked() {
                             removed = Some(idx);
+                            any_remove_clicked = true;
                         }
                     }
                 }
@@ -300,23 +302,28 @@ pub fn tag_input<S: Hash + std::fmt::Debug>(
                         })
                         .interactive(!off),
                 );
-                edit_r
+                (edit_r, any_remove_clicked)
             })
             .inner
     });
 
     let container_rect = inner.response.rect;
-    let mut response = inner.inner;
+    let (mut response, any_remove_clicked) = inner.inner;
     response.rect = container_rect;
 
-    // Clicking empty space inside the box focuses the inline input.
-    let bg_r = ui.interact(
-        container_rect,
-        edit_id.with("bg"),
-        if off { Sense::hover() } else { Sense::CLICK },
-    );
-    if !off && bg_r.clicked() {
-        response.request_focus();
+    // Clicking empty space inside the box focuses the inline input without
+    // registering a covering interactive rect that would shadow chip remove
+    // buttons or TextEdit pointer placement/selection.
+    if !off && !any_remove_clicked && !response.clicked() {
+        let clicked_empty = ui.ctx().input(|i| {
+            i.pointer.button_clicked(egui::PointerButton::Primary)
+                && i.pointer
+                    .interact_pos()
+                    .is_some_and(|p| container_rect.contains(p))
+        });
+        if clicked_empty {
+            response.request_focus();
+        }
     }
 
     let focused = !off && response.has_focus();
