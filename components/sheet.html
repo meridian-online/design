@@ -428,8 +428,8 @@ html[data-reduced-motion="on"] .lseg.is-pressing .lseg-pill {
 html[data-reduced-motion="on"] .load .l,
 html[data-reduced-motion="on"] .load .d { display: none !important; }
 html[data-reduced-motion="on"] .load .still-l { display: block; }
-html[data-reduced-motion="on"] .dark .load .still-l { display: none; }
-html[data-reduced-motion="on"] .dark .load .still-d { display: block; }
+html[data-reduced-motion="on"] .load:is(.dark *) .still-l { display: none; }
+html[data-reduced-motion="on"] .load:is(.dark *) .still-d { display: block; }
 
 /* ---------- Sticky Reference Control Bar ---------- */
 .wb-bar {
@@ -1380,8 +1380,8 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
   html:not([data-reduced-motion="off"]) .load .l,
   html:not([data-reduced-motion="off"]) .load .d { display: none !important; }
   html:not([data-reduced-motion="off"]) .load .still-l { display: block; }
-  html:not([data-reduced-motion="off"]) .dark .load .still-l { display: none; }
-  html:not([data-reduced-motion="off"]) .dark .load .still-d { display: block; }
+  html:not([data-reduced-motion="off"]) .load:is(.dark *) .still-l { display: none; }
+  html:not([data-reduced-motion="off"]) .load:is(.dark *) .still-d { display: block; }
 }
 @media (forced-colors: active) {
   .wb-card, .gcard, .lpop, .insp, .steps, .pop, .mcard { border: 1px solid CanvasText !important; }

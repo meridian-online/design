@@ -93,6 +93,9 @@ def manifest() -> dict:
     drawn = parts()
     if set(drawn) != set(pages):
         fail(f"the gallery's parts and the pages differ: {sorted(set(drawn) ^ set(pages))}")
+    listed = re.search(r"pub const PARTS: [^=]*= \[(.*?)\];", GALLERY.read_text(), re.S)
+    if not listed or set(re.findall(r'"([\w-]+)"', listed.group(1))) != set(drawn):
+        fail("the gallery draws parts that PARTS does not list, or lists parts it does not draw")
     for page in pages.values():
         if unknown := sorted(set(page["related"]) - set(pages)):
             fail(f"{page['slug']} names pages that are not there: {', '.join(unknown)}")
@@ -270,7 +273,16 @@ def signature(lines: list[str], at: int) -> str:
 
 
 def params(sig: str) -> str:
-    inside = sig[sig.index("(") + 1 :].split(") ->")[0].removesuffix(")")
+    """What is between a signature's own brackets, closures and all, but for `self`."""
+    start = sig.index("(")
+    depth = 0
+    for end in range(start, len(sig)):
+        depth += {"(": 1, ")": -1}.get(sig[end], 0)
+        if depth == 0:
+            break
+    else:
+        fail(f"a signature never closes its brackets: {sig}")
+    inside = tidy(sig[start + 1 : end])
     return re.sub(r"^(?:mut self|&mut self|&self|self)(?:, )?", "", inside)
 
 
@@ -292,6 +304,11 @@ def crate() -> dict[str, Item]:
                         shape = r"    pub (\w+): (.+)" if kind == "struct" else r"    ([A-Z]\w*)(.*)"
                         if f := re.match(shape, lines[j]):
                             takes = tidy(f.group(2)) if kind == "struct" else ""
+                            item.members.append(Member(f.group(1), takes, doc_lines(lines, j)))
+                elif kind == "trait" and line.rstrip().endswith("{"):
+                    for j in range(i + 1, lines.index("}", i)):
+                        if f := re.match(r"    fn (\w+)", lines[j]):
+                            takes = params(signature(lines, j))
                             item.members.append(Member(f.group(1), takes, doc_lines(lines, j)))
             elif m := re.match(r"impl(?:<[^{]*?>)? (\w+)(?:<.*>)? \{", line):
                 owner, end = m.group(1), lines.index("}", i)
@@ -464,7 +481,8 @@ def component_page(page: dict, data: dict, sheet: dict, items: dict, captures: d
     else:
         canvas = '<p class="absent">This copy of the site was built without the live drawing.</p>'
     related = "".join(f'<a href="{s}.html">{html.escape(data["pages"][s]["title"])}</a>' for s in page["related"])
-    when = f", pictured {captures['taken']}" if captures["taken"] and page.get("website") else ""
+    pictured = any(captures["pictures"].get(f"{slug}-{i}") for i, _ in enumerate(page.get("website", []), 1))
+    when = f", pictured {captures['taken']}" if pictured else ""
     code = html.escape(example(data["parts"][slug]))
     return (
         HEAD.format(title=f"{title} · Meridian components", description=html.escape(page["summary"]), up="../", boot=boot)
