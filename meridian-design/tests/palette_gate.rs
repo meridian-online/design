@@ -24,11 +24,12 @@ fn categorical_light_passes_all_gates() {
     }
     assert!(min_adjacent(&p, delta_e_cvd) >= CVD_TARGET);
     assert!(min_adjacent(&p, delta_e) >= NORMAL_FLOOR);
-    // Relief slots are exactly gold(1), teal(2), orange(5): sub-3:1 by design,
-    // mitigated by direct labels / table view. Everything else clears 3:1.
+    // Relief slots are gold(1) and teal(2): sub-3:1 by design, mitigated by
+    // direct labels / table view. On the pure white Crisp Studio surface,
+    // orange(5) clears 3:1 (3.02:1) alongside every other slot.
     for (i, c) in p.iter().enumerate() {
         let ct = contrast(*c, INK_LIGHT.surface);
-        if [1, 2, 5].contains(&i) {
+        if [1, 2].contains(&i) {
             assert!(
                 (2.0..3.0).contains(&ct),
                 "slot {i} left the documented relief band: {ct:.2}"

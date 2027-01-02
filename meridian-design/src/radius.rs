@@ -26,9 +26,15 @@ pub const CHIP: f32 = 5.0;
 pub const CONTROL: f32 = 6.0;
 
 /// `10` - popovers, menus, modal cards, banners, toasts, cards, floating
-/// sheets, and inspectors or step lists drawn as cards. Paired with a warm
+/// sheets, and inspectors or step lists drawn as cards. Paired with a
 /// `0.5 px` surface ring and diffused elevation ([`crate::elevation`]).
 pub const PANEL: f32 = 10.0;
+
+/// `14` - lifted floating chrome rails (Welcome sidebar, Protocol spine,
+/// Inspector rails) inset from the window edge by
+/// [`crate::spacing::FLOATING_INSET`] and paired with
+/// [`crate::elevation::Elevation::FloatingPanel`] (ADR 0013, 2027-01-02 update).
+pub const FLOATING_PANEL: f32 = 14.0;
 
 /// A radius large enough to fully round anything on the control ladder - a
 /// dot, a ring, a spinner, a slider's thumb. Consumers clamp to half the
@@ -37,7 +43,7 @@ pub const FULL: f32 = 9999.0;
 
 /// Every rung a chrome surface reads, excluding [`FULL`] (which is a
 /// sentinel for a round mark, not a rung of the chrome).
-pub const RADII: [f32; 4] = [NONE, CHIP, CONTROL, PANEL];
+pub const RADII: [f32; 5] = [NONE, CHIP, CONTROL, PANEL, FLOATING_PANEL];
 
 /// Radius of a shape drawn *outside* another by `offset` px, so the two
 /// curves stay concentric instead of visibly diverging at the corner. Used by
@@ -61,12 +67,13 @@ mod tests {
     /// back from the constants. A rung that moves is a change of look, and it
     /// has to come through this test and the decision record that says so.
     #[test]
-    fn the_chrome_rungs_are_five_six_and_ten() {
+    fn the_chrome_rungs_are_five_six_ten_and_fourteen() {
         assert_eq!(NONE, 0.0);
         assert_eq!(CHIP, 5.0);
         assert_eq!(CONTROL, 6.0);
         assert_eq!(PANEL, 10.0);
-        assert_eq!(RADII, [NONE, CHIP, CONTROL, PANEL]);
+        assert_eq!(FLOATING_PANEL, 14.0);
+        assert_eq!(RADII, [NONE, CHIP, CONTROL, PANEL, FLOATING_PANEL]);
     }
 
     /// `FULL` is the one round radius, and it must still round anything the
@@ -84,7 +91,7 @@ mod tests {
         for offset in [0.0, 1.0, 2.0] {
             assert_eq!(outer(NONE, offset), 0.0);
         }
-        for r in [CHIP, CONTROL, PANEL] {
+        for r in [CHIP, CONTROL, PANEL, FLOATING_PANEL] {
             for offset in [0.0, 1.0, 2.0] {
                 assert_eq!(outer(r, offset), r + offset);
             }

@@ -11,7 +11,7 @@
 //! the same question.
 
 use meridian_design::chrome::{INK_DARK, INK_LIGHT};
-use meridian_design::scales::{GRAY_DARK, GRAY_LIGHT, MARITIME_DARK, MARITIME_LIGHT};
+use meridian_design::scales::{COBALT_DARK, COBALT_LIGHT, GRAY_DARK, GRAY_LIGHT};
 use meridian_design::semantic::{semantic, Role, Semantic};
 use meridian_design::validate::contrast;
 use meridian_design::Rgba;
@@ -163,27 +163,40 @@ fn the_progress_track_is_seen_on_the_frame_and_the_bar_on_the_track() {
     }
 }
 
-/// The step between frame and content replaces the rule between regions, so it
-/// has to be seen without one. It is held as OKLab distance and not as a
-/// contrast ratio: WCAG's ratio adds a constant for screen flare that flattens
-/// every difference near black, where dark's two tones sit.
+/// Floating rails (`surfaces.sidebar`) separate cleanly from the working
+/// canvas (`surfaces.frame` == `surfaces.app`), map land separates from map
+/// ocean, and every ink and control boundary clears WCAG AA across `app`,
+/// `sidebar`, `raised`, and `overlay`.
 const FRAME_SEPARATION: f64 = 6.0;
 
 #[test]
-fn the_frame_is_darker_than_the_content_and_a_step_apart() {
-    use meridian_design::validate::{delta_e, okl};
+fn floating_panels_separate_cleanly_from_canvas() {
+    use meridian_design::validate::delta_e;
     for (mode, s) in modes() {
-        let (frame, content) = (s.surfaces.frame, s.surfaces.raised);
-        assert!(
-            okl(frame) < okl(content),
-            "{mode}: the frame outshines data"
+        let frame = s.surfaces.frame;
+        assert_eq!(
+            frame, s.surfaces.app,
+            "{mode}: working canvas and frame must share one surface"
         );
-        let d = delta_e(frame, content);
-        assert!(
-            d >= FRAME_SEPARATION,
-            "{mode}: frame and content are {d:.1} apart, under {FRAME_SEPARATION}"
+        assert_ne!(
+            s.surfaces.sidebar, s.surfaces.app,
+            "{mode}: floating rail surface must differ from working canvas"
         );
-        // The fills on it are findable, and in order.
+        assert!(
+            delta_e(s.surfaces.sidebar, s.surfaces.app) >= 1.5,
+            "{mode}: floating rail is too close to working canvas ({:.2})",
+            delta_e(s.surfaces.sidebar, s.surfaces.app)
+        );
+        assert_ne!(
+            s.surfaces.map_land, s.surfaces.map_ocean,
+            "{mode}: map land and ocean must differ"
+        );
+        assert!(
+            delta_e(s.surfaces.map_land, s.surfaces.map_ocean) >= 4.0,
+            "{mode}: map land and ocean are too close ({:.2})",
+            delta_e(s.surfaces.map_land, s.surfaces.map_ocean)
+        );
+        // The fills on the frame are findable, and in order.
         let (hover, active) = (s.surfaces.frame_hover, s.surfaces.frame_active);
         assert!(delta_e(hover, frame) > 2.5, "{mode}: hover is lost");
         assert!(
@@ -197,6 +210,58 @@ fn the_frame_is_darker_than_the_content_and_a_step_apart() {
         ] {
             assert_eq!(band, frame, "{mode}: a band of the frame left its tone");
         }
+        // Every readable text ink and non-text boundary clears WCAG AA
+        // across app, sidebar, raised, and overlay.
+        for (surface_name, ground) in [
+            ("app", s.surfaces.app),
+            ("sidebar", s.surfaces.sidebar),
+            ("raised", s.surfaces.raised),
+            ("overlay", s.surfaces.overlay),
+        ] {
+            for (ink_name, ink, floor) in [
+                ("text.primary", s.text.primary, TEXT),
+                ("text.secondary", s.text.secondary, TEXT),
+                ("text.muted", s.text.muted, TEXT),
+                ("text.placeholder", s.text.placeholder, NON_TEXT),
+                ("borders.control", s.borders.control, NON_TEXT),
+                ("borders.focus", s.borders.focus, NON_TEXT),
+            ] {
+                let c = contrast(ink, ground);
+                assert!(
+                    c >= floor,
+                    "{mode}: {ink_name} on {surface_name} is {c:.2}:1, below {floor}"
+                );
+            }
+        }
+    }
+}
+
+/// Primary Cobalt controls placed beside a single-series Harbour chart must
+/// remain perceptually distinct under both normal vision and red-green CVD.
+#[test]
+fn accent_cobalt_separates_from_harbour_series_one() {
+    use meridian_design::validate::{delta_e, delta_e_cvd, CVD_TARGET};
+    use meridian_design::viz::{CATEGORICAL_DARK, CATEGORICAL_LIGHT};
+
+    for (mode, s, series_one) in [
+        ("light", semantic(false), CATEGORICAL_LIGHT[0]),
+        ("dark", semantic(true), CATEGORICAL_DARK[0]),
+    ] {
+        let accent = s.role(Role::Accent).background.base;
+        let normal = delta_e(accent, series_one);
+        let cvd = delta_e_cvd(accent, series_one);
+        assert!(
+            normal >= 10.0,
+            "{mode}: accent ({}) is only {normal:.2} OKLab from Harbour series 1 ({})",
+            accent.hex(),
+            series_one.hex()
+        );
+        assert!(
+            cvd >= CVD_TARGET,
+            "{mode}: accent ({}) is only {cvd:.2} CVD from Harbour series 1 ({}), below {CVD_TARGET}",
+            accent.hex(),
+            series_one.hex()
+        );
     }
 }
 
@@ -377,32 +442,63 @@ fn the_focus_ring_is_visible_against_everything_it_can_land_on() {
     }
 }
 
-/// On the accent's solid fill the ring takes the on-solid ink, one pixel in
-/// from the edge (`focus::RING_WIDTH_ON_SOLID`, `focus::RING_INSET`). This
-/// holds that ink to 3:1 on the fill in every state a focused control can be
-/// in, and holds the reason it exists: the focus ink on that fill measures
-/// under 3:1, so a ring in the focus ink there would not be seen.
+/// On the accent's solid fill the ring takes the accent's own foreground ink,
+/// one pixel in from the edge (`focus::RING_WIDTH_ON_SOLID`, `focus::RING_INSET`).
+/// In Light that is light `text.on_solid`; in Dark Cobalt `#60a5fa` takes dark
+/// `#091426` (`accent.foreground.base` / `text.on_solid_bright`), decoupled
+/// from light `text.on_solid` which dark `danger`, `success`, and `info` solids
+/// continue to read.
 #[test]
 fn the_ring_on_the_accent_takes_the_on_solid_ink_and_is_seen() {
     for (mode, s) in modes() {
-        let accent = s.role(Role::Accent).background;
+        let accent = s.role(Role::Accent);
+        let ring_ink = accent.foreground.base;
         for (state, fill) in [
-            ("base", accent.base),
-            ("hover", accent.hover),
-            ("active", accent.active),
-            ("focus", accent.focus),
+            ("base", accent.background.base),
+            ("hover", accent.background.hover),
+            ("active", accent.background.active),
+            ("focus", accent.background.focus),
         ] {
-            let c = contrast(s.text.on_solid, fill);
+            let c = contrast(ring_ink, fill);
             assert!(
                 c >= NON_TEXT,
                 "{mode}: the on-solid ring on accent.{state} is {c:.2}:1, below {NON_TEXT}"
             );
         }
-        let lost = contrast(s.borders.focus, accent.base);
+        let lost = contrast(s.borders.focus, accent.background.base);
         assert!(
             lost < NON_TEXT,
             "{mode}: the focus ink on the accent is {lost:.2}:1 — a ring in the \
              focus ink would now be seen there, and the on-solid ring's reason is gone"
+        );
+    }
+
+    // Dark Cobalt foreground is decoupled from light `text.on_solid` so dark
+    // `#60a5fa` carries `#091426` while dark danger/success/info stay light.
+    let dark = semantic(true);
+    assert_eq!(
+        dark.role(Role::Accent).foreground.base,
+        Rgba::from_u8(0x09, 0x14, 0x26, 0xff),
+        "dark accent foreground must be #091426"
+    );
+    assert_ne!(
+        dark.role(Role::Accent).foreground.base,
+        dark.text.on_solid,
+        "dark accent foreground must be decoupled from light text.on_solid"
+    );
+    for role in [Role::Danger, Role::Success, Role::Info] {
+        let rc = dark.role(role);
+        assert_eq!(
+            rc.foreground.base,
+            dark.text.on_solid,
+            "dark {} must keep light text.on_solid",
+            role.name()
+        );
+        let c = contrast(dark.text.on_solid, rc.background.base);
+        assert!(
+            c >= TEXT,
+            "dark {} text.on_solid contrast is {c:.2}:1, below {TEXT}",
+            role.name()
         );
     }
 }
@@ -448,13 +544,9 @@ fn border_steps_are_the_documented_band() {
         assert_eq!(s.borders.subtle, g[5], "{mode}: subtle must be step 6");
         assert_eq!(s.borders.default_, g[6], "{mode}: default must be step 7");
         assert_eq!(s.borders.strong, g[7], "{mode}: strong must be step 8");
-        // The one slot whose step differs by mode, and the reason is measured
-        // rather than aesthetic: 3:1 over the selection wash (see below).
-        let control_step = if mode == "light" { g[8] } else { g[9] };
-        assert_eq!(
-            s.borders.control, control_step,
-            "{mode}: control step moved"
-        );
+        // Step 10 in both modes so control boundaries clear 3:1 across every
+        // surface, sunken well, hovered row, and selection wash.
+        assert_eq!(s.borders.control, g[9], "{mode}: control step moved");
         assert_eq!(s.borders.divider, g[2], "{mode}: divider must be step 3");
 
         // …and the band must actually read as a progression on the surface.
@@ -524,22 +616,40 @@ fn the_plain_divider_fails_the_overlay_divider_gate_in_dark() {
 }
 
 #[test]
-fn the_focus_ring_is_maritime_and_nothing_else_is() {
-    // `guidelines/identity.md`: Maritime is reserved for interaction. The ring
-    // is the purest case, so it must come from the accent scale; chrome
-    // surfaces and borders must not.
+fn the_focus_ring_is_cobalt_and_nothing_else_is() {
+    use meridian_design::validate::okc;
+    // `guidelines/identity.md`: Cobalt is reserved for interaction. The ring
+    // is the purest case, so it must come from the accent scale; static chrome
+    // surfaces and borders stay neutral (low chroma) and borders come from gray.
     for (s, accent, gray) in [
-        (semantic(false), MARITIME_LIGHT, GRAY_LIGHT),
-        (semantic(true), MARITIME_DARK, GRAY_DARK),
+        (semantic(false), COBALT_LIGHT, GRAY_LIGHT),
+        (semantic(true), COBALT_DARK, GRAY_DARK),
     ] {
         assert!(
             accent.contains(&s.borders.focus),
             "the focus ring must be an accent-scale step"
         );
-        for chrome in [
+        for surface in [
+            s.surfaces.frame,
+            s.surfaces.app,
+            s.surfaces.raised,
             s.surfaces.sunken,
+            s.surfaces.overlay,
             s.surfaces.sidebar,
             s.surfaces.header,
+        ] {
+            assert!(
+                okc(surface) < 0.03,
+                "static chrome surface {} carries too much chroma ({:.3})",
+                surface.hex(),
+                okc(surface)
+            );
+            assert!(
+                !accent.contains(&surface),
+                "static chrome surface must not borrow an accent step"
+            );
+        }
+        for border in [
             s.borders.subtle,
             s.borders.default_,
             s.borders.strong,
@@ -548,8 +658,8 @@ fn the_focus_ring_is_maritime_and_nothing_else_is() {
             s.borders.divider_overlay,
         ] {
             assert!(
-                gray.contains(&chrome),
-                "static chrome must come from the warm neutral scale"
+                gray.contains(&border),
+                "static chrome borders must come from the neutral scale"
             );
         }
     }
@@ -601,7 +711,13 @@ fn semantic_muted_ink_sits_between_the_solid_and_the_text_steps() {
         ("light", semantic(false), &INK_LIGHT, GRAY_LIGHT),
         ("dark", semantic(true), &INK_DARK, GRAY_DARK),
     ] {
-        assert_eq!(ink.ink_muted, g[8], "{mode}: chrome muted must be step 9");
+        // Light takes step 10 so placeholder clears 3:1 on sunken `#f1f3f7`;
+        // dark keeps step 9 where it clears 3.25:1+ across all dark planes.
+        let expected_muted = if mode == "light" { g[9] } else { g[8] };
+        assert_eq!(
+            ink.ink_muted, expected_muted,
+            "{mode}: chrome muted step moved"
+        );
         let (lo, hi, muted) = (g[9], g[10], s.text.muted);
         for (channel, a, b, m) in [
             ("red", lo.r, hi.r, muted.r),
@@ -638,13 +754,16 @@ fn every_wash_is_an_anchor_at_low_alpha() {
     );
     for s in [&light, &dark] {
         assert!(
-            s.drag_drop
-                .drop_target
-                .same_paint(&meridian_design::MARITIME),
-            "the drop wash must be the Maritime anchor"
+            s.drag_drop.drop_target.same_paint(&meridian_design::COBALT),
+            "the drop wash must be the Cobalt anchor"
         );
     }
-    for e in [Elevation::Raised, Elevation::Overlay, Elevation::Modal] {
+    for e in [
+        Elevation::Raised,
+        Elevation::FloatingPanel,
+        Elevation::Overlay,
+        Elevation::Modal,
+    ] {
         assert!(e
             .shadow(false)
             .unwrap()

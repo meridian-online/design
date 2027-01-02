@@ -7,31 +7,46 @@ const okl = (h: string) => {
   return `L${(c.coords[0] * 100).toFixed(1)} C${(c.coords[1] ?? 0).toFixed(3)} H${(c.coords[2] ?? 0).toFixed(0)}`;
 };
 
-// Web surfaces (meridian-online/web app/global.css)
+// Crisp Studio surfaces (ADR 0004, 2027-01-02 update)
 const surfaces = {
-  lightBg: hex("oklch(98.5% 0.002 80)"),
-  lightCard: hex("oklch(99% 0.001 80)"),
-  darkBg: hex("oklch(15.5% 0.004 60)"),
-  darkCard: hex("oklch(19.5% 0.004 60)"),
+  lightBg: "#ffffff",
+  lightCard: "#ffffff",
+  darkBg: "#111317",
+  darkCard: "#171a21",
 };
 console.log("SURFACES");
 for (const [k, v] of Object.entries(surfaces)) console.log(`  ${k}: ${v}  (${okl(v)})`);
 
-// Seeds. Gray = true hue-70 warm cream neutral (Radix sand measures ~85-107, too green).
-// Semantic seeds picked in OKLCH with moderate chroma, warm-leaning where the role allows.
-const seeds: Record<string, string> = {
-  maritime: "#4b7a9b", // brand accent, web decision 0010
-  gray: hex("oklch(50% 0.008 70)"),
-  red: hex("oklch(55% 0.19 27)"), // error
-  amber: hex("oklch(72% 0.15 75)"), // warning — warm, hue near the neutrals
-  green: hex("oklch(56% 0.14 150)"), // success
-  blue: hex("oklch(55% 0.12 240)"), // info — Maritime-adjacent hue family
+// Seeds. Gray = cool-neutral slate (OKLCH hue 255, low chroma 0.012) so step 2
+// lands directly on #f8f9fb. Cobalt accent uses #2563eb in light and #60a5fa in
+// dark; role hues keep their validated OKLCH anchors.
+const graySeed = hex("oklch(50% 0.012 255)");
+const modeSeeds: Record<"light" | "dark", Record<string, string>> = {
+  light: {
+    cobalt: "#2563eb", // Crisp Studio Cobalt accent (light)
+    gray: graySeed,
+    red: hex("oklch(55% 0.19 27)"), // error
+    amber: hex("oklch(72% 0.15 75)"), // warning
+    green: hex("oklch(56% 0.14 150)"), // success
+    blue: hex("oklch(55% 0.12 240)"), // info
+  },
+  dark: {
+    cobalt: "#60a5fa", // Crisp Studio Cobalt accent (dark, paired with #091426 ink)
+    gray: graySeed,
+    red: hex("oklch(55% 0.19 27)"),
+    amber: hex("oklch(72% 0.15 75)"),
+    green: hex("oklch(56% 0.14 150)"),
+    blue: hex("oklch(55% 0.12 240)"),
+  },
 };
-console.log("\nSEEDS");
-for (const [k, v] of Object.entries(seeds)) console.log(`  ${k}: ${v}  (${okl(v)})`);
+console.log("\nSEEDS (LIGHT)");
+for (const [k, v] of Object.entries(modeSeeds.light)) console.log(`  ${k}: ${v}  (${okl(v)})`);
+console.log("\nSEEDS (DARK)");
+for (const [k, v] of Object.entries(modeSeeds.dark)) console.log(`  ${k}: ${v}  (${okl(v)})`);
 
 for (const appearance of ["light", "dark"] as const) {
   const background = appearance === "light" ? surfaces.lightBg : surfaces.darkBg;
+  const seeds = modeSeeds[appearance];
   console.log(`\n=== ${appearance.toUpperCase()} (bg ${background}) ===`);
   let grayPrinted = false;
   for (const [name, seed] of Object.entries(seeds)) {

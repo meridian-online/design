@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2026-12-23
+date-modified: 2027-01-02
 ---
 # 0004. Identity: quiet chrome, Maritime as interaction accent, light-first, warm neutrals everywhere
 
@@ -41,3 +41,15 @@ The desktop window had panels of equal weight on one near-white ground, separate
 - **One thing leads and at most one button is filled.** `guidelines/identity.md` states both, and `typography` carries the title sizes.
 
 Quiet chrome, warm neutrals, Maritime as a verb and light-first all stand.
+
+### Update (2027-01-02 - Crisp Studio visual base and floating chrome rails)
+
+Reviewing the full design catalogue and desktop front door showed that stacking the `#e6e4e1` stone-grey frame over more than a third of the window, muted warm-grey chrome, and dusty slate Maritime (`#4b7a9b`) left the workspace feeling recessed rather than open and ready to explore. The owner reopened the warm-grey surface balance and locked the **Crisp Studio** visual base with **Floating Rails + Flush White Workspace**.
+
+- **Working canvas and top/bottom chrome move to pure white / blue-charcoal.** `surfaces.frame` and `surfaces.app` share one working ground: `#ffffff` in light and `#111317` in dark. Docked centre panes (grid, chart, graph, inspector splits) sit flush on `surfaces.app`, separated by `1px` hairlines and splitters so dense data gets maximum room with zero box-in-box nesting.
+- **Chrome rails float on a whisper-light cool-neutral tint.** `surfaces.sidebar` moves to `#f8f9fb` in light and `#16181e` in dark, lifted over the canvas with `radius::FLOATING_PANEL` (`14px`), `spacing::FLOATING_INSET` (`12px`), and `Elevation::FloatingPanel` (`0.5px` ring + diffused lift).
+- **Standalone cards and chart surfaces align with Crisp Studio.** `surfaces.raised` and `chrome::INK_*.surface` move to `#ffffff` in light and `#171a21` in dark; `surfaces.sunken` moves to `#f1f3f7` / `#0d0f13`; `surfaces.overlay` stays `#ffffff` in light and lifts to `#1b1f27` in dark. Primary and secondary inks move to `#0f172a` / `#475569` in light and `#f3f4f6` / `#a1a7b3` in dark.
+- **Map backdrops move off muddy grey.** New semantic tokens `surfaces.map_ocean` (`#f8fafd` / `#12151c`), `surfaces.map_land` (`#e6ebf2` / `#242934`), and `surfaces.map_stroke` (`#ffffff` / `#12151c`) supply clean cartographic grounds.
+- **Cobalt replaces Maritime as the interactive accent.** `#2563eb` (hover `#1d4ed8`) in light and `#60a5fa` (hover `#7bb4fc`) in dark with decoupled dark `#091426` foreground ink (`Role::Accent`'s `foreground.base`, `--m-accent-fg`), keeping `Text::on_solid` light for dark danger, success, and info solids. Temporary `MARITIME*` and `--m-maritime-*` aliases stay only while downstream consumers migrate.
+- **Narrows:** warm-grey OKLCH 60 to 80 chrome, the darker `#e6e4e1` / `#080706` frame slab, and `#4b7a9b` Maritime as the interactive accent.
+- **Still stands:** quiet chrome (data remains the brightest colour on screen), Cobalt strictly as a verb on interactive controls, links, focus, and active states (never static chrome), light-first, Harbour/Viridis/`null_ink`/status/column-kind data palettes, Anybody display-only, and tracked brand mark and motion rules.

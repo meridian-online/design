@@ -1037,7 +1037,10 @@ fn a_key_on_a_solid_fill_has_no_face_and_draws_in_the_on_solid_inks() {
         for (size, height) in SIZES {
             let key = drawn_key(mode, "\u{2318}\u{21a9}", size, KeyInk::OnSolid);
             assert!(near(key.outer.height(), height));
-            assert_eq!(key.text, common::ink(sem.text.on_solid));
+            assert_eq!(
+                key.text,
+                common::ink(sem.role(meridian_design::Role::Accent).foreground.base)
+            );
             assert!(
                 common::filled(&key.rects, common::ink(sem.surfaces.sunken)).is_empty(),
                 "{mode:?} {size:?}: a key on a solid fill has no face"

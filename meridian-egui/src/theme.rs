@@ -35,11 +35,10 @@ use std::sync::Arc;
 use meridian_design::chrome::{INK_DARK, INK_LIGHT, OVERLAY_DARK, OVERLAY_LIGHT};
 use meridian_design::colour::Rgba;
 use meridian_design::scales::{
-    AMBER_DARK, AMBER_LIGHT, GRAY_DARK, GRAY_LIGHT, MARITIME_DARK, MARITIME_LIGHT, RED_DARK,
-    RED_LIGHT,
+    AMBER_DARK, AMBER_LIGHT, COBALT_DARK, COBALT_LIGHT, GRAY_DARK, GRAY_LIGHT, RED_DARK, RED_LIGHT,
 };
 use meridian_design::typography::{CHART_LABEL_SIZE, UI_SIZE};
-use meridian_design::{control, motion, radius, spacing, Elevation, MARITIME};
+use meridian_design::{control, motion, radius, semantic, spacing, Elevation};
 
 use crate::Mode;
 
@@ -79,7 +78,7 @@ pub(crate) fn to_shadow(elevation: Elevation, dark: bool) -> egui::epaint::Shado
 /// 9–10 solids, 11–12 text), the chart ink, and the overlay accents.
 struct Palette {
     gray: [Rgba; 12],
-    maritime: [Rgba; 12],
+    cobalt: [Rgba; 12],
     ink: meridian_design::chrome::InkTokens,
     overlay: meridian_design::chrome::OverlayTokens,
     warn: Rgba,
@@ -92,7 +91,7 @@ impl Palette {
         match mode {
             Mode::Light => Palette {
                 gray: GRAY_LIGHT,
-                maritime: MARITIME_LIGHT,
+                cobalt: COBALT_LIGHT,
                 ink: INK_LIGHT,
                 overlay: OVERLAY_LIGHT,
                 warn: AMBER_LIGHT[10],
@@ -101,7 +100,7 @@ impl Palette {
             },
             Mode::Dark => Palette {
                 gray: GRAY_DARK,
-                maritime: MARITIME_DARK,
+                cobalt: COBALT_DARK,
                 ink: INK_DARK,
                 overlay: OVERLAY_DARK,
                 warn: AMBER_DARK[10],
@@ -133,54 +132,56 @@ pub fn meridian_visuals(mode: Mode) -> egui::Visuals {
     };
     v.dark_mode = p.dark;
 
+    let sem = semantic(p.dark);
+
     // Text + surfaces.
-    v.override_text_color = Some(c(p.gray[11]));
+    v.override_text_color = Some(c(p.ink.ink_primary));
     v.panel_fill = c(p.ink.page);
-    v.window_fill = c(p.gray[1]);
+    v.window_fill = c(sem.surfaces.overlay);
     v.window_stroke = egui::Stroke::new(1.0, c(p.gray[6]));
-    v.faint_bg_color = c(p.gray[1]);
-    v.extreme_bg_color = c(p.ink.surface);
+    v.faint_bg_color = c(sem.surfaces.sidebar);
+    v.extreme_bg_color = c(sem.surfaces.sunken);
     v.code_bg_color = c(p.gray[2]);
 
     // Accents.
-    v.hyperlink_color = c(MARITIME);
+    v.hyperlink_color = c(p.cobalt[8]);
     v.selection = egui::style::Selection {
         bg_fill: to_color32(Rgba {
             a: 0.25,
             ..p.overlay.focus_ring
         }),
-        stroke: egui::Stroke::new(1.0, c(p.maritime[8])),
+        stroke: egui::Stroke::new(1.0, c(p.cobalt[8])),
     };
     v.warn_fg_color = c(p.warn);
     v.error_fg_color = c(p.error);
 
     // Per-state widget colours (bg from gray 1–4, hairlines from gray 5–8,
-    // ink from gray 11–12, the active border from the Maritime solid).
+    // ink from primary ink, the active border from the Cobalt solid).
     let w = &mut v.widgets;
     w.noninteractive.bg_fill = c(p.gray[1]);
     w.noninteractive.weak_bg_fill = c(p.gray[1]);
     w.noninteractive.bg_stroke = egui::Stroke::new(1.0, c(p.gray[5]));
-    w.noninteractive.fg_stroke = egui::Stroke::new(1.0, c(p.gray[11]));
+    w.noninteractive.fg_stroke = egui::Stroke::new(1.0, c(p.ink.ink_primary));
 
     w.inactive.bg_fill = c(p.gray[2]);
     w.inactive.weak_bg_fill = c(p.gray[2]);
     w.inactive.bg_stroke = egui::Stroke::new(1.0, c(p.gray[6]));
-    w.inactive.fg_stroke = egui::Stroke::new(1.0, c(p.gray[11]));
+    w.inactive.fg_stroke = egui::Stroke::new(1.0, c(p.ink.ink_primary));
 
     w.hovered.bg_fill = c(p.gray[3]);
     w.hovered.weak_bg_fill = c(p.gray[3]);
     w.hovered.bg_stroke = egui::Stroke::new(1.0, c(p.gray[7]));
-    w.hovered.fg_stroke = egui::Stroke::new(1.5, c(p.gray[11]));
+    w.hovered.fg_stroke = egui::Stroke::new(1.5, c(p.ink.ink_primary));
 
     w.active.bg_fill = c(p.gray[4]);
     w.active.weak_bg_fill = c(p.gray[4]);
-    w.active.bg_stroke = egui::Stroke::new(1.0, c(p.maritime[8]));
-    w.active.fg_stroke = egui::Stroke::new(2.0, c(p.gray[11]));
+    w.active.bg_stroke = egui::Stroke::new(1.0, c(p.cobalt[8]));
+    w.active.fg_stroke = egui::Stroke::new(2.0, c(p.ink.ink_primary));
 
     w.open.bg_fill = c(p.gray[3]);
     w.open.weak_bg_fill = c(p.gray[3]);
     w.open.bg_stroke = egui::Stroke::new(1.0, c(p.gray[6]));
-    w.open.fg_stroke = egui::Stroke::new(1.0, c(p.gray[11]));
+    w.open.fg_stroke = egui::Stroke::new(1.0, c(p.ink.ink_primary));
 
     // Box model: corner radii from the radius ladder. egui's own controls
     // (buttons, inputs, and the selectable labels and menu buttons it draws with
@@ -325,7 +326,7 @@ pub fn apply(ctx: &egui::Context, mode: Mode) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use meridian_design::scales::GRAY_LIGHT;
+    use meridian_design::COBALT;
 
     /// Conformance snapshot (deliverable 1): pin the derived light Visuals so a
     /// token drift or a bridge-logic change is caught. These are the exact
@@ -334,18 +335,24 @@ mod tests {
     fn light_visuals_snapshot() {
         let v = meridian_visuals(Mode::Light);
         assert!(!v.dark_mode);
-        assert_eq!(v.override_text_color, Some(to_color32(GRAY_LIGHT[11])));
+        assert_eq!(
+            v.override_text_color,
+            Some(to_color32(INK_LIGHT.ink_primary))
+        );
         assert_eq!(v.panel_fill, to_color32(INK_LIGHT.page));
-        assert_eq!(v.extreme_bg_color, to_color32(INK_LIGHT.surface));
-        assert_eq!(v.hyperlink_color, to_color32(MARITIME));
-        assert_eq!(v.selection.stroke.color, to_color32(MARITIME_LIGHT[8]));
+        assert_eq!(
+            v.extreme_bg_color,
+            to_color32(semantic(false).surfaces.sunken)
+        );
+        assert_eq!(v.hyperlink_color, to_color32(COBALT));
+        assert_eq!(v.selection.stroke.color, to_color32(COBALT_LIGHT[8]));
         assert_eq!(
             v.widgets.active.bg_stroke.color,
-            to_color32(MARITIME_LIGHT[8])
+            to_color32(COBALT_LIGHT[8])
         );
         assert_eq!(
             v.widgets.noninteractive.fg_stroke.color,
-            to_color32(GRAY_LIGHT[11])
+            to_color32(INK_LIGHT.ink_primary)
         );
     }
 
@@ -353,9 +360,9 @@ mod tests {
     /// carries straight alpha through for a translucent one.
     #[test]
     fn to_color32_boundary() {
-        // Maritime #4b7a9b opaque.
-        let m = to_color32(MARITIME);
-        assert_eq!((m.r(), m.g(), m.b(), m.a()), (0x4b, 0x7a, 0x9b, 0xff));
+        // Cobalt #2563eb opaque.
+        let m = to_color32(COBALT);
+        assert_eq!((m.r(), m.g(), m.b(), m.a()), (0x25, 0x63, 0xeb, 0xff));
         // A half-alpha token keeps its alpha (unmultiplied).
         let half = to_color32(Rgba::new(1.0, 0.0, 0.0, 0.5));
         assert_eq!(half.a(), 128);

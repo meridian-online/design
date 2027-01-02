@@ -315,7 +315,7 @@ fn a_primary_button_wears_the_accent_role_and_rings_in_the_on_solid_ink() {
         let (rects, b) = interacted(mode, spec, Interact::Focus);
         let inset = meridian_design::focus::RING_INSET;
         assert!(
-            has_ring(&rects, b, ink(sem.text.on_solid), inset),
+            has_ring(&rects, b, ink(a.foreground.base), inset),
             "{mode:?}: no on-solid ring {inset} in from {b:?}: {rects:?}"
         );
         assert!(

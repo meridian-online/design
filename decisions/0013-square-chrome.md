@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-09-29
-date-modified: 2026-12-29
+date-modified: 2027-01-02
 ---
 # 0013. Square chrome: a rule and a bar do what a corner and a wash did
 
@@ -98,3 +98,17 @@ Live interactive evaluation across the desktop shell and web surfaces settled on
 - **Narrows:** corners move from `2 / 3 / 3` to `5 / 6 / 10` (`radius::{CHIP, CONTROL, PANEL}`); hard zero-blur shadows are replaced by a `0.5px` warm surface ring (`elevation::SURFACE_RING`, `--m-surface-ring`) plus diffused multi-layer shadows across cards, controls, overlays, and modals (`--m-shadow-card`, `--m-shadow-card-hover`, `--m-shadow-control`, `--m-shadow-control-hover`, `--m-shadow-overlay`, `--m-shadow-modal`). Light shadows use warm primary ink at low alpha; dark shadows pair a subtle warm ring (`0.11` to `0.18` alpha) with a deeper black diffused drop. A progress bar along the foot of a rounded control (`run_status`) clips to the control's `radius::CONTROL` corners (`.rs.a { overflow: hidden }`) instead of overhanging square ends.
 - **Added:** `control::HAIRLINE` (`--m-hairline`, `1px`) stays separate from `elevation::SURFACE_RING` (`--m-surface-ring`, `0.5px`) so grid rules, dividers, field underlines, and distribution bars stay crisp at one pixel while surfaces wear the half-pixel ring. Menus (`Popover::show_menu`) and vertical lists use `4px` concentric inset padding (`spacing::LIST_INSET`, `--m-list-inset`) with a `6px` (`radius::CONTROL`) gliding row highlight pill so highlights and focus rings never clip against `10px` panel corners; general popovers (`Popover::show`) sit flush around their body and reason popovers carry `SPACE_5` / `SPACE_4` padding. Protocol graph fork bends use rounded `6px` orthogonal bends (dashed for dormant paths, solid for taken paths).
 - **Stands:** `radius::NONE` (`0px`) on data-grid rows, table cells, full-width bands, line-tab and cursor bars, hairlines, data marks, and viewport-docked sheets (all of which cast no shadow via `Elevation::Flat`); `radius::FULL` on round marks; the 2px inset focus ring inside the edge (1px inset in on-solid ink on solid fills); keycaps with a 2px foot (now `16px` tall, `6px` inset in a `28px` `CHROME_MD` control); three row states and line tabs; warm neutral chrome hue and Maritime accent.
+
+### Update (2027-01-02 - floating chrome rails over a flush workspace)
+
+Alongside Crisp Studio (ADR 0004, 2027-01-02 update), window chrome adopts a **Floating Rails + Flush White Workspace** spatial grammar.
+
+| Token | Value | Use |
+|---|---|---|
+| `radius::FLOATING_PANEL` (`--m-radius-floating-panel`) | `14px` | Lifted floating chrome rails (Welcome sidebar, Protocol spine, Inspector rail) |
+| `spacing::FLOATING_INSET` (`--m-floating-inset`) | `12px` | Outer window margin around lifted floating chrome rails |
+| `Elevation::FloatingPanel` (`--m-shadow-floating-panel`) | `0.5px` ring + `0 4px 16px` light / `0 6px 24px` dark drop | Soft diffused separation of `#f8f9fb` / `#16181e` floating rails over `#ffffff` / `#111317` workspace |
+
+- **Added:** `radius::FLOATING_PANEL` (`14px`), `spacing::FLOATING_INSET` (`12px`), and `Elevation::FloatingPanel` give sidebars, Protocol spines, and Inspector rails distinct lifted card geometry while docked multi-pane working canvases (grid, chart, graph splits) sit flush on `surfaces.app` separated by `1px` hairlines and splitters.
+- **Narrows:** the 2026-12-29 warm-neutral hue and Maritime accent notes now follow ADR 0004's Crisp Studio cool-neutral slate and Cobalt accent (with `#091426` on-solid focus ring and keycap ink on dark Cobalt solids).
+- **Stands:** `5 / 6 / 10 px` control/chip/panel corners, `4px` concentric menu/list insets, `0.5px` surface rings vs `1px` hairlines, `24 / 28 / 32 px` chrome control rungs, square data-grid rows and docked sheets (`radius::NONE`, `Elevation::Flat`), rounded `6px` graph fork bends, `2px` inset focus rings, keycap geometry, three row states, and line tabs.

@@ -3,9 +3,10 @@
 //! Drawn inline across the full width its [`egui::Ui`] offers, with no shadow:
 //! a step-2 tone wash inside a 1px rule in the tone's border ink at the panel
 //! corner (`radius::PANEL`), a 14px Tabler icon (`info-circle` or
-//! `alert-triangle`) in step-11 ink so it clears 4.5:1 on every ground in both
-//! modes, a medium-weight title in primary ink and an optional wrapped body in
-//! secondary ink.
+//! `alert-triangle`) in step-11 ink (step-12 for light warning where step-11
+//! dips under 4.5:1 on the Crisp Studio amber wash) so it clears 4.5:1 on
+//! every ground in both modes, a medium-weight title in primary ink and an
+//! optional wrapped body in secondary ink.
 //!
 //! Ruled on section 13 of `components/sheet.html` (Candidate A: step-2 tone
 //! wash inside the 1px tone rule).
@@ -81,7 +82,7 @@ impl<'a> Callout<'a> {
                 if dark {
                     AMBER_DARK[10]
                 } else {
-                    AMBER_LIGHT[10]
+                    AMBER_LIGHT[11]
                 },
             ),
         };
