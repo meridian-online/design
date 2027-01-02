@@ -913,16 +913,76 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
         }
     };
 
+    let q_lower = config.query.trim().to_lowercase();
+    let filtered: Vec<usize> = config
+        .options
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| {
+            q_lower.is_empty()
+                || o.label.to_lowercase().contains(&q_lower)
+                || o.detail
+                    .is_some_and(|d| d.to_lowercase().contains(&q_lower))
+        })
+        .map(|(i, _)| i)
+        .collect();
+
+    let was_open = ctx
+        .data(|d| d.get_temp::<bool>(was_open_key))
+        .unwrap_or(false);
+
     let mut open = !off && config.open;
     let mut changed = None;
     let mut dismissed = false;
     let mut opened_this_frame = false;
 
-    // Strict Escape unwind: check BEFORE trigger sensing and search TextEdit.
+    // Strict Escape unwind and open-popup keyboard navigation/commit run BEFORE
+    // `paint_dropdown_trigger` and `search_id` so Enter commits/toggles cleanly
+    // instead of toggling the trigger closed.
     if open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
         open = false;
         dismissed = true;
         ctx.memory_mut(|m| m.request_focus(trigger_id));
+    } else if open && was_open {
+        let mut cursor = ctx
+            .data(|d| d.get_temp::<usize>(cursor_key))
+            .filter(|&i| i < filtered.len())
+            .or_else(|| first_available(&filtered, config.options))
+            .unwrap_or(0);
+        let mut commit = false;
+        ctx.input_mut(|i| {
+            if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
+                if let Some(n) = step_filtered(&filtered, config.options, cursor, 1) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
+                if let Some(n) = step_filtered(&filtered, config.options, cursor, -1) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::Home) {
+                if let Some(n) = first_available(&filtered, config.options) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::End) {
+                if let Some(n) = last_available(&filtered, config.options) {
+                    cursor = n;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::Enter) {
+                commit = true;
+            }
+        });
+        ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
+        if commit {
+            if let Some(&orig) = filtered.get(cursor) {
+                if config.options[orig].reason.is_none() {
+                    changed = Some(orig);
+                    if !is_multi {
+                        open = false;
+                        ctx.memory_mut(|m| m.request_focus(trigger_id));
+                    }
+                }
+            }
+        }
     }
 
     let response = paint_dropdown_trigger(
@@ -942,11 +1002,20 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
         },
     );
 
-    if !off && !dismissed {
+    if !off && !dismissed && changed.is_none() {
         if response.clicked() {
             open = !open;
             if open {
                 opened_this_frame = true;
+                // Strip the trigger's opening Enter/Space before focusing the
+                // search TextEdit so Enter does not blur it and Space does not
+                // insert a leading space into `query`.
+                ctx.input_mut(|i| {
+                    let _ = i.consume_key(Modifiers::NONE, Key::Enter);
+                    let _ = i.consume_key(Modifiers::NONE, Key::Space);
+                    i.events
+                        .retain(|e| !matches!(e, egui::Event::Text(s) if s == " "));
+                });
             }
         } else if !open && response.has_focus() {
             let trigger_open = ctx.input_mut(|i| {
@@ -960,24 +1029,7 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
         }
     }
 
-    let q_lower = config.query.trim().to_lowercase();
-    let filtered: Vec<usize> = config
-        .options
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| {
-            q_lower.is_empty()
-                || o.label.to_lowercase().contains(&q_lower)
-                || o.detail
-                    .is_some_and(|d| d.to_lowercase().contains(&q_lower))
-        })
-        .map(|(i, _)| i)
-        .collect();
-
-    let was_open = ctx
-        .data(|d| d.get_temp::<bool>(was_open_key))
-        .unwrap_or(false);
-    if open && !was_open {
+    if open && (!was_open || opened_this_frame) {
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         let initial = config
@@ -987,51 +1039,6 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
             .unwrap_or(0);
         ctx.data_mut(|d| d.insert_temp(cursor_key, initial));
         ctx.memory_mut(|m| m.request_focus(search_id));
-    }
-
-    if open {
-        let mut cursor = ctx
-            .data(|d| d.get_temp::<usize>(cursor_key))
-            .filter(|&i| i < filtered.len())
-            .or_else(|| first_available(&filtered, config.options))
-            .unwrap_or(0);
-
-        if !opened_this_frame {
-            let mut commit = false;
-            ctx.input_mut(|i| {
-                if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
-                    if let Some(n) = step_filtered(&filtered, config.options, cursor, 1) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
-                    if let Some(n) = step_filtered(&filtered, config.options, cursor, -1) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::Home) {
-                    if let Some(n) = first_available(&filtered, config.options) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::End) {
-                    if let Some(n) = last_available(&filtered, config.options) {
-                        cursor = n;
-                    }
-                } else if i.consume_key(Modifiers::NONE, Key::Enter) {
-                    commit = true;
-                }
-            });
-            if commit {
-                if let Some(&orig) = filtered.get(cursor) {
-                    if config.options[orig].reason.is_none() {
-                        changed = Some(orig);
-                        if !is_multi {
-                            open = false;
-                            ctx.memory_mut(|m| m.request_focus(trigger_id));
-                        }
-                    }
-                }
-            }
-        }
-        ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
     }
 
     if open {
@@ -1106,7 +1113,7 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
                             .max_rect(edit_rect)
                             .layout(Layout::left_to_right(Align::Center)),
                     );
-                    edit_ui.add_sized(
+                    let search_r = edit_ui.add_sized(
                         edit_rect.size(),
                         TextEdit::singleline(&mut *config.query)
                             .id(search_id)
@@ -1115,6 +1122,18 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
                             .hint_text(config.search_placeholder)
                             .text_color(c(sem.text.primary)),
                     );
+                    if search_r.has_focus() {
+                        edit_ui.ctx().memory_mut(|m| {
+                            m.set_focus_lock_filter(
+                                search_id,
+                                egui::EventFilter {
+                                    horizontal_arrows: true,
+                                    vertical_arrows: true,
+                                    ..Default::default()
+                                },
+                            );
+                        });
+                    }
 
                     // Hairline separator beneath search.
                     let (rule_rect, _) = ui.allocate_exact_size(

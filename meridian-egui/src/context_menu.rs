@@ -15,7 +15,7 @@
 
 use std::hash::Hash;
 
-use egui::{Key, Margin, Modifiers, Order, PointerButton, Pos2, Rect, Vec2};
+use egui::{Key, Margin, Modifiers, Order, PointerButton, Pos2, Rect, Sense, Vec2};
 
 use crate::menu::{menu_item, menu_separator, MenuItem};
 use crate::motion::{
@@ -117,6 +117,7 @@ pub fn context_menu<S: Hash + std::fmt::Debug>(
     let t = ctx.tokens();
     let menu_id = anchor.id.with(("meridian_context_menu", &menu.id_salt));
     let area_id = menu_id.with("area");
+    let focus_id = menu_id.with("focus");
     let cursor_key = menu_id.with("cursor");
     let reveal_id = area_id.with("reveal");
     let glow_id = area_id.with("glow");
@@ -162,6 +163,20 @@ pub fn context_menu<S: Hash + std::fmt::Debug>(
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         ctx.data_mut(|d| d.insert_temp(cursor_key, 0usize));
+        // Move focus off `anchor` onto the open menu's internal focus handle so
+        // subsequent Enter/Space keys never fire `anchor.clicked()` and arrow
+        // keys stay locked inside the menu.
+        ctx.memory_mut(|m| {
+            m.request_focus(focus_id);
+            m.set_focus_lock_filter(
+                focus_id,
+                egui::EventFilter {
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            );
+        });
     }
 
     if open_at.is_some() && !items.is_empty() {
@@ -245,6 +260,21 @@ pub fn context_menu<S: Hash + std::fmt::Debug>(
                         ui.multiply_opacity(reveal_t);
                     }
                     ui.set_width(inner_w);
+                    // Register the non-pointer focus handle so egui preserves
+                    // focus and arrow-key locking on `focus_id` across frames.
+                    let _ = ui.interact(Rect::NOTHING, focus_id, Sense::focusable_noninteractive());
+                    ui.ctx().memory_mut(|m| {
+                        if m.has_focus(focus_id) {
+                            m.set_focus_lock_filter(
+                                focus_id,
+                                egui::EventFilter {
+                                    horizontal_arrows: true,
+                                    vertical_arrows: true,
+                                    ..Default::default()
+                                },
+                            );
+                        }
+                    });
                     ui.spacing_mut().item_spacing.y = 1.0;
                     let c_ctx = ui.ctx().clone();
                     with_overlay_ground(&c_ctx, || {

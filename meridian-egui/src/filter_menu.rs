@@ -177,16 +177,58 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
     let height = if config.dense { CHROME_SM } else { CHROME_MD };
     let trigger_w = ui.available_width().clamp(110.0, 180.0);
 
+    let q_lower = config.query.trim().to_lowercase();
+    let filtered: Vec<usize> = config
+        .options
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| q_lower.is_empty() || o.label.to_lowercase().contains(&q_lower))
+        .map(|(i, _)| i)
+        .collect();
+
+    let was_open = ctx
+        .data(|d| d.get_temp::<bool>(was_open_key))
+        .unwrap_or(false);
+
     let mut open = config.open;
     let mut toggled = None;
     let mut cleared = false;
     let mut dismissed = false;
     let mut opened_this_frame = false;
 
+    // Strict Escape unwind and open-popup roving navigation/toggle run BEFORE
+    // `paint_dropdown_trigger` and `search_id` so Enter toggles cleanly rather
+    // than toggling the trigger closed.
     if open && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
         open = false;
         dismissed = true;
         ctx.memory_mut(|m| m.request_focus(trigger_id));
+    } else if open && was_open {
+        let len = filtered.len();
+        let mut cursor = ctx
+            .data(|d| d.get_temp::<usize>(cursor_key))
+            .filter(|&i| i < len)
+            .unwrap_or(0);
+        if len > 0 {
+            let mut commit = false;
+            ctx.input_mut(|i| {
+                if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
+                    cursor = (cursor + 1) % len;
+                } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
+                    cursor = (cursor + len - 1) % len;
+                } else if i.consume_key(Modifiers::NONE, Key::Home) {
+                    cursor = 0;
+                } else if i.consume_key(Modifiers::NONE, Key::End) {
+                    cursor = len - 1;
+                } else if i.consume_key(Modifiers::NONE, Key::Enter) {
+                    commit = true;
+                }
+            });
+            if commit {
+                toggled = Some(filtered[cursor]);
+            }
+        }
+        ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
     }
 
     let filter_icon = Icon::by_name("filter");
@@ -207,11 +249,17 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
         },
     );
 
-    if !dismissed {
+    if !dismissed && toggled.is_none() {
         if response.clicked() {
             open = !open;
             if open {
                 opened_this_frame = true;
+                ctx.input_mut(|i| {
+                    let _ = i.consume_key(Modifiers::NONE, Key::Enter);
+                    let _ = i.consume_key(Modifiers::NONE, Key::Space);
+                    i.events
+                        .retain(|e| !matches!(e, egui::Event::Text(s) if s == " "));
+                });
             }
         } else if !open && response.has_focus() {
             let trigger_open = ctx.input_mut(|i| {
@@ -225,52 +273,11 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
         }
     }
 
-    let q_lower = config.query.trim().to_lowercase();
-    let filtered: Vec<usize> = config
-        .options
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| q_lower.is_empty() || o.label.to_lowercase().contains(&q_lower))
-        .map(|(i, _)| i)
-        .collect();
-
-    let was_open = ctx
-        .data(|d| d.get_temp::<bool>(was_open_key))
-        .unwrap_or(false);
-    if open && !was_open {
+    if open && (!was_open || opened_this_frame) {
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         ctx.data_mut(|d| d.insert_temp(cursor_key, 0usize));
         ctx.memory_mut(|m| m.request_focus(search_id));
-    }
-
-    if open {
-        let len = filtered.len();
-        let mut cursor = ctx
-            .data(|d| d.get_temp::<usize>(cursor_key))
-            .filter(|&i| i < len)
-            .unwrap_or(0);
-
-        if !opened_this_frame && len > 0 {
-            let mut commit = false;
-            ctx.input_mut(|i| {
-                if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
-                    cursor = (cursor + 1) % len;
-                } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
-                    cursor = (cursor + len - 1) % len;
-                } else if i.consume_key(Modifiers::NONE, Key::Home) {
-                    cursor = 0;
-                } else if i.consume_key(Modifiers::NONE, Key::End) {
-                    cursor = len - 1;
-                } else if i.consume_key(Modifiers::NONE, Key::Enter) {
-                    commit = true;
-                }
-            });
-            if commit {
-                toggled = Some(filtered[cursor]);
-            }
-        }
-        ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
     }
 
     if open {
@@ -345,7 +352,7 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
                             .max_rect(edit_rect)
                             .layout(Layout::left_to_right(Align::Center)),
                     );
-                    edit_ui.add_sized(
+                    let search_r = edit_ui.add_sized(
                         edit_rect.size(),
                         TextEdit::singleline(&mut *config.query)
                             .id(search_id)
@@ -354,6 +361,18 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
                             .hint_text(config.search_placeholder)
                             .text_color(c(sem.text.primary)),
                     );
+                    if search_r.has_focus() {
+                        edit_ui.ctx().memory_mut(|m| {
+                            m.set_focus_lock_filter(
+                                search_id,
+                                egui::EventFilter {
+                                    horizontal_arrows: true,
+                                    vertical_arrows: true,
+                                    ..Default::default()
+                                },
+                            );
+                        });
+                    }
 
                     // Top hairline.
                     let (rule_rect, _) = ui.allocate_exact_size(

@@ -1183,3 +1183,204 @@ fn filter_menu_and_multi_combobox_expose_checkbox_accesskit_rows() {
     harness.run();
     harness.get_by_role_and_label(AccessRole::CheckBox, "Pacific");
 }
+
+#[test]
+fn combobox_and_filter_menu_open_via_enter_lock_vertical_arrows_and_keep_search_focus() {
+    struct State {
+        open: bool,
+        query: String,
+        selected: Option<usize>,
+        trigger_id: Option<egui::Id>,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(340.0, 320.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let opts = [
+                    SelectOption::new("magnitude"),
+                    SelectOption::new("depth_km"),
+                    SelectOption::new("region_name"),
+                ];
+                let r = combobox(
+                    ui,
+                    Combobox::new("arrow-combo", &opts, &mut state.query)
+                        .selected(state.selected)
+                        .open(state.open)
+                        .accessible_name("Column"),
+                );
+                state.trigger_id = Some(r.response.id);
+                state.open = r.open;
+                if let Some(pick) = r.changed {
+                    state.selected = Some(pick);
+                }
+                let _ = button(ui, Button::new("Below combobox"));
+            },
+            State {
+                open: false,
+                query: String::new(),
+                selected: Some(0),
+                trigger_id: None,
+            },
+        );
+    harness.run();
+
+    // Open combobox from focused trigger via Enter; search box must receive
+    // and retain focus rather than losing it to the opening Enter.
+    let trigger_id = harness.state().trigger_id.unwrap();
+    harness.ctx.memory_mut(|m| m.request_focus(trigger_id));
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(harness.state().open, "Enter on focused combobox opens it");
+    assert_ne!(
+        harness.ctx.memory(|m| m.focused()),
+        Some(trigger_id),
+        "opening combobox must move focus to search input"
+    );
+
+    // Pressing ArrowUp while search is focused must wrap to index 2 without
+    // jumping focus back to trigger_id; pressing Enter next must commit 2.
+    harness.key_press(Key::ArrowUp);
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(
+        harness.state().selected,
+        Some(2),
+        "ArrowUp + Enter inside combobox must commit wrapped option 2"
+    );
+    assert!(!harness.state().open);
+    assert_eq!(harness.ctx.memory(|m| m.focused()), Some(trigger_id));
+}
+
+#[test]
+fn context_menu_moves_focus_off_anchor_so_enter_activates_item_without_retriggering_anchor() {
+    struct State {
+        open_at: Option<Pos2>,
+        clicked: Option<usize>,
+        anchor_clicks: usize,
+        anchor_id: Option<egui::Id>,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(360.0, 280.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let trigger = button(ui, Button::new("Column actions"));
+                state.anchor_id = Some(trigger.response.id);
+                if trigger.clicked {
+                    state.anchor_clicks += 1;
+                    state.open_at = if state.open_at.is_some() {
+                        None
+                    } else {
+                        Some(trigger.response.rect.left_bottom())
+                    };
+                }
+                let _ = button(ui, Button::new("Neighbour button"));
+                let entries = [
+                    ContextMenuEntry::item(MenuItem::new("Sort ascending")),
+                    ContextMenuEntry::item(MenuItem::new("Hide column")),
+                ];
+                let r = context_menu(
+                    ui,
+                    &trigger.response,
+                    ContextMenu::new("focus-ctx", &entries).open_at(state.open_at),
+                );
+                state.open_at = r.open_at;
+                if let Some(i) = r.clicked {
+                    state.clicked = Some(i);
+                }
+            },
+            State {
+                open_at: None,
+                clicked: None,
+                anchor_clicks: 0,
+                anchor_id: None,
+            },
+        );
+    harness.run();
+
+    // Open via Enter on the toggling trigger button (1 anchor click).
+    let anchor_id = harness.state().anchor_id.unwrap();
+    harness.ctx.memory_mut(|m| m.request_focus(anchor_id));
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(harness.state().open_at.is_some());
+    assert_eq!(harness.state().anchor_clicks, 1);
+
+    // ArrowDown + Enter must activate item 1 without firing anchor.clicked() a
+    // second time or jumping focus to Neighbour button.
+    harness.key_press(Key::ArrowDown);
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().clicked, Some(1));
+    assert_eq!(
+        harness.state().anchor_clicks,
+        1,
+        "Enter inside open context_menu must not fire anchor.clicked()"
+    );
+    assert!(harness.state().open_at.is_none());
+    assert_eq!(harness.ctx.memory(|m| m.focused()), Some(anchor_id));
+}
+
+#[test]
+fn tag_input_does_not_steal_focus_when_clicking_overlapping_foreground_overlay() {
+    struct State {
+        tags: Vec<String>,
+        draft: String,
+        tag_input_focused: bool,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(380.0, 160.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                let items: Vec<TagItem<'_>> = state
+                    .tags
+                    .iter()
+                    .map(|s| TagItem::new(s.as_str()))
+                    .collect();
+                let r = tag_input(ui, TagInput::new("overlap-tags", &items, &mut state.draft));
+                state.tag_input_focused = r.response.has_focus();
+
+                // Foreground overlay sitting directly over `tag_input`.
+                egui::Area::new(egui::Id::new("covering_overlay"))
+                    .order(egui::Order::Foreground)
+                    .fixed_pos(r.response.rect.min)
+                    .show(ui.ctx(), |ui| {
+                        let _ = button(ui, Button::new("Overlay action"));
+                    });
+            },
+            State {
+                tags: vec!["mag >= 4.5".to_owned()],
+                draft: String::new(),
+                tag_input_focused: false,
+            },
+        );
+    harness.run();
+
+    harness.get_by_label("Overlay action").click();
+    harness.run();
+    assert!(
+        !harness.state().tag_input_focused,
+        "clicking an overlapping foreground overlay must not steal focus into tag_input"
+    );
+}

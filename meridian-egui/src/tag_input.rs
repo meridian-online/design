@@ -311,17 +311,22 @@ pub fn tag_input<S: Hash + std::fmt::Debug>(
     let (mut response, any_remove_clicked) = inner.inner;
     response.rect = container_rect;
 
-    // Clicking empty space inside the box focuses the inline input without
-    // registering a covering interactive rect that would shadow chip remove
-    // buttons or TextEdit pointer placement/selection.
+    // Clicking empty space directly on the visible tag_input layer focuses the
+    // inline input without registering a covering interactive rect (which would
+    // shadow chip remove buttons) and without stealing focus from overlapping
+    // foreground overlays (filter_menu, combobox, modals).
     if !off && !any_remove_clicked && !response.clicked() {
-        let clicked_empty = ui.ctx().input(|i| {
-            i.pointer.button_clicked(egui::PointerButton::Primary)
-                && i.pointer
-                    .interact_pos()
-                    .is_some_and(|p| container_rect.contains(p))
+        let visible_box = ui.clip_rect().intersect(container_rect);
+        let layer = ui.layer_id();
+        let click_pos = ui.ctx().input(|i| {
+            i.pointer
+                .button_clicked(egui::PointerButton::Primary)
+                .then(|| i.pointer.interact_pos())
+                .flatten()
         });
-        if clicked_empty {
+        if click_pos
+            .is_some_and(|p| visible_box.contains(p) && ui.ctx().layer_id_at(p) == Some(layer))
+        {
             response.request_focus();
         }
     }
