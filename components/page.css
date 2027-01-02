@@ -43,6 +43,7 @@ h1 { font-size: var(--m-font-size-title); line-height: 1.25; margin: 0 0 var(--m
 .panel > header p { margin: 0; color: var(--m-text-muted); font-size: var(--m-font-size-chart); }
 .pane { background: var(--m-surface-app); border: 0; }
 .panel .pane { overflow-x: auto; }
+.panel .band { min-width: max-content; }
 .specimen + .specimen { margin-top: var(--m-space-7); }
 .specimen h4 { margin: 0 0 var(--m-space-4); font-size: var(--m-font-size-chart); font-weight: 500; color: var(--m-text-secondary); }
 .absent { margin: 0; color: var(--m-text-muted); }
