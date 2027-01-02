@@ -7,88 +7,105 @@
 
 # Meridian Design System
 
-The single source of truth for how Meridian looks, reads, and feels — across the web ([meridian.online](https://meridian.online)), the Brightfield desktop app ([meridian-online/brightfield](https://github.com/meridian-online/brightfield)), and the chart ink both of them render.
+The single source of truth for Meridian's visual system: design tokens, chart palettes, typography, guidelines, and desktop UI components shared by [meridian.online](https://meridian.online) and the [Brightfield](https://github.com/meridian-online/brightfield) desktop app.
 
-## What lives here
+Browse the live component comparisons at <https://meridian-online.github.io/design/> or inspect every token value in [`reference/tokens.md`](reference/tokens.md). Code in this repository is MIT-licensed; brand marks and bundled fonts carry separate terms under [Licence](#licence).
+
+## Quick start
+
+Prerequisites: Rust via [rustup](https://rustup.rs) (pinned by `rust-toolchain.toml`) and Python 3 (standard library only).
+
+Run the full token, contrast, palette, and brand-motion verification suite from the repository root:
+
+```sh
+cargo test --workspace
+./scripts/check-motion.sh
+```
+
+Emit the web CSS tokens (`tokens.css`) or open the interactive desktop component gallery:
+
+```sh
+cargo run -p meridian-design --example dump_css
+cargo run -p meridian-egui --example gallery
+```
+
+## How products consume it
+
+- **Web ([meridian.online](https://meridian.online)):** Consumes the emitted `tokens.css` (light and dark CSS custom properties). Both repositories pin the exact bytes: `tests/conformance.rs` (`tokens_css_matches_snapshot`) guards the snapshot here, and a conformance check in the website repository verifies what ships.
+- **Brightfield ([meridian-online/brightfield](https://github.com/meridian-online/brightfield)):** Takes `meridian-design` as a Cargo dependency so the chart renderer reads token values directly, and themes its egui shell through `meridian-egui` (ADR 0011).
+- **Thin adapters beside the tokens:** Token values are plain `Copy` structs with sRGB colours and logical-pixel dimensions. Framework adapters live here so a host UI change re-translates the adapter while leaving the token definitions untouched (ADR 0003).
+
+## Repository layout
 
 | Path | Contents |
 |---|---|
-| `meridian-design/` | The token crate — MIT, dependency-free, framework-neutral Rust. Colours, type ramp, spacing, chart palettes, and the emitters. The **only** place token values are defined. |
-| `meridian-design/brand/` | The mark, the wordmark, and their Affinity sources. **Not MIT** — see below. |
-| `meridian-egui/` | The egui adapter and an inventoried set of desktop components (ADR 0011; `meridian-egui/INVENTORY.md`). Takes dependencies of its own; the token crate's contract is unaffected. |
-| `decisions/` | Architecture decision records, ADRs 0001–0013 — the scoping decisions that shaped the system, and the record of every amendment to them. |
-| `guidelines/` | Seven citable pages: identity, density, speed budgets, colour method, typography, icons, chrome. |
-| `components/` | The component sheet, which draws each `meridian-egui` component in every state and both themes; the list and the styles the published component pages are built from; and `file-just-opened.html`, one whole screen for judging the shared values together. |
-| `gallery-web/` | The component gallery drawn in a browser by the real crate, for the component pages. Not published as a crate. |
-| `reference/` | [`tokens.md`](reference/tokens.md) — every token, both themes, generated. Not written by hand and not to be edited by hand. |
-| `validation/` | Palette gates and evidence — colour maths runs in CI, never by eye. |
-| `motion/` | The offline generator for brand motion. What it emits lives in `meridian-design/brand/motion/` — two formats from one source, pinned by CI. |
-| `scripts/` | Repo scripts and gates that are not Rust tests: the brand-motion pin, `build-fonts-woff2.py` (the offline script that emits lossless WOFF2 copies beside the bundled TTFs), and the scripts that build the published site: `build-pages.py`, `component_pages.py`, `build-live.sh` and `capture-website.mjs`, with `check-live.mjs` to open every page and try it. |
+| `meridian-design/` | The token crate: MIT, dependency-free, framework-neutral Rust defining colours, type ramp, spacing, chart palettes, and emitters. |
+| `meridian-design/brand/` | The Meridian mark, wordmark, Affinity sources, and generated brand motion. Reserved under separate terms; see [Licence](#licence). |
+| `meridian-egui/` | The egui adapter and inventoried desktop components (ADR 0011; [`meridian-egui/INVENTORY.md`](meridian-egui/INVENTORY.md)). |
+| `decisions/` | Architecture decision records, ADRs 0001 to 0013, including dated amendments. |
+| `guidelines/` | Seven citable design rules: identity, density, speed budgets, colour method, typography, icons, and chrome. |
+| `components/` | Interactive HTML component sheet (`sheet.html`) drawing the chrome components across their states and both themes, page metadata (`pages.toml`), and `file-just-opened.html`. |
+| `gallery-web/` | Browser build of the `meridian-egui` gallery for the published component pages. Unpublished crate. |
+| `reference/` | Generated [`tokens.md`](reference/tokens.md) and light/dark palette SVGs. Regenerated from the crate; never edited by hand. |
+| `validation/` | Offline, reproducible OKLCH colour pipeline, approved palette record, and review gallery; CI enforces the palette gates on the committed values through `meridian-design/tests/palette_gate.rs`. |
+| `motion/` | Dependency-free Python generator for brand motion, emitting into `meridian-design/brand/motion/` in Lottie and SVG formats. |
+| `scripts/` | Non-Rust gates and site builders: `check-motion.sh`, `build-fonts-woff2.py`, `build-pages.py`, `component_pages.py`, `build-live.sh`, `capture-website.mjs`, and `check-live.mjs`. |
 
-`meridian-design` is the token crate, and its dependency-free, framework-neutral contract binds **that crate**, not the repository (ADR 0003). Sibling crates live here too and may take dependencies of their own — the first is `meridian-egui`, the egui adapter and desktop primitives (ADR 0011).
+The dependency-free, framework-neutral contract binds `meridian-design` alone (ADR 0003). Sibling crates such as `meridian-egui` live in the same workspace and carry their own dependencies.
 
-## How it is consumed
-
-- **Web** takes the emitted `tokens.css` (CSS custom properties, light + dark), pinned byte-for-byte at both ends — `tests/conformance.rs` (`tokens_css_matches_snapshot`) gates the emitted bytes in this repo's CI, and a conformance check on the web side pins what ships.
-- **Brightfield** takes `meridian-design` as a cargo dependency. The renderer reads token values directly; the egui app shell is themed through the `meridian-egui` adapter (ADR 0011).
-- **Framework adapters are thin and they live here**, not in the consuming app — tokens are plain `Copy` structs with framework-neutral sRGB colours and logical-pixel dimensions, so a host change re-translates the adapter rather than the system (ADR 0003).
-
-## The palette
+## Palette and token reference
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="reference/palette_dark.svg">
   <img src="reference/palette.svg" alt="The Meridian palette: six twelve-step ramps, the categorical chart set, the sequential and diverging ramps, and the status colours">
 </picture>
 
-Generated from the crate, not drawn — every chip's fill is the string the web consumes, and a CI gate fails if one is a colour `tokens.css` does not emit. It has a dark twin because the system does; both are pinned byte-for-byte.
+Both light and dark palette SVGs are generated directly from `tokens.css`. Every chip fill is an emitted web token, and `tests/conformance.rs` pins both files byte for byte and fails if any colour falls outside `tokens.css`.
 
-## The components
+[`reference/tokens.md`](reference/tokens.md) lists every defined value across light and dark modes: six 12-step colour ramps, chart palettes, semantic surfaces, six interaction roles across six states, the box model, density bindings, and keyboard and screen-reader contracts. It is generated from `tokens.css` so the reference and web output stay identical. Its measured WCAG 2.x contrast tables report only pairs enforced by `tests/chrome_gate.rs` and `tests/palette_gate.rs`, using the same floor constants (4.5:1 for text that carries meaning and on-solid ink; 3:1 for non-text boundaries and placeholders).
 
-**<https://meridian-online.github.io/design/>** has a page for each component, with three versions of it side by side: the design, as the component sheet draws it; Brightfield's, which is the real component running in the page; and the website's, pictured on [meridian.online](https://meridian.online). A difference between them is there to be seen. Under them each page says when to use the component and when not to, what the keyboard and a screen reader get, and every property it takes.
+For design rules and rationale, read the seven pages in [`guidelines/`](guidelines/) and the records in [`decisions/`](decisions/).
 
-The pages are for keeping Meridian's own products in line, and are public because there is no reason for them not to be. They are not a library to install: the website draws its components in its own code, from `tokens.css` and the same rules.
+## Published component pages and evidence
 
-To build the site:
+- **Component pages (<https://meridian-online.github.io/design/>):** Each component page places up to three views side by side: the design reference from `components/sheet.html`, the live `meridian-egui` widget compiled to WebAssembly via `gallery-web`, and the matching component captured from [meridian.online](https://meridian.online), noting where a sheet drawing or website counterpart is absent. Below the previews, each page lists usage guidance, keyboard and screen-reader contracts, and public properties. These pages keep Meridian's products aligned and are published in the open; the website still implements its own components over `tokens.css`.
+- **Evidence pages (<https://meridian-online.github.io/design/evidence.html>):** Publishes the palette review gallery behind ADR 0006 and the six brand-motion measurement harnesses so anyone can inspect them in a browser without cloning the repository.
+
+### Build the published site locally
+
+Building the full local site requires `wasm-bindgen` matching the exact version pinned in `Cargo.lock` (printed by `scripts/build-live.sh` on mismatch) for Brightfield's WebAssembly preview, plus Node.js 22 and Chrome or Chromium (or the `CHROME` environment variable) for website captures:
 
 ```sh
 rustup target add wasm32-unknown-unknown
-scripts/build-live.sh                                    # Brightfield's half; needs wasm-bindgen
-python3 scripts/component_pages.py > target/website.json  # what to picture
+scripts/build-live.sh
+mkdir -p target
+python3 scripts/component_pages.py > target/website.json
 node scripts/capture-website.mjs target/website.json target/pages/website
-(cd motion && python3 build_form.py --explore)           # what the evidence pages read
-python3 scripts/build-pages.py _site && python3 -m http.server -d _site
+(cd motion && python3 build_form.py --explore)
+python3 scripts/build-pages.py _site
+python3 -m http.server -d _site
 ```
 
-Any step but the last two can be skipped, and each page says what it is missing. The website is pictured again each week, and whenever `main` changes.
+You can skip the WebAssembly build and website capture; each generated page notes any omitted preview. The final three commands are required to generate the exploration scratch, assemble `_site`, and serve it. GitHub Actions rebuilds the site on every push to `main` and re-captures [meridian.online](https://meridian.online) weekly.
 
-## The evidence
+## Architecture and status
 
-These pages are published at **<https://meridian-online.github.io/design/evidence.html>** — the palette review gallery ADR 0006 rests on, and the six harnesses the brand motion was measured with. They were always in the repo and always unreadable without cloning it and serving from the repository root, which is a strange place to keep the evidence for a decision anyone might want to check.
-
-## Looking things up
-
-[`reference/tokens.md`](reference/tokens.md) is every value the system defines, in both themes: the six 12-step ramps, the chart palettes, the semantic layer, all six interaction roles across their six states, the box model, and the keyboard-and-role contract.
-
-It is generated, and generated from `tokens.css` rather than from the token modules — so the page and the artefact the web ships cannot disagree, and a token added to the system reaches the reference without anyone remembering to put it there. Its contrast section publishes measured WCAG ratios, and only for pairs a CI gate already holds to a floor: a number with no assertion behind it is a claim that can stop being true without anything going red. The floors it prints and the floors `tests/chrome_gate.rs` enforces are the same two constants.
-
-For the reasoning rather than the values, `guidelines/` has seven short citable pages, and `decisions/` has the records they distil.
-
-## Status
-
-Phases 0 to 9 are shipped and the system is live on both web and desktop — see [ROADMAP.md](ROADMAP.md) for what each phase delivered. In short: the full palette (neutral, accent, semantic, the categorical chart set, sequential and diverging ramps) generated and CI-gated; Inter + JetBrains Mono adopted after a failed font gate for Geist; Tabler adopted as the one icon language and shipped on web; tokens live in production web CSS and in the desktop chrome and chart ink; the guideline pages written.
-
-The **desktop component layer** lives here as `meridian-egui`: the egui adapter and an inventoried set of components (`meridian-egui/INVENTORY.md`), alongside the geometry and state tokens they consume (ADR 0011). Brightfield's move off GPUI onto egui left no host widget library to defer to, so those primitives live in the design system. With the desktop app on egui, the earlier gpui-component theme emitter has been retired — the crate now emits `tokens.css` for the web, and `meridian-egui` themes the desktop. The token crate's contract is unchanged by any of it.
-
-Twelve of those components were added for Brightfield's chrome, among them a button, a text field, a popover, menu items, a segmented control, ribbon tabs and a ribbon row, a step row, a vertical tab and a run status. Each was designed on `components/sheet.html`, which draws every component interactively in every state in both themes over `tokens.css`, before it was built; the sheet stays as the reference the code is reviewed against. Later updates replaced the cap on the number of components with an inventory a test holds, softened chrome corners to 5/6/10 px with 0.5 px warm surface rings and diffused elevation (keeping data rows and docked sheets square), added dedicated 24/28/32 px chrome control rungs alongside dense rows, and introduced bounded interactive motion transitions with reduced-motion snapping and zero idle repaints.
-
-The **brand assets** live in `meridian-design/brand/` (ADR 0012), which is where consumers should reference the mark from — inlining its path is how the one divergence we have already found got there. Brand motion is capped at three animations and confined to brand surfaces; the apps' no-decorative-motion budget is unchanged. Two of the three are built, each emitted as Lottie for the desktop and as animated SVG for the web, because the two consumers want different things and the site takes no motion runtime: `brand/motion/form.*`, the mark assembling, which doubles as the honest-work cue once a wait passes 100 ms; and `brand/motion/lockup.*`, the animation playing at the top of this file, where one edge crosses the brand left to right, the mark's rows arriving behind it before it writes the word. The third slot was never a third — ADR 0012 reads the work indicator as a cut of `form` rather than a new animation.
-
-The README is one of the brand surfaces ADR 0012 allows, and the hero above is that permission being used rather than a new one: it references the tracked file by path, the way every other consumer must. Its dark twin is served through `prefers-color-scheme`, it stops under `prefers-reduced-motion` and rests on the finished lockup, and `tests/motion.rs` fails if the path it points at stops resolving.
+- **Shipped baseline ([ROADMAP.md](ROADMAP.md)):** Phases 0 to 10 are complete in this repository. That covers the OKLCH-derived colour ramps and Harbour categorical chart set, Inter and JetBrains Mono typography (adopted after Geist failed the font gate), Tabler icons, seven guideline pages, the desktop component crate, brand assets and motion, and the published component pages. The design tokens are live on [meridian.online](https://meridian.online) and in Brightfield, the brand assets are adopted on [meridian.online](https://meridian.online), the component pages are published on GitHub Pages, and Brightfield adopts the newer chrome components, work cue, and window values at its next version bump.
+- **Desktop component layer (`meridian-egui`):** When Brightfield moved from GPUI to egui, the earlier GPUI theme emitter was retired and `meridian-egui` took over desktop theming alongside an inventoried set of chrome components (ADR 0011). Every public item has a row in [`meridian-egui/INVENTORY.md`](meridian-egui/INVENTORY.md), verified by `tests/inventory.rs`. New chrome components are settled on [`components/sheet.html`](components/sheet.html) before implementation (five earlier component pages - query line, pane header and field row, status pill, notification and toast, and modal - are not drawn on the sheet yet): 5/6/10 px chrome corners (with square data rows and docked sheets), 0.5 px warm surface rings with diffused elevation, dedicated 24/28/32 px chrome control rungs alongside dense data rows, and bounded eased transitions that snap under reduced motion and stop repainting once settled.
+- **Brand assets and motion (`meridian-design/brand/`):** Consumers reference the tracked files by path so inline SVG copies never drift from the source (ADR 0012). Brand motion is capped at three animations and confined to brand surfaces, keeping application chrome free of decorative motion. Two assets are built today, emitted from one Python generator into Lottie (desktop) and animated SVG (web), byte-pinned by `scripts/check-motion.sh` and structurally verified by `tests/motion.rs`:
+  - `meridian-design/brand/motion/form.*`: the mark assembling, also used as the in-app work cue once a wait passes 100 ms.
+  - `meridian-design/brand/motion/lockup.*`: the mark and wordmark animation at the top of this README. Its dark variant switches through `prefers-color-scheme`, stops on the finished lockup under `prefers-reduced-motion`, and is checked by `tests/motion.rs` so the README hero path cannot silently break.
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) says what you can send directly, what needs an issue first, and which checks to run.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for what you can send directly, what needs an issue first, and the checks required before opening a pull request.
 
 ## Licence
 
-MIT for the code — with two carve-outs, both stated in [LICENSE](LICENSE): `meridian-design/brand/` holds Meridian trademarks, all rights reserved, including the generated animations in `brand/motion/` that embed the mark; and `meridian-design/fonts/` holds Inter and JetBrains Mono under the SIL Open Font License 1.1. Neither is covered by the MIT grant. The motion generator in `motion/` is MIT; what it emits into `brand/` is not.
+Code in this repository is licensed under the [MIT licence](LICENSE), with two explicit carve-outs stated in [LICENSE](LICENSE):
+
+| Path | Terms |
+|---|---|
+| `meridian-design/brand/` | **All rights reserved.** Meridian trademarks and brand artefacts, including generated animations in `meridian-design/brand/motion/` that embed the mark. Excluded from the MIT grant; see [LICENSE-BRAND.md](meridian-design/brand/LICENSE-BRAND.md). |
+| `meridian-design/fonts/` | **SIL Open Font License 1.1.** Bundled Inter and JetBrains Mono typefaces. Excluded from the MIT grant. |
+| Everything else | **MIT**, including both crates (`meridian-design` and `meridian-egui`) and the motion generator in `motion/`. |
