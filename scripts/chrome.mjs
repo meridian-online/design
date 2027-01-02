@@ -2,7 +2,7 @@
 // its debugging protocol over Node's own WebSocket (Node 22 or later), so there is
 // nothing to install. `CHROME` names another browser.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -108,11 +108,28 @@ export async function launch(flags = [], options = {}) {
     return !groupStillRunning();
   };
 
-  // Ensure a detached browser group does not linger if Node exits without calling close().
+  // Ensure a detached browser group does not linger if Node exits or is signalled without calling close().
+  const signals = posix ? ['SIGINT', 'SIGTERM', 'SIGHUP'] : [];
+  const signalHandlers = [];
   const onProcessExit = () => {
     if (isAlive() || groupStillRunning()) signalGroup('SIGKILL');
   };
+  const removeProcessGuards = () => {
+    process.off('exit', onProcessExit);
+    for (const [signal, handler] of signalHandlers) process.off(signal, handler);
+    signalHandlers.length = 0;
+  };
   process.once('exit', onProcessExit);
+  for (const signal of signals) {
+    const handler = () => {
+      removeProcessGuards();
+      if (isAlive() || groupStillRunning()) signalGroup('SIGKILL');
+      try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 25 }); } catch {}
+      if (process.listenerCount(signal) === 0) process.kill(process.pid, signal);
+    };
+    signalHandlers.push([signal, handler]);
+    process.once(signal, handler);
+  }
 
   let socket;
   let send;
@@ -149,7 +166,7 @@ export async function launch(flags = [], options = {}) {
         }
       }
     } finally {
-      process.off('exit', onProcessExit);
+      removeProcessGuards();
       browser.stderr?.destroy();
     }
     await removeProfile(profile, { maxRetries: rmRetries, retryDelay: rmRetryDelay, warn });

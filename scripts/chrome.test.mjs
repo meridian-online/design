@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -50,16 +51,21 @@ setInterval(() => {
   writeFileSync(stubScript, `#!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const mode = process.env.STUB_MODE ?? 'graceful-leaky';
 const stateFile = process.env.STUB_STATE_FILE;
 const profileArg = process.argv.find(arg => arg.startsWith('--user-data-dir='));
 const profileDir = profileArg?.slice('--user-data-dir='.length);
+const writeState = data => {
+  if (!stateFile) return;
+  writeFileSync(\`\${stateFile}.tmp\`, JSON.stringify(data));
+  renameSync(\`\${stateFile}.tmp\`, stateFile);
+};
 
 if (mode === 'fail-start') {
-  if (stateFile) writeFileSync(stateFile, JSON.stringify({ profileDir, pid: process.pid }));
+  writeState({ profileDir, pid: process.pid });
   process.stderr.write('simulated startup failure\\n');
   process.exit(1);
 }
@@ -76,9 +82,7 @@ if (mode === 'graceful-leaky' || mode === 'hang') {
   helperPid = helper.pid;
 }
 
-if (stateFile) {
-  writeFileSync(stateFile, JSON.stringify({ profileDir, pid: process.pid, helperPid }));
-}
+writeState({ profileDir, pid: process.pid, helperPid });
 
 const server = createServer();
 server.on('upgrade', (req, socket) => {
@@ -295,6 +299,57 @@ test('removeProfile retries transient writes and warns instead of throwing on pe
     () => removeProfile('/tmp/design-pages-x', { rmImpl: async () => { throw fatal; }, warn: () => {} }),
     /bad argument/,
   );
+});
+
+test('interrupting a script with SIGINT terminates the detached browser group instead of orphaning it', async () => {
+  const workDir = mkdtempSync(join(tmpdir(), 'chrome-test-'));
+  const stateFile = join(workDir, 'state.json');
+  const readyFile = join(workDir, 'ready');
+  const stub = createStubChrome(workDir);
+  const chromeModuleUrl = new URL('./chrome.mjs', import.meta.url).href;
+  const runnerScript = join(workDir, 'runner.mjs');
+  writeFileSync(runnerScript, `
+import { renameSync, writeFileSync } from 'node:fs';
+import { launch } from ${JSON.stringify(chromeModuleUrl)};
+
+const browser = await launch();
+writeFileSync(${JSON.stringify(readyFile + '.tmp')}, browser.profile);
+renameSync(${JSON.stringify(readyFile + '.tmp')}, ${JSON.stringify(readyFile)});
+setInterval(() => {}, 60_000);
+`);
+
+  let state;
+  let profileDir;
+  let child;
+  try {
+    child = spawn(process.execPath, [runnerScript], {
+      env: { ...process.env, CHROME: stub, STUB_MODE: 'hang', STUB_STATE_FILE: stateFile },
+      stdio: 'ignore',
+    });
+    assert.equal(await waitUntil(() => existsSync(readyFile), 5000), true);
+    profileDir = readFileSync(readyFile, 'utf8');
+    state = JSON.parse(readFileSync(stateFile, 'utf8'));
+    const defaultDir = join(profileDir, 'Default');
+    assert.equal(await waitUntil(() => existsSync(defaultDir) && readdirSync(defaultDir).length > 0), true);
+
+    const exited = new Promise(resolve => child.once('exit', (code, signal) => resolve({ code, signal })));
+    child.kill('SIGINT');
+    const result = await exited;
+    assert.equal(result.signal, 'SIGINT');
+    assert.equal(await waitUntil(() => !isProcessAlive(state.pid) && !isProcessAlive(state.helperPid), 2000), true);
+    assert.equal(existsSync(profileDir), false);
+  } finally {
+    if (child && child.exitCode === null && child.signalCode === null) {
+      try { child.kill('SIGKILL'); } catch {}
+    }
+    for (const pid of [state?.pid, state?.helperPid]) {
+      if (pid && isProcessAlive(pid)) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    }
+    if (profileDir) await rm(profileDir, { recursive: true, force: true });
+    await rm(workDir, { recursive: true, force: true });
+  }
 });
 
 test('real headless Chrome launches, evaluates concurrent tabs, and removes its profile on close', async t => {
