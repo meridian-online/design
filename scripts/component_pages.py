@@ -397,6 +397,12 @@ def website_list() -> list[dict]:
     ]
 
 
+def pictures(slug: str, nth: int, captures: dict) -> dict[str, dict]:
+    """A page's nth website picture in both themes, or nothing if either is missing."""
+    taken = captures["pictures"].get(f"{slug}-{nth}", {})
+    return taken if set(taken) == {"light", "dark"} else {}
+
+
 def website_panel(page: dict, captures: dict) -> str:
     shots = page.get("website", [])
     if not shots:
@@ -404,13 +410,13 @@ def website_panel(page: dict, captures: dict) -> str:
     figures = []
     for i, shot in enumerate(shots, 1):
         where = f'<a href="{SITE}{shot["url"]}">{html.escape(shot["caption"])}</a>'
-        taken = captures["pictures"].get(f"{page['slug']}-{i}", {})
+        taken = pictures(page["slug"], i, captures)
         images = "".join(
             f'<img class="in-{theme}" src="../website/{pic["file"]}" width="{pic["width"]}" '
             f'height="{pic["height"]}" alt="{html.escape(page["title"])} on the website, {theme}">'
             for theme, pic in sorted(taken.items(), reverse=True)
         )
-        if set(taken) != {"light", "dark"}:
+        if not taken:
             images = '<span class="absent">No picture was taken this time. The link opens the page itself.</span>'
         figures.append(f"<figure>{images}<figcaption>{where}</figcaption></figure>")
     return "\n".join(figures)
@@ -481,7 +487,7 @@ def component_page(page: dict, data: dict, sheet: dict, items: dict, captures: d
     else:
         canvas = '<p class="absent">This copy of the site was built without the live drawing.</p>'
     related = "".join(f'<a href="{s}.html">{html.escape(data["pages"][s]["title"])}</a>' for s in page["related"])
-    pictured = any(captures["pictures"].get(f"{slug}-{i}") for i, _ in enumerate(page.get("website", []), 1))
+    pictured = any(pictures(slug, i, captures) for i, _ in enumerate(page.get("website", []), 1))
     when = f", pictured {captures['taken']}" if pictured else ""
     code = html.escape(example(data["parts"][slug]))
     return (
