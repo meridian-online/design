@@ -293,6 +293,175 @@ fn tokens_css_carries_the_semantic_layer_in_both_modes() {
 fn bundled_fonts_are_present_and_nonempty() {
     for bytes in meridian_design::fonts::ALL {
         assert!(bytes.len() > 100_000, "a bundled font file looks truncated");
+        assert_eq!(
+            &bytes[..4],
+            &[0x00, 0x01, 0x00, 0x00],
+            "a bundled TTF does not carry the TrueType sfnt signature"
+        );
+    }
+}
+
+/// Read `(major, minor)` from the `head` table's `fontRevision` field in an
+/// uncompressed sfnt (TTF) binary, using only `std` so the crate stays
+/// dependency-free.
+fn ttf_head_revision(ttf: &[u8]) -> (u16, u16) {
+    assert!(ttf.len() >= 12, "TTF shorter than offset table");
+    let num_tables = u16::from_be_bytes([ttf[4], ttf[5]]) as usize;
+    for i in 0..num_tables {
+        let rec = 12 + i * 16;
+        assert!(rec + 16 <= ttf.len(), "TTF table record out of bounds");
+        if &ttf[rec..rec + 4] == b"head" {
+            let offset =
+                u32::from_be_bytes([ttf[rec + 8], ttf[rec + 9], ttf[rec + 10], ttf[rec + 11]])
+                    as usize;
+            let length =
+                u32::from_be_bytes([ttf[rec + 12], ttf[rec + 13], ttf[rec + 14], ttf[rec + 15]])
+                    as usize;
+            assert!(
+                length >= 8 && offset + 8 <= ttf.len(),
+                "TTF head table out of bounds"
+            );
+            let major = u16::from_be_bytes([ttf[offset + 4], ttf[offset + 5]]);
+            let minor = u16::from_be_bytes([ttf[offset + 6], ttf[offset + 7]]);
+            return (major, minor);
+        }
+    }
+    panic!("TTF has no `head` table");
+}
+
+#[test]
+fn bundled_woff2_fonts_match_their_ttfs() {
+    let ttfs = meridian_design::fonts::ALL;
+    let woff2s = meridian_design::fonts::woff2::ALL;
+    assert_eq!(ttfs.len(), woff2s.len());
+
+    for (idx, (ttf, woff2)) in ttfs.iter().zip(woff2s.iter()).enumerate() {
+        assert!(
+            woff2.len() >= 48,
+            "bundled WOFF2[{idx}] shorter than the 48-byte WOFF2 header"
+        );
+        assert_eq!(&woff2[0..4], b"wOF2", "WOFF2[{idx}] missing wOF2 signature");
+        assert_eq!(
+            &woff2[4..8],
+            &ttf[0..4],
+            "WOFF2[{idx}] flavor does not match its TTF sfnt version"
+        );
+
+        let length = u32::from_be_bytes([woff2[8], woff2[9], woff2[10], woff2[11]]) as usize;
+        assert_eq!(
+            length,
+            woff2.len(),
+            "WOFF2[{idx}] header length disagrees with byte length"
+        );
+
+        let ttf_num_tables = u16::from_be_bytes([ttf[4], ttf[5]]);
+        let woff2_num_tables = u16::from_be_bytes([woff2[12], woff2[13]]);
+        assert_eq!(
+            woff2_num_tables, ttf_num_tables,
+            "WOFF2[{idx}] table count disagrees with its TTF"
+        );
+
+        let reserved = u16::from_be_bytes([woff2[14], woff2[15]]);
+        assert_eq!(reserved, 0, "WOFF2[{idx}] reserved field must be zero");
+
+        let total_sfnt_size =
+            u32::from_be_bytes([woff2[16], woff2[17], woff2[18], woff2[19]]) as usize;
+        assert_eq!(
+            total_sfnt_size,
+            ttf.len(),
+            "WOFF2[{idx}] totalSfntSize disagrees with its TTF byte length"
+        );
+
+        let total_compressed =
+            u32::from_be_bytes([woff2[20], woff2[21], woff2[22], woff2[23]]) as usize;
+        assert!(
+            total_compressed > 0 && total_compressed < woff2.len(),
+            "WOFF2[{idx}] totalCompressedSize ({total_compressed}) out of bounds"
+        );
+
+        let woff2_ver = (
+            u16::from_be_bytes([woff2[24], woff2[25]]),
+            u16::from_be_bytes([woff2[26], woff2[27]]),
+        );
+        assert_eq!(
+            woff2_ver,
+            ttf_head_revision(ttf),
+            "WOFF2[{idx}] font version disagrees with its TTF head.fontRevision"
+        );
+
+        assert!(
+            woff2.len() * 2 < ttf.len(),
+            "WOFF2[{idx}] ({} bytes) is not substantially smaller than its TTF ({} bytes)",
+            woff2.len(),
+            ttf.len()
+        );
+    }
+}
+
+#[test]
+fn fonts_directory_pairs_every_ttf_with_woff2_and_exports_all() {
+    let fonts_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fonts");
+    let mut ttf_stems: Vec<String> = Vec::new();
+    let mut woff2_stems: Vec<String> = Vec::new();
+    let mut other_files: Vec<String> = Vec::new();
+
+    for entry in std::fs::read_dir(&fonts_dir).expect("meridian-design/fonts/ must be readable") {
+        let path = entry.expect("dir entry").path();
+        assert!(
+            path.is_file(),
+            "unexpected non-file entry in fonts/: {path:?}"
+        );
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .expect("utf-8 font filename")
+            .to_owned();
+        if let Some(stem) = name.strip_suffix(".ttf") {
+            ttf_stems.push(stem.to_owned());
+        } else if let Some(stem) = name.strip_suffix(".woff2") {
+            woff2_stems.push(stem.to_owned());
+        } else {
+            other_files.push(name);
+        }
+    }
+
+    ttf_stems.sort();
+    woff2_stems.sort();
+    other_files.sort();
+
+    assert_eq!(
+        ttf_stems, woff2_stems,
+        "every .ttf in meridian-design/fonts/ must have a matching .woff2 beside it (and vice versa)"
+    );
+    assert_eq!(
+        other_files,
+        vec!["LICENSE-Inter.txt", "LICENSE-JetBrainsMono.txt"],
+        "unexpected non-font files in meridian-design/fonts/"
+    );
+    assert_eq!(
+        ttf_stems.len(),
+        meridian_design::fonts::ALL.len(),
+        "fonts::ALL must export every .ttf in meridian-design/fonts/"
+    );
+    assert_eq!(
+        woff2_stems.len(),
+        meridian_design::fonts::woff2::ALL.len(),
+        "fonts::woff2::ALL must export every .woff2 in meridian-design/fonts/"
+    );
+
+    for stem in &ttf_stems {
+        let ttf_bytes = std::fs::read(fonts_dir.join(format!("{stem}.ttf"))).expect("read ttf");
+        let woff2_bytes =
+            std::fs::read(fonts_dir.join(format!("{stem}.woff2"))).expect("read woff2");
+        let ttf_pos = meridian_design::fonts::ALL
+            .iter()
+            .position(|b| *b == ttf_bytes.as_slice())
+            .unwrap_or_else(|| panic!("{stem}.ttf is not exported in fonts::ALL"));
+        assert_eq!(
+            meridian_design::fonts::woff2::ALL[ttf_pos],
+            woff2_bytes.as_slice(),
+            "fonts::woff2::ALL[{ttf_pos}] must match {stem}.woff2 to stay aligned with fonts::ALL"
+        );
     }
 }
 
