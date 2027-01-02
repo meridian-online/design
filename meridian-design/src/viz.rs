@@ -101,7 +101,7 @@ pub const KIND_LIGHT: KindHues = KindHues {
     number: Rgba::from_u8(0x21, 0x8a, 0x45, 0xff), // #218a45
     words: Rgba::from_u8(0x3f, 0x93, 0xcb, 0xff),  // #3f93cb
     datetime: CATEGORICAL_LIGHT[4],                // #6a55b8
-    place: Rgba::from_u8(0xee, 0x4e, 0x89, 0xff),  // #ee4e89
+    place: Rgba::from_u8(0x92, 0x37, 0x19, 0xff),  // #923719
 };
 
 /// Designed in OKLCH at light's hue angles, inside the dark lightness band.
@@ -111,7 +111,7 @@ pub const KIND_DARK: KindHues = KindHues {
     number: Rgba::from_u8(0x21, 0x90, 0x47, 0xff), // #219047  L.575 C.145 H150
     words: Rgba::from_u8(0x4a, 0x9c, 0xd4, 0xff),  // #4a9cd4  L.665 C.115 H241
     datetime: Rgba::from_u8(0x7c, 0x63, 0xd6, 0xff), // #7c63d6  L.580 C.170 H290
-    place: Rgba::from_u8(0xec, 0x56, 0x8b, 0xff),  // #ec568b  L.665 C.190 H2
+    place: Rgba::from_u8(0xe0, 0x4e, 0x24, 0xff),  // #e04e24  L.619 C.189 H36
 };
 
 /// Default highlight deemphasis opacity (Mosaic's `otherwise` default: 20% of

@@ -1,7 +1,7 @@
 ---
 status: accepted
 date-created: 2026-07-16
-date-modified: 2027-01-01
+date-modified: 2027-01-02
 ---
 # 0006. Meridian-native viz palette; Mosaic portability via renderer default + explicit ranges
 
@@ -103,3 +103,10 @@ UI muted ink (`text.muted`) is no longer grey step 10; it is a mix of steps 10 a
 
 - **Narrows:** the reason `text.on_deemphasised` does not take muted. The new muted ink clears 3:1 on every deemphasised mark (lowest 3.98:1 in light and 3.79:1 in dark, both on a sequential stop), but falls to 4.33:1 on a categorical slot in light, under the 4.5:1 that ink is held to there.
 - **Still stands:** `text.on_deemphasised` stays on step 11, and chart muted ink (`ink_muted`) still falls under 3:1. No value here changes.
+
+### Update (2027-01-02 - place column moves from rose to warm terracotta)
+
+Side-by-side place columns in real datasets made the rose hue dominate the data grid. Place moves to warm terracotta in both modes (`guidelines/colour.md`): light `#803922` ink, `#923719` bar and header rule, `#f8f4f2` wash (4% of the bar over `surfaces.raised`); dark `#fd9e84` ink, `#e04e24` bar and header rule, `#221714` wash (6% of the bar over `surfaces.raised`).
+
+- **Narrows:** the 2026-12-23 place values and worst-pair colour-blind distances (`viz::KIND_LIGHT` and `viz::KIND_DARK` now sit at 16.3 and 15.3 for full colour vision, and 9.3 and 8.3 under simulated colour blindness, still above the 15.0 and 8.0 floors). Light's place wash now derives from `KIND_LIGHT.place.flattened_over(0.04, surfaces.raised)`, matching the other three kinds.
+- **Still stands:** the four-kind model, the other three kinds' tokens, all contrast and separation gates (`tests/palette_gate.rs` and `tests/chrome_gate.rs`), and the chart palettes.

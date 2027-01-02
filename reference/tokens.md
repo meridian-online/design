@@ -273,7 +273,7 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-column-shading-numeric-ink` | `#0a612e` | `#6fd087` |
 | `--m-column-shading-text-ink` | `#0a567c` | `#78c3f7` |
 | `--m-column-shading-temporal-ink` | `#56468c` | `#b5acd9` |
-| `--m-column-shading-place-ink` | `#a8234c` | `#fb99b0` |
+| `--m-column-shading-place-ink` | `#803922` | `#fd9e84` |
 | `--m-column-shading-sentinel-ink` | `#7c5008` | `#ebb15b` |
 | `--m-column-shading-sentinel-fill` | `#ffdd9a` | `#3a2709` |
 | `--m-column-shading-numeric-wash` | `#f3f7f4` | `#171b16` |
@@ -282,8 +282,8 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-column-shading-numeric-accent` | `#218a45` | `#219047` |
 | `--m-column-shading-text-accent` | `#3f93cb` | `#4a9cd4` |
 | `--m-column-shading-temporal-accent` | `#6a55b8` | `#7c63d6` |
-| `--m-column-shading-place-wash` | `#fdf4f7` | `#23181a` |
-| `--m-column-shading-place-accent` | `#ee4e89` | `#ec568b` |
+| `--m-column-shading-place-wash` | `#f8f4f2` | `#221714` |
+| `--m-column-shading-place-accent` | `#923719` | `#e04e24` |
 | `--m-column-shading-source-wash` | `#ddeffc` | `#04293f` |
 | `--m-column-shading-source-bar` | `#1479b0` | `#78c3f7` |
 | `--m-column-shading-preview-wash` | `#ffe9ba` | `#2b2011` |
@@ -294,7 +294,7 @@ Named parts that earn their own slots because two consumers both need them and n
 | `--m-column-shading-categorical-bar-fill` | `#cde7fb` | `#003755` |
 | `--m-column-shading-temporal-bar-fill` | `#6a55b8` | `#7c63d6` |
 | `--m-column-shading-text-bar-fill` | `#3f93cb` | `#4a9cd4` |
-| `--m-column-shading-place-bar-fill` | `#ee4e89` | `#ec568b` |
+| `--m-column-shading-place-bar-fill` | `#923719` | `#e04e24` |
 | `--m-column-shading-other-hatch` | `#dcdad8` | `#32302f` |
 | `--m-stage-acquire-fg` | `#3b698a` | `#8fc1e4` |
 | `--m-stage-acquire-bg` | `#e3eef6` | `#172835` |
@@ -540,7 +540,7 @@ Each kind's cell ink and sentinel ink on their column washes and pill fills, flo
 | numeric ink on numeric wash | 7.03 | 9.17 |
 | text ink on text wash | 7.39 | 9.13 |
 | temporal ink on temporal wash | 7.30 | 8.17 |
-| place ink on place wash | 6.47 | 8.45 |
+| place ink on place wash | 7.61 | 8.66 |
 | text ink on source wash | 6.77 | 7.85 |
 | text ink on preview wash | 6.69 | 8.31 |
 | text ink on invalid wash | 5.98 | 7.68 |

@@ -270,7 +270,7 @@
   --m-column-shading-numeric-ink: #0a612e;
   --m-column-shading-text-ink: #0a567c;
   --m-column-shading-temporal-ink: #56468c;
-  --m-column-shading-place-ink: #a8234c;
+  --m-column-shading-place-ink: #803922;
   --m-column-shading-sentinel-ink: #7c5008;
   --m-column-shading-sentinel-fill: #ffdd9a;
   --m-column-shading-numeric-wash: #f3f7f4;
@@ -279,8 +279,8 @@
   --m-column-shading-numeric-accent: #218a45;
   --m-column-shading-text-accent: #3f93cb;
   --m-column-shading-temporal-accent: #6a55b8;
-  --m-column-shading-place-wash: #fdf4f7;
-  --m-column-shading-place-accent: #ee4e89;
+  --m-column-shading-place-wash: #f8f4f2;
+  --m-column-shading-place-accent: #923719;
   --m-column-shading-source-wash: #ddeffc;
   --m-column-shading-source-bar: #1479b0;
   --m-column-shading-preview-wash: #ffe9ba;
@@ -291,7 +291,7 @@
   --m-column-shading-categorical-bar-fill: #cde7fb;
   --m-column-shading-temporal-bar-fill: #6a55b8;
   --m-column-shading-text-bar-fill: #3f93cb;
-  --m-column-shading-place-bar-fill: #ee4e89;
+  --m-column-shading-place-bar-fill: #923719;
   --m-column-shading-other-hatch: #dcdad8;
   --m-stage-acquire-fg: #3b698a;
   --m-stage-acquire-bg: #e3eef6;
@@ -718,7 +718,7 @@
   --m-column-shading-numeric-ink: #6fd087;
   --m-column-shading-text-ink: #78c3f7;
   --m-column-shading-temporal-ink: #b5acd9;
-  --m-column-shading-place-ink: #fb99b0;
+  --m-column-shading-place-ink: #fd9e84;
   --m-column-shading-sentinel-ink: #ebb15b;
   --m-column-shading-sentinel-fill: #3a2709;
   --m-column-shading-numeric-wash: #171b16;
@@ -727,8 +727,8 @@
   --m-column-shading-numeric-accent: #219047;
   --m-column-shading-text-accent: #4a9cd4;
   --m-column-shading-temporal-accent: #7c63d6;
-  --m-column-shading-place-wash: #23181a;
-  --m-column-shading-place-accent: #ec568b;
+  --m-column-shading-place-wash: #221714;
+  --m-column-shading-place-accent: #e04e24;
   --m-column-shading-source-wash: #04293f;
   --m-column-shading-source-bar: #78c3f7;
   --m-column-shading-preview-wash: #2b2011;
@@ -739,7 +739,7 @@
   --m-column-shading-categorical-bar-fill: #003755;
   --m-column-shading-temporal-bar-fill: #7c63d6;
   --m-column-shading-text-bar-fill: #4a9cd4;
-  --m-column-shading-place-bar-fill: #ec568b;
+  --m-column-shading-place-bar-fill: #e04e24;
   --m-column-shading-other-hatch: #32302f;
   --m-stage-acquire-fg: #8fc1e4;
   --m-stage-acquire-bg: #172835;
