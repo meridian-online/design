@@ -14,13 +14,15 @@ In the apps a colour means one of three things: **a column's kind, a status, or 
 ## Hard rules
 
 - **All-pairs cap**: only the first four Harbour slots validate all-pairs (scatter, choropleth, small multiples). Past four: fold, facet, or label.
-- **Relief rule**: light-mode gold/teal/orange sit below 3:1 on the surface — legal only with visible direct labels or a table view.
+- **Relief rule**: light-mode gold and teal sit below 3:1 on pure white (`#ffffff`) and are legal only with visible direct labels or a table view; orange (`#dd7b2b`) clears 3:1 (`3.02:1`) on pure white.
+- **Cobalt vs Harbour series 1 separation**: interactive Cobalt (`#2563eb` light, `#60a5fa` dark) stays perceptually distinct from Harbour series 1 (`#0083c4` / `#0b89c8`) under normal vision (`dE >= 10.0`) and red-green CVD (`>= 8.0`). Dark Cobalt solids pair with `#091426` (`--m-accent-fg`), decoupled from light `--m-text-on-solid` used by dark danger, success, and info solids.
+- **Map backdrops**: cartographic surfaces read `--m-map-ocean` (`#f8fafd` / `#12151c`), `--m-map-land` (`#e6ebf2` / `#242934`), and `--m-map-stroke` (`#ffffff` / `#12151c`) rather than neutral UI greys.
 - **`null_ink`** (`#dcdad8` / `#32302f`): NULL renders as a warm grey below the series chroma floor — it can never impersonate data. Any new mark family with NULL semantics must use it.
 - **Colour follows the entity, never its rank.** Filtering that changes the series count must not repaint survivors.
 - **Text wears ink tokens, never series colour** (with two exceptions, both below: a column's name and cell values in its kind's text colour, and stage pill words in `semantic::StagePalette`).
-- **Text a reader needs clears 4.5:1, and muted is the quietest that does.** Primary, secondary and muted (`--m-text-muted`) are all held to 4.5:1 on every sheet, overlay, row state and hue tint. Captions, counts, ages and details take muted. Quiet text on the hovered frame steps up to secondary, because light's hovered frame is too dark for muted.
+- **Text a reader needs clears 4.5:1, and muted is the quietest that does.** Primary, secondary and muted (`--m-text-muted`) are all held to 4.5:1 on every working surface, floating rail, overlay, row state and hue tint. Captions, counts, ages and details take muted.
 - **The placeholder ink is for hints inside empty controls, and nothing else.** `--m-text-placeholder` is held to 3:1 only, so a row count or any other text a reader needs never wears it.
-- **Knockout labels follow the mark's state.** A label knocked out of a solid chart mark takes `text.on_solid` (`--m-text-on-solid`). A label knocked out of a deemphasised (ghosted) mark takes `text.on_deemphasised` (`--m-text-on-deemphasised`, warm grey step 11 in each mode), because a mark blended at 20% opacity takes on the chart surface's luminance, making `on_solid` unreadable in light mode and overly loud in dark mode.
+- **Knockout labels follow the mark's state.** A label knocked out of a solid chart mark takes `text.on_solid` (`--m-text-on-solid`). A label knocked out of a deemphasised (ghosted) mark takes `text.on_deemphasised` (`--m-text-on-deemphasised`, chrome's secondary ink in each mode), because a mark blended at 20% opacity takes on the chart surface's luminance, making `on_solid` unreadable in light mode and overly loud in dark mode.
 
 ## Colour names a column's kind
 
@@ -28,14 +30,14 @@ There are four kinds, and a column wears its kind's colours wherever it appears:
 
 | Kind | Mode | Name and values | Glyph, bars and header rule | Wash |
 |---|---|---|---|---|
-| Number | light | `#0a612e` | `#218a45` | `#f3f7f4` |
-| | dark | `#6fd087` | `#219047` | `#171b16` |
-| Words | light | `#0a567c` | `#3f93cb` | `#f3f7f8` |
-| | dark | `#78c3f7` | `#4a9cd4` | `#161a1c` |
-| Date and time | light | `#56468c` | `#6a55b8` | `#f6f5f8` |
-| | dark | `#b5acd9` | `#7c63d6` | `#1c191e` |
-| Place | light | `#803922` | `#923719` | `#f8f4f2` |
-| | dark | `#fd9e84` | `#e04e24` | `#221714` |
+| Number | light | `#106337` | `#218a45` | `#f6faf8` |
+| | dark | `#6fd087` | `#219047` | `#181e1a` |
+| Words | light | `#075985` | `#3f93cb` | `#f6fafc` |
+| | dark | `#78c3f7` | `#4a9cd4` | `#17202a` |
+| Date and time | light | `#514490` | `#6a55b8` | `#f9f8fc` |
+| | dark | `#b7afde` | `#7c63d6` | `#1d1f2b` |
+| Place | light | `#803922` | `#923719` | `#fbf7f6` |
+| | dark | `#fd9e84` | `#e04e24` | `#231a18` |
 
 - **Words covers** true or false, UUIDs and enums. A nested or binary column has no kind and stays neutral.
 - **The host decides a column's kind;** this system decides what the kind looks like.
@@ -54,7 +56,7 @@ These say what is happening to a column or a value, so they count as status and 
 | Missing value, such as `NA` | a pill round the token | `sentinel-fill`, `sentinel-ink` |
 | Fails its type's check | a fill in the one cell | `invalid-wash` |
 
-`tests/chrome_gate.rs` holds each at least 3.5 (OKLab distance) from all four washes and from a bare sheet, 2.5 for a red-green colour-blind reader, and 3.5 from each other. A previewed column is amber step 3, the missing-value pill amber step 4 and a failing cell red step 4, because one step lower each sat too close to a wash.
+`tests/chrome_gate.rs` holds each at least 3.5 (OKLab distance) from all four washes and from a bare sheet, 2.5 for a red-green colour-blind reader, and 3.5 from each other. A filtered column is blue step 4 in light (step 3 in dark), a previewed column is amber step 3, the missing-value pill is amber step 5 in light (step 4 in dark), and a failing cell is red step 4, because one step lower each sat too close to a wash or to an adjacent grid state.
 
 ### The tokens behind it
 
@@ -75,7 +77,7 @@ A column in the apps takes its kind's colours, above. This section is for anythi
 Three limits bind it:
 
 - **It is not text ink.** The name, the glyphs and the figures on a tinted header wear `text.*` tokens, as they do on a bare one; `tests/chrome_gate.rs` holds the ink over each of the eight hues, in both modes, to the floors it holds it to over a bare surface.
-- **It is not spent on chrome that stands for no data.** A frame, a toolbar, a divider, a menu and a button take no categorical hue. A control's own accent is Maritime (`guidelines/identity.md`), and that job is not this one.
+- **It is not spent on chrome that stands for no data.** A frame, a toolbar, a divider, a menu and a button take no categorical hue. A control's own accent is Cobalt (`guidelines/identity.md`), and that job is not this one.
 - **The hard rules above still bind general chrome.** Outside `ColumnShading` and `StagePalette` tokens, slots go in their fixed order, the relief rule holds for a bar or a marker in gold, teal or orange (the name beside it is its direct label), and a status colour is not borrowed to mark a kind of data.
 
 **Outside `ColumnShading` and `StagePalette` tokens, which kind of data takes which hue is the consuming app's to name, not the design system's.** The system supplies the palette, the tint's strength and this rule. The app decides which of its kinds of data takes which slot and paints it where its own band is built; changing that assignment is the app's change and touches no token here.
@@ -86,10 +88,10 @@ Three limits bind it:
 
 A Protocol step may carry an authored stage, and the stage is drawn as a pill carrying its word. `semantic::StagePalette` (`--m-stage-<stage>-fg`, `-bg`, `-border`, ADR 0006, 2026-12-20 update) gives each pill a word, a fill and a 1px rule:
 
-- **One hue family per canonical stage:** acquire takes Maritime, shape takes Harbour violet (`CATEGORICAL_*[4]`, as temporal columns do), join takes amber, model takes green and publish takes blue. Fills are step 3 and rules step 7; words are step 11, except light join, which takes amber step 12 because step 11 sits at 4.16:1 on its fill.
-- **A stage outside the five takes `custom`,** warm grey. `StagePalette::for_stage` matches a stage word without regard to case and returns `custom` for any other name, so an authored stage is never unpainted and never borrows a canonical hue.
+- **One hue family per canonical stage:** acquire takes Cobalt, shape takes Harbour violet (`CATEGORICAL_*[4]`, as temporal columns do), join takes amber, model takes green and publish takes blue. Fills are step 3 and rules step 7; words are step 11, except light join, which takes amber step 12 because step 11 sits below the text floor on its fill.
+- **A stage outside the five takes `custom`,** cool-neutral slate grey. `StagePalette::for_stage` matches a stage word without regard to case and returns `custom` for any other name, so an authored stage is never unpainted and never borrows a canonical hue.
 - **The word is the identity, the colour is a help.** A pill always carries its stage word, and a stage pill is never a bare coloured dot beside a status mark. Amber and green here mark a stage, not a state; no slot reuses an exact `viz::STATUS` literal.
-- **Acquire and publish are close.** Maritime and blue share a hue angle (about 241° in OKLCH), so their pills differ in chroma and lightness only. The word separates them; nothing else should be asked to.
+- **Acquire and publish are both blue.** Cobalt (`#2563eb` / `#60a5fa`) and blue (`#1479b0` / `#78c3f7`) sit in the same hue neighbourhood, so the word separates them; nothing else should be asked to.
 
 `tests/chrome_gate.rs` holds every stage word to 4.5:1 on its own fill in both modes, keeps every slot opaque and off the status literals, keeps the six fills distinct, and checks that each canonical stage's word, fill and rule stay within one hue family.
 

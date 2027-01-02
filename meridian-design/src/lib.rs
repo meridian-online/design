@@ -60,7 +60,11 @@ pub use colour::{Rgba, StateSet};
 pub use elevation::Elevation;
 pub use semantic::{semantic, Role, Semantic};
 
-/// Maritime — the Meridian brand signature, `hsl(205, 35%, 45%)` / `#4b7a9b`
-/// (web decision 0010). Reserved for interactive, focus, and selection states;
-/// chrome stays warm-neutral and canvas colour belongs to data (ADR 0004).
-pub const MARITIME: Rgba = Rgba::from_u8(0x4b, 0x7a, 0x9b, 0xff);
+/// Cobalt — the Meridian interactive accent, `#2563eb` (ADR 0004, 2027-01-02
+/// update). Reserved for interactive, focus, and selection states; chrome stays
+/// crisp neutral and canvas colour belongs to data.
+pub const COBALT: Rgba = Rgba::from_u8(0x25, 0x63, 0xeb, 0xff);
+
+/// Temporary compatibility alias for [`COBALT`] while downstream desktop
+/// callers migrate to Cobalt and semantic accent tokens.
+pub const MARITIME: Rgba = COBALT;

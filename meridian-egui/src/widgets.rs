@@ -363,13 +363,17 @@ pub fn focus_ring_for(ui: &egui::Ui, response: &Response) {
 }
 
 /// Draw the focus ring on a control **filled with the accent** on `rect`:
-/// [`focus::RING_WIDTH_ON_SOLID`] wide in the on-solid ink
-/// (`semantic::Text::on_solid`), [`focus::RING_INSET`] in from the edge, so the
-/// solid shows as a line outside it and the ring reads as a mark on the control
+/// [`focus::RING_WIDTH_ON_SOLID`] wide in the accent's foreground ink
+/// (`semantic::Role::Accent`'s `foreground.base` — `#ffffff` in light,
+/// `#091426` in dark), [`focus::RING_INSET`] in from the edge, so the solid
+/// shows as a line outside it and the ring reads as a mark on the control
 /// rather than a second border. The focus ink measures under 3:1 on the
 /// accent's own fill, which is why a solid takes its own ring.
 pub fn focus_ring_on_solid(ui: &egui::Ui, rect: egui::Rect, control_radius: f32) {
-    let colour = semantic(mode_of(ui).is_dark()).text.on_solid;
+    let colour = semantic(mode_of(ui).is_dark())
+        .role(Role::Accent)
+        .foreground
+        .base;
     ui.painter().rect_stroke(
         rect.shrink(focus::RING_INSET),
         egui::CornerRadius::same(focus::inset_ring_radius(control_radius).round() as u8),
@@ -443,7 +447,7 @@ pub(crate) fn paint_open_cell(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use meridian_design::scales::{GRAY_DARK, GRAY_LIGHT, MARITIME_DARK, MARITIME_LIGHT};
+    use meridian_design::scales::{COBALT_DARK, COBALT_LIGHT, GRAY_DARK, GRAY_LIGHT};
 
     /// The helper mirrors the semantic tokens exactly (same scale indices the
     /// semantic layer assigns), in both modes.
@@ -451,11 +455,11 @@ mod tests {
     fn slider_colours_mirror_the_feedback_tokens() {
         let light = slider_colours(Mode::Light);
         assert_eq!(light.track, to_color32(GRAY_LIGHT[4]));
-        assert_eq!(light.thumb, to_color32(MARITIME_LIGHT[9]));
+        assert_eq!(light.thumb, to_color32(COBALT_LIGHT[8]));
 
         let dark = slider_colours(Mode::Dark);
         assert_eq!(dark.track, to_color32(GRAY_DARK[4]));
-        assert_eq!(dark.thumb, to_color32(MARITIME_DARK[9]));
+        assert_eq!(dark.thumb, to_color32(COBALT_DARK[8]));
     }
 
     /// `mode_of` reads the installed visuals.

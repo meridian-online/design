@@ -460,7 +460,7 @@ fn the_ring_on_an_accent_fill_is_one_pixel_of_the_on_solid_ink_one_pixel_in() {
     assert_eq!(focus::RING_INSET, 1.0);
     for mode in MODES {
         let sem = semantic(mode.is_dark());
-        let on_solid = ink(sem.text.on_solid);
+        let on_solid = ink(sem.role(Role::Accent).foreground.base);
         assert_ne!(
             on_solid,
             ink(sem.borders.focus),
@@ -507,7 +507,7 @@ fn the_ring_on_an_accent_fill_is_one_pixel_of_the_on_solid_ink_one_pixel_in() {
 #[test]
 fn focus_ring_on_solid_for_follows_the_keys_too() {
     for mode in MODES {
-        let on_solid = ink(semantic(mode.is_dark()).text.on_solid);
+        let on_solid = ink(semantic(mode.is_dark()).role(Role::Accent).foreground.base);
         for focused in [false, true] {
             let mut harness = Harness::builder()
                 .with_size(egui::vec2(300.0, 100.0))

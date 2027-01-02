@@ -148,6 +148,11 @@ pub const BAND_HEIGHT: f32 = crate::control::CHROME_MD + 2.0 * SPACE_2;
 /// panel (`radius::PANEL - LIST_INSET == radius::CONTROL`).
 pub const LIST_INSET: f32 = SPACE_2;
 
+/// `12` - outer window margin around lifted floating chrome rails paired with
+/// [`crate::radius::FLOATING_PANEL`] and
+/// [`crate::elevation::Elevation::FloatingPanel`] (ADR 0013, 2027-01-02 update).
+pub const FLOATING_INSET: f32 = SPACE_5;
+
 /// `240` - the width of a popover.
 pub const POPOVER_WIDTH: f32 = 240.0;
 
@@ -182,6 +187,7 @@ mod tests {
             MODAL_PADDING,
             CHIP_PADDING_X,
             LIST_INSET,
+            FLOATING_INSET,
         ] {
             assert!(SPACE.contains(&v), "{v} is not a ladder step");
         }
@@ -190,6 +196,7 @@ mod tests {
     #[test]
     fn concentric_list_inset_matches_panel_minus_control() {
         assert_eq!(crate::radius::PANEL - LIST_INSET, crate::radius::CONTROL);
+        assert_eq!(FLOATING_INSET, 12.0);
         assert_eq!(BAND_HEIGHT, 36.0);
     }
 

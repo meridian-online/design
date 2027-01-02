@@ -50,7 +50,7 @@ use egui::{
 use meridian_design::control::{CHROME_MD, TAB_BAR_WIDTH};
 use meridian_design::focus;
 use meridian_design::radius;
-use meridian_design::scales::{MARITIME_DARK, MARITIME_LIGHT};
+use meridian_design::scales::{COBALT_DARK, COBALT_LIGHT};
 use meridian_design::semantic;
 use meridian_design::spacing::BAND_HEIGHT;
 
@@ -176,12 +176,12 @@ fn top_corners(radius: u8) -> CornerRadius {
     }
 }
 
-/// A Maritime step, counted from 1 as the scale is named.
-fn maritime(dark: bool, step: usize) -> Color32 {
+/// A Cobalt accent step, counted from 1 as the scale is named.
+fn accent_step(dark: bool, step: usize) -> Color32 {
     to_color32(if dark {
-        MARITIME_DARK[step - 1]
+        COBALT_DARK[step - 1]
     } else {
-        MARITIME_LIGHT[step - 1]
+        COBALT_LIGHT[step - 1]
     })
 }
 
@@ -357,20 +357,20 @@ fn paint(
                 painter.with_clip_rect(clip).rect_filled(
                     inner,
                     top_corners(corner.saturating_sub(1)),
-                    maritime(dark, 9),
+                    accent_step(dark, 9),
                 );
             }
         } else if pressed {
             painter.rect_filled(rect, top_corners(corner), c(sem.surfaces.frame_active));
         } else if cell.contextual {
-            painter.rect_filled(rect, top_corners(corner), maritime(dark, 3));
+            painter.rect_filled(rect, top_corners(corner), accent_step(dark, 3));
         }
 
-        // The ink: a contextual tab keeps its Maritime one when pointed at,
+        // The ink: a contextual tab keeps its Cobalt one when pointed at,
         // and takes step 12 on the pressed fill, where step 11
         // falls under 4.5:1 in light.
         let ink = if cell.contextual {
-            maritime(dark, if cell.selected || pressed { 12 } else { 11 })
+            accent_step(dark, if cell.selected || pressed { 12 } else { 11 })
         } else if cell.selected || r.hovered() || pressed {
             c(sem.text.primary)
         } else {

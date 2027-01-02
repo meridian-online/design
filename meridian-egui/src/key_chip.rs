@@ -19,8 +19,9 @@ use egui::{
     Stroke, StrokeKind, Vec2, WidgetText,
 };
 use meridian_design::control::KEYCAP_FOOT_WIDTH;
+use meridian_design::radius;
+use meridian_design::semantic::{semantic, Role};
 use meridian_design::typography::CHART_LABEL_SIZE;
-use meridian_design::{radius, semantic};
 
 use crate::theme::to_color32;
 use crate::widgets::optically_centred_galley_top;
@@ -53,11 +54,11 @@ pub enum KeyInk {
 
 /// The keystroke's ink.
 fn chip_ink(ui: &egui::Ui, ink: KeyInk) -> Color32 {
-    let text = semantic(ui.visuals().dark_mode).text;
+    let sem = semantic(ui.visuals().dark_mode);
     to_color32(match ink {
-        KeyInk::Plain => text.secondary,
-        KeyInk::Dimmed => text.disabled,
-        KeyInk::OnSolid => text.on_solid,
+        KeyInk::Plain => sem.text.secondary,
+        KeyInk::Dimmed => sem.text.disabled,
+        KeyInk::OnSolid => sem.role(Role::Accent).foreground.base,
     })
 }
 

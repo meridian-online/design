@@ -174,6 +174,28 @@ const CONTROL_HOVER_DARK_LAYERS: [Shadow; 2] = [
     },
 ];
 
+const FLOATING_PANEL_LIGHT_LAYERS: [Shadow; 2] = [
+    ring_layer(INK_LIGHT.ink_primary.with_alpha_u8(20)),
+    Shadow {
+        x: 0.0,
+        y: 4.0,
+        blur: 16.0,
+        spread: 0.0,
+        colour: INK_LIGHT.ink_primary.with_alpha_u8(15),
+    },
+];
+
+const FLOATING_PANEL_DARK_LAYERS: [Shadow; 2] = [
+    ring_layer(INK_DARK.ink_primary.with_alpha_u8(28)),
+    Shadow {
+        x: 0.0,
+        y: 6.0,
+        blur: 24.0,
+        spread: 0.0,
+        colour: BLACK.with_alpha_u8(115),
+    },
+];
+
 const OVERLAY_LIGHT_LAYERS: [Shadow; 3] = [
     ring_layer(INK_LIGHT.ink_primary.with_alpha_u8(28)),
     Shadow {
@@ -318,6 +340,25 @@ pub const fn control_hover(dark: bool) -> SurfaceElevation {
     }
 }
 
+/// Lifted floating chrome rail elevation (`--m-shadow-floating-panel`,
+/// `Elevation::FloatingPanel`): `0 4px 16px` light / `0 6px 24px` dark paired
+/// with the `0.5 px` surface ring.
+pub const fn floating_panel(dark: bool) -> SurfaceElevation {
+    if dark {
+        SurfaceElevation {
+            ring: FLOATING_PANEL_DARK_LAYERS[0].colour,
+            drop: FLOATING_PANEL_DARK_LAYERS[1],
+            css_layers: &FLOATING_PANEL_DARK_LAYERS,
+        }
+    } else {
+        SurfaceElevation {
+            ring: FLOATING_PANEL_LIGHT_LAYERS[0].colour,
+            drop: FLOATING_PANEL_LIGHT_LAYERS[1],
+            css_layers: &FLOATING_PANEL_LIGHT_LAYERS,
+        }
+    }
+}
+
 /// Floating overlay elevation (`--m-shadow-overlay`, `Elevation::Overlay`).
 pub const fn overlay(dark: bool) -> SurfaceElevation {
     if dark {
@@ -382,9 +423,12 @@ pub enum Elevation {
     /// Flush with the plane: the app background, data-grid rows, table cells,
     /// full-width bands, and viewport-docked sheets. No surface ring, no shadow.
     Flat,
-    /// On the plane as a distinct card or sheet: `0.5 px` warm surface ring
+    /// On the plane as a distinct card or sheet: `0.5 px` surface ring
     /// plus subtle diffused lift.
     Raised,
+    /// Lifted floating chrome rail (Welcome sidebar, Protocol spine, Inspector):
+    /// `0.5 px` surface ring plus soft wide lift over the working canvas.
+    FloatingPanel,
     /// Above the plane and temporary: menus, popovers, tooltips, dropdowns.
     Overlay,
     /// Above everything, with a scrim beneath it: modals, dialogs, floating sheets.
@@ -392,12 +436,13 @@ pub enum Elevation {
 }
 
 impl Elevation {
-    /// Full elevation specification (warm ring, primary drop, and CSS stack),
+    /// Full elevation specification (surface ring, primary drop, and CSS stack),
     /// or `None` for [`Self::Flat`].
     pub const fn style(self, dark: bool) -> Option<SurfaceElevation> {
         match self {
             Self::Flat => None,
             Self::Raised => Some(card(dark)),
+            Self::FloatingPanel => Some(floating_panel(dark)),
             Self::Overlay => Some(overlay(dark)),
             Self::Modal => Some(modal(dark)),
         }
@@ -442,9 +487,10 @@ impl Elevation {
 }
 
 /// Every elevation, in plane order.
-pub const ELEVATIONS: [Elevation; 4] = [
+pub const ELEVATIONS: [Elevation; 5] = [
     Elevation::Flat,
     Elevation::Raised,
+    Elevation::FloatingPanel,
     Elevation::Overlay,
     Elevation::Modal,
 ];
@@ -460,19 +506,24 @@ mod tests {
             assert!(Elevation::Flat.ring(dark).is_none());
             assert!(Elevation::Flat.css_layers(dark).is_empty());
             assert!(Elevation::Raised.shadow(dark).is_some());
+            assert!(Elevation::FloatingPanel.shadow(dark).is_some());
             assert!(Elevation::Overlay.shadow(dark).is_some());
             assert!(Elevation::Modal.shadow(dark).is_some());
         }
     }
 
-    /// The settled diffused shadows, pinned for overlays and modals.
+    /// The settled diffused shadows, pinned for floating panels, overlays, and modals.
     #[test]
     fn lifted_surfaces_cast_diffused_shadows_with_half_pixel_rings() {
         assert_eq!(SURFACE_RING, 0.5);
         for dark in [false, true] {
             let raised = Elevation::Raised.shadow(dark).unwrap();
+            let floating = Elevation::FloatingPanel.shadow(dark).unwrap();
             let overlay_sh = Elevation::Overlay.shadow(dark).unwrap();
             let modal_sh = Elevation::Modal.shadow(dark).unwrap();
+            assert_eq!(floating.x, 0.0);
+            assert_eq!(floating.y, if dark { 6.0 } else { 4.0 });
+            assert_eq!(floating.blur, if dark { 24.0 } else { 16.0 });
             assert_eq!(overlay_sh.x, 0.0);
             assert_eq!(overlay_sh.y, 10.0);
             assert_eq!(overlay_sh.blur, 28.0);
@@ -480,7 +531,8 @@ mod tests {
             assert_eq!(modal_sh.y, 18.0);
             assert_eq!(modal_sh.blur, 44.0);
             assert!(raised.blur > 0.0);
-            assert!(overlay_sh.blur > raised.blur);
+            assert!(floating.blur > raised.blur);
+            assert!(overlay_sh.blur > floating.blur);
             assert!(modal_sh.blur > overlay_sh.blur);
 
             for s in [
@@ -488,6 +540,7 @@ mod tests {
                 card_hover(dark),
                 control(dark),
                 control_hover(dark),
+                floating_panel(dark),
                 overlay(dark),
                 modal(dark),
             ] {
@@ -521,6 +574,11 @@ mod tests {
             ("card_hover", card_hover(false), card_hover(true)),
             ("control", control(false), control(true)),
             ("control_hover", control_hover(false), control_hover(true)),
+            (
+                "floating_panel",
+                floating_panel(false),
+                floating_panel(true),
+            ),
             ("overlay", overlay(false), overlay(true)),
             ("modal", modal(false), modal(true)),
         ] {
@@ -555,6 +613,8 @@ mod tests {
     fn only_the_modal_dims_the_app() {
         assert!(!Elevation::Flat.hairline());
         assert!(Elevation::Raised.hairline());
+        assert!(Elevation::FloatingPanel.hairline());
+        assert!(!Elevation::FloatingPanel.scrim());
         assert!(!Elevation::Overlay.scrim());
         assert!(Elevation::Modal.scrim());
     }

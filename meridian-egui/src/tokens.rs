@@ -47,7 +47,9 @@ pub struct Tokens {
     pub chrome_pad_x: f32,
     /// Concentric inset padding inside menus (`Popover::show_menu`) and vertical lists (`4 px`).
     pub list_inset: f32,
-    /// Warm surface ring stroke width (`0.5 px`), separate from `1 px` hairlines.
+    /// Outer window margin around lifted floating chrome rails (`12 px`).
+    pub floating_inset: f32,
+    /// Surface ring stroke width (`0.5 px`), separate from `1 px` hairlines.
     pub surface_ring: f32,
 
     /// Inline chips, badges, tags, swatches.
@@ -56,6 +58,8 @@ pub struct Tokens {
     pub radius_control: f32,
     /// Containers: panels, cards, popovers, modals, docked regions.
     pub radius_panel: f32,
+    /// Lifted floating chrome rails (Welcome sidebar, Protocol spine, Inspector).
+    pub radius_floating_panel: f32,
 
     /// Modal card width — the narrow rung (confirmations, single-field prompts).
     pub modal_width_narrow: f32,
@@ -136,11 +140,13 @@ pub static TOKENS: Tokens = Tokens {
     chrome_heights: control::CHROME_HEIGHTS,
     chrome_pad_x: control::CHROME_PAD_X,
     list_inset: spacing::LIST_INSET,
+    floating_inset: spacing::FLOATING_INSET,
     surface_ring: elevation::SURFACE_RING,
 
     radius_chip: radius::CHIP,
     radius_control: radius::CONTROL,
     radius_panel: radius::PANEL,
+    radius_floating_panel: radius::FLOATING_PANEL,
 
     modal_width_narrow: spacing::MODAL_WIDTH_NARROW,
     modal_width_default: spacing::MODAL_WIDTH_DEFAULT,
@@ -204,9 +210,11 @@ mod tests {
         assert_eq!(TOKENS.chrome_heights, control::CHROME_HEIGHTS);
         assert_eq!(TOKENS.chrome_pad_x, control::CHROME_PAD_X);
         assert_eq!(TOKENS.list_inset, spacing::LIST_INSET);
+        assert_eq!(TOKENS.floating_inset, spacing::FLOATING_INSET);
         assert_eq!(TOKENS.surface_ring, elevation::SURFACE_RING);
         assert_eq!(TOKENS.radius_control, radius::CONTROL);
         assert_eq!(TOKENS.radius_panel, radius::PANEL);
+        assert_eq!(TOKENS.radius_floating_panel, radius::FLOATING_PANEL);
         assert_eq!(TOKENS.modal_width_default, spacing::MODAL_WIDTH_DEFAULT);
         assert_eq!(TOKENS.modal_width_sheet_max, spacing::MODAL_WIDTH_SHEET_MAX);
         assert_eq!(

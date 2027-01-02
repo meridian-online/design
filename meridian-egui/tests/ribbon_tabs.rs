@@ -58,6 +58,18 @@ struct Out {
     double_clicked: Option<TabPick>,
 }
 
+/// Open tab cells: `surfaces.raised` fills other than the full-strip title-bar
+/// backdrop (which shares `#ffffff` with `surfaces.raised` in Crisp Studio
+/// light mode).
+fn open_cells(rects: &[Painted], strip: Rect, mode: Mode) -> Vec<Painted> {
+    let raised = ink(semantic(mode.is_dark()).surfaces.raised);
+    filled(rects, raised)
+        .into_iter()
+        .filter(|p| !near_rect(p.rect, strip))
+        .collect()
+}
+
+/// The contextual tab's accent step, counted from 1 as the scale is named.
 fn maritime(mode: Mode, step: usize) -> Color32 {
     ink(if mode.is_dark() {
         MARITIME_DARK[step - 1]
@@ -507,7 +519,8 @@ fn the_open_tab_is_a_raised_cell_rounded_at_the_top_only_with_a_medium_label() {
         assert_eq!(t.colour, ink(sem.text.primary));
         assert_eq!(t.family, medium(), "{mode:?}");
         // No other tab is a cell.
-        assert_eq!(filled(&rects, raised).len(), 1, "{mode:?}");
+        let strip = h.state().strip;
+        assert_eq!(open_cells(&rects, strip, mode).len(), 1, "{mode:?}");
     }
 }
 
@@ -553,9 +566,10 @@ fn a_collapsed_strip_draws_no_cell() {
         let mut spec = Spec::new(Some(TabPick::Stage(1)));
         spec.collapsed = true;
         let h = drawn(mode, spec);
+        let strip = h.state().strip;
         let rects = painted(&h, mode);
         assert!(
-            filled(&rects, ink(sem.surfaces.raised)).is_empty(),
+            open_cells(&rects, strip, mode).is_empty(),
             "{mode:?}: {rects:?}"
         );
         let r = rect_of(&h, TabPick::Stage(1));
@@ -610,15 +624,15 @@ fn the_contextual_tab_follows_a_divider_and_wears_the_maritime_wash() {
 #[test]
 fn the_open_contextual_tab_is_the_raised_cell_with_a_maritime_bar_on_its_top_edge() {
     for mode in MODES {
-        let sem = semantic(mode.is_dark());
         let h = drawn(mode, Spec::new(Some(TabPick::Contextual)));
+        let strip = h.state().strip;
         let ctx = rect_of(&h, TabPick::Contextual);
         let rects = painted(&h, mode);
         assert!(
             filled(&rects, maritime(mode, 3)).is_empty(),
             "{mode:?}: the wash stays"
         );
-        let cell = filled(&rects, ink(sem.surfaces.raised));
+        let cell = open_cells(&rects, strip, mode);
         assert_eq!(cell.len(), 1, "{mode:?}");
         assert!(near_rect(cell[0].rect, ctx));
         assert_eq!(cell[0].radius, corners(CONTROL as u8, CONTROL as u8, 0, 0));
@@ -726,10 +740,10 @@ fn rects_holds_every_tab() {
 #[test]
 fn nothing_is_open_or_selected_when_the_caller_selects_nothing() {
     for mode in MODES {
-        let sem = semantic(mode.is_dark());
         let h = drawn(mode, Spec::new(None));
+        let strip = h.state().strip;
         let rects = painted(&h, mode);
-        assert!(filled(&rects, ink(sem.surfaces.raised)).is_empty());
+        assert!(open_cells(&rects, strip, mode).is_empty());
         for l in LABELS {
             assert_eq!(text_of(&h, l).family, FontFamily::Proportional);
         }
@@ -857,8 +871,8 @@ fn no_stages_and_no_contextual_draws_the_empty_strip() {
         spec.stages = 2;
         spec.contextual = false;
         let h = drawn(mode, spec);
-        let sem = semantic(mode.is_dark());
-        assert!(filled(&painted(&h, mode), ink(sem.surfaces.raised)).is_empty());
+        let strip = h.state().strip;
+        assert!(open_cells(&painted(&h, mode), strip, mode).is_empty());
     }
 }
 

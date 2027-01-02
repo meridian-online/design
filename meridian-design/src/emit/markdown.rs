@@ -386,11 +386,12 @@ fn measured(sheet: &mut Sheet) {
     sheet.line("### Chart series on the chart surface");
     sheet.line("");
     sheet.line(&format!(
-        "Floor `{NON_TEXT_MIN}`, with three deliberate exceptions. Gold, teal and \
-         orange sit in a documented relief band between 2 and 3 — the gate holds them \
+        "Floor `{NON_TEXT_MIN}`, with two deliberate exceptions. Gold and teal \
+         sit in a documented relief band between 2 and 3 — the gate holds them \
          *inside* that band from both sides, so drifting up out of it fails just as \
          loudly as drifting down. They are legible because a chart labels its series \
-         directly, not because the fill clears a text floor."
+         directly, not because the fill clears a text floor. On the pure white Crisp \
+         Studio surface, orange (`--m-cat-6`) clears `{NON_TEXT_MIN}`."
     ));
     sheet.line("");
     sheet.line("| Slot | Light | Dark |");
@@ -411,9 +412,9 @@ fn measured(sheet: &mut Sheet) {
                     )
                 };
                 let r = ratio(set[slot - 1], surface);
-                // Gold, teal and orange, light mode only — the slots the gate
-                // holds inside the relief band rather than above the floor.
-                if !dark && [2, 3, 6].contains(&slot) {
+                // Gold and teal, light mode only — the slots the gate holds
+                // inside the relief band rather than above the floor.
+                if !dark && [2, 3].contains(&slot) {
                     format!("{r} (relief)")
                 } else {
                     r
@@ -688,11 +689,13 @@ pub fn tokens_md() -> String {
     sheet.line("## Brand");
     sheet.line("");
     sheet.line(
-        "Maritime, the signature. It appears on what the reader can act on or has \
-         selected, and never tints static chrome — see `guidelines/identity.md`.",
+        "Cobalt, the interactive accent (`--meridian-maritime` stays as a temporary \
+         compatibility alias while downstream consumers migrate). It appears on what \
+         the reader can act on or has selected, and never tints static chrome — see \
+         `guidelines/identity.md`.",
     );
     sheet.line("");
-    let rows = sheet.exact(&["--meridian-maritime"]);
+    let rows = sheet.exact(&["--meridian-cobalt", "--meridian-maritime"]);
     sheet.table(&rows);
 
     sheet.line("## Colour scales");
@@ -704,6 +707,18 @@ pub fn tokens_md() -> String {
     );
     sheet.line("");
     scales(&mut sheet);
+
+    let maritime_aliases = sheet.prefix(&["--m-maritime-"]);
+    if !maritime_aliases.is_empty() {
+        sheet.line("### Deprecated scale aliases");
+        sheet.line("");
+        sheet.line(
+            "Temporary `#hex` aliases mirroring `--m-cobalt-*` while downstream \
+             consumers migrate to semantic `--m-accent-*` and `--m-cobalt-*` tokens.",
+        );
+        sheet.line("");
+        sheet.table(&maritime_aliases);
+    }
 
     sheet.line("## Chart palettes");
     sheet.line("");
@@ -755,6 +770,7 @@ pub fn tokens_md() -> String {
     sheet.line("");
     let rows = sheet.claim(&mut |n: &str| {
         (n.starts_with("--m-surface-") && n != "--m-surface-ring")
+            || n.starts_with("--m-map-")
             || n.starts_with("--m-border-")
             || n.starts_with("--m-text-")
     });
@@ -775,9 +791,9 @@ pub fn tokens_md() -> String {
     sheet.line("");
     sheet.line(
         "Named parts that earn their own slots because two consumers both need them and \
-         neither should invent them. Cards, controls, overlays, and modals pair a 0.5 px \
-         warm surface ring with diffused elevation, while flat rows, table cells, \
-         full-width bands, and viewport-docked sheets cast nothing.",
+         neither should invent them. Cards, floating rails, controls, overlays, and \
+         modals pair a 0.5 px surface ring with diffused elevation, while flat rows, \
+         table cells, full-width bands, and viewport-docked sheets cast nothing.",
     );
     sheet.line("");
     let rows = sheet.prefix(&[
@@ -835,6 +851,7 @@ pub fn tokens_md() -> String {
         "--m-pane-gap",
         "--m-chrome-pad-x",
         "--m-list-inset",
+        "--m-floating-inset",
         "--m-hairline",
         "--m-surface-ring",
         "--m-tab-bar-width",

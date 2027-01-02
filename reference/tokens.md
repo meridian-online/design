@@ -14,11 +14,12 @@ That sheet is generated from these same values — GitHub renders no colour swat
 
 ## Brand
 
-Maritime, the signature. It appears on what the reader can act on or has selected, and never tints static chrome — see `guidelines/identity.md`.
+Cobalt, the interactive accent (`--meridian-maritime` stays as a temporary compatibility alias while downstream consumers migrate). It appears on what the reader can act on or has selected, and never tints static chrome — see `guidelines/identity.md`.
 
 | Token | Value |
 |---|---|
-| `--meridian-maritime` | `#4b7a9b` |
+| `--meridian-cobalt` | `#2563eb` |
+| `--meridian-maritime` | `#2563eb` |
 
 ## Colour scales
 
@@ -26,37 +27,56 @@ Six 12-step ramps with Radix step semantics: 1–2 backgrounds, 3–5 component 
 
 #### Light
 
-| Step | gray | maritime | red | amber | green | blue |
+| Step | gray | cobalt | red | amber | green | blue |
 |---|---|---|---|---|---|---|
-| 1 | `#f8f7f7` | `#f6f8fa` | `#faf7f7` | `#f9f8f6` | `#f5f9f6` | `#f4f8fb` |
-| 2 | `#f4f3f2` | `#eff3f7` | `#f9f2f1` | `#fff3e3` | `#eff5f0` | `#edf4f9` |
-| 3 | `#ebeae9` | `#e3eef6` | `#f8e6e3` | `#ffe9ba` | `#e1f1e3` | `#ddeffc` |
-| 4 | `#e4e2e0` | `#d6e6f2` | `#fed6d1` | `#ffdd9a` | `#d1ebd5` | `#cde7fb` |
-| 5 | `#dcdad8` | `#c7dceb` | `#fbc8c1` | `#ffd17a` | `#bfe3c5` | `#baddf7` |
-| 6 | `#d4d2cf` | `#b5cee2` | `#f4b8b0` | `#ffc467` | `#a7d7b0` | `#a5d1f0` |
-| 7 | `#cac6c3` | `#9dbdd5` | `#eba49b` | `#efb256` | `#88c895` | `#8ac0e6` |
-| 8 | `#b7b3ae` | `#7ca6c5` | `#e18a80` | `#de9917` | `#58b36f` | `#5da9dc` |
-| 9 | `#8a847f` | `#4b7a9b` | `#c9302d` | `#da950b` | `#218a45` | `#1479b0` |
-| 10 | `#7f7a75` | `#3e6d8d` | `#b91c1e` | `#ce8a00` | `#057c38` | `#006ba1` |
-| 11 | `#605c58` | `#3b698a` | `#c42a28` | `#9e6300` | `#007a35` | `#006ca2` |
-| 12 | `#231f1c` | `#283e4d` | `#621c18` | `#4b3718` | `#1e3c25` | `#183e56` |
+| 1 | `#fbfcfd` | `#fcfdfe` | `#fffcfc` | `#fefdfb` | `#fbfefb` | `#fafdff` |
+| 2 | `#f8f9fb` | `#f6f9ff` | `#fff8f7` | `#fff8e8` | `#f5fbf6` | `#f2faff` |
+| 3 | `#eef0f3` | `#ebf2ff` | `#feece9` | `#ffefc7` | `#e7f7e9` | `#e3f5ff` |
+| 4 | `#e6e8ec` | `#dceaff` | `#ffdcd7` | `#ffe5ae` | `#d7f1dc` | `#d3eeff` |
+| 5 | `#dee1e5` | `#cbe0ff` | `#ffcec8` | `#ffda92` | `#c5e9cb` | `#c1e4fe` |
+| 6 | `#d6dadf` | `#b7d3ff` | `#fcbfb7` | `#ffcb6e` | `#aedeb7` | `#acd8f7` |
+| 7 | `#cacfd5` | `#9fc0ff` | `#f3aba2` | `#f6b95d` | `#8fcf9c` | `#91c7ee` |
+| 8 | `#b6bcc4` | `#7da7f8` | `#e99187` | `#e6a125` | `#5fba76` | `#65b0e3` |
+| 9 | `#888e96` | `#2563eb` | `#c9302d` | `#da950b` | `#218a45` | `#1479b0` |
+| 10 | `#7e848b` | `#2057d1` | `#b91c1e` | `#ce8a00` | `#057c38` | `#006ba1` |
+| 11 | `#60656b` | `#255dd7` | `#cc332f` | `#a66900` | `#10803c` | `#0473a9` |
+| 12 | `#1d2023` | `#152e63` | `#621c18` | `#4b3718` | `#1e3c25` | `#183e56` |
 
 #### Dark
 
-| Step | gray | maritime | red | amber | green | blue |
+| Step | gray | cobalt | red | amber | green | blue |
 |---|---|---|---|---|---|---|
-| 1 | `#0d0c0c` | `#080d12` | `#130a09` | `#0f0c08` | `#070f08` | `#040e16` |
-| 2 | `#191817` | `#12191e` | `#21110f` | `#1b1711` | `#111a12` | `#0b1a25` |
-| 3 | `#232221` | `#172835` | `#410a09` | `#2b2011` | `#142b19` | `#04293f` |
-| 4 | `#2a2928` | `#1b3547` | `#590001` | `#3a2709` | `#0c3d1c` | `#003755` |
-| 5 | `#32302f` | `#244256` | `#6c0004` | `#47300a` | `#0f4b23` | `#004568` |
-| 6 | `#3c3a38` | `#2f5068` | `#7f0f11` | `#563c13` | `#125b2b` | `#0a547c` |
-| 7 | `#4a4744` | `#3c627d` | `#9a211f` | `#6a4c1d` | `#136c33` | `#146694` |
-| 8 | `#64605c` | `#4a799a` | `#c62d2b` | `#886122` | `#0e7f3b` | `#177bb2` |
-| 9 | `#716c67` | `#4b7a9b` | `#c9302d` | `#da950b` | `#218a45` | `#1479b0` |
-| 10 | `#7e7a75` | `#466c87` | `#b91c1e` | `#ce8a00` | `#057c38` | `#1c6b99` |
-| 11 | `#b7b2ae` | `#8fc1e4` | `#ff9083` | `#ebb15b` | `#6fd087` | `#78c3f7` |
-| 12 | `#efeeec` | `#cde8fc` | `#ffcec6` | `#f9e1c1` | `#aaf7ba` | `#c9edff` |
+| 1 | `#121314` | `#0c131c` | `#1a100f` | `#15120f` | `#0d160e` | `#08141d` |
+| 2 | `#191a1b` | `#111924` | `#221210` | `#1d1812` | `#121b13` | `#0c1b26` |
+| 3 | `#212325` | `#122842` | `#410b09` | `#2c2112` | `#142c1a` | `#052a40` |
+| 4 | `#282a2c` | `#10325b` | `#5a0001` | `#3a270a` | `#0d3d1c` | `#003755` |
+| 5 | `#2f3134` | `#183f6c` | `#6c0004` | `#47300a` | `#104b24` | `#004568` |
+| 6 | `#373a3e` | `#244c7d` | `#7f0f11` | `#563c14` | `#125b2b` | `#0a547c` |
+| 7 | `#44484c` | `#2f5c92` | `#9a221f` | `#6a4c1d` | `#136c33` | `#146694` |
+| 8 | `#5c6167` | `#396eae` | `#c62d2b` | `#886122` | `#0e7f3b` | `#177bb2` |
+| 9 | `#696f75` | `#60a5fa` | `#c9302d` | `#da950b` | `#218a45` | `#1479b0` |
+| 10 | `#777c82` | `#5599ed` | `#b91c1e` | `#ce8a00` | `#057c38` | `#1c6b99` |
+| 11 | `#b0b4b9` | `#83b7f9` | `#ff9083` | `#ebb15b` | `#6fd087` | `#78c3f7` |
+| 12 | `#edeeef` | `#cfe3fc` | `#ffcec6` | `#f9e1c1` | `#aaf7ba` | `#c9edff` |
+
+### Deprecated scale aliases
+
+Temporary `#hex` aliases mirroring `--m-cobalt-*` while downstream consumers migrate to semantic `--m-accent-*` and `--m-cobalt-*` tokens.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--m-maritime-1` | `#fcfdfe` | `#0c131c` |
+| `--m-maritime-2` | `#f6f9ff` | `#111924` |
+| `--m-maritime-3` | `#ebf2ff` | `#122842` |
+| `--m-maritime-4` | `#dceaff` | `#10325b` |
+| `--m-maritime-5` | `#cbe0ff` | `#183f6c` |
+| `--m-maritime-6` | `#b7d3ff` | `#244c7d` |
+| `--m-maritime-7` | `#9fc0ff` | `#2f5c92` |
+| `--m-maritime-8` | `#7da7f8` | `#396eae` |
+| `--m-maritime-9` | `#2563eb` | `#60a5fa` |
+| `--m-maritime-10` | `#2057d1` | `#5599ed` |
+| `--m-maritime-11` | `#255dd7` | `#83b7f9` |
+| `--m-maritime-12` | `#152e63` | `#cfe3fc` |
 
 ## Chart palettes
 
@@ -110,14 +130,14 @@ What a chart is drawn *on* and *with*, as distinct from what it plots. The rende
 
 | Token | Light | Dark |
 |---|---|---|
-| `--m-surface` | `#fcfcfb` | `#161413` |
-| `--m-page` | `#fbfaf9` | `#0e0c0b` |
-| `--m-ink` | `#231f1c` | `#efeeec` |
-| `--m-ink-secondary` | `#605c58` | `#b7b2ae` |
-| `--m-ink-muted` | `#8a847f` | `#716c67` |
-| `--m-gridline` | `#ebeae9` | `#232221` |
-| `--m-baseline` | `#d4d2cf` | `#3c3a38` |
-| `--m-focus` | `#4b7a9b` | `#8fc1e4` |
+| `--m-surface` | `#ffffff` | `#171a21` |
+| `--m-page` | `#ffffff` | `#111317` |
+| `--m-ink` | `#0f172a` | `#f3f4f6` |
+| `--m-ink-secondary` | `#475569` | `#a1a7b3` |
+| `--m-ink-muted` | `#7e848b` | `#696f75` |
+| `--m-gridline` | `#eef0f3` | `#212325` |
+| `--m-baseline` | `#d6dadf` | `#373a3e` |
+| `--m-focus` | `#2563eb` | `#60a5fa` |
 
 ## Surfaces, borders and text
 
@@ -125,36 +145,39 @@ The semantic layer: what a colour is *for*, framework-neutral. Reach for these b
 
 | Token | Light | Dark |
 |---|---|---|
-| `--m-surface-frame` | `#e6e4e1` | `#080706` |
-| `--m-surface-frame-hover` | `#dcdad8` | `#191817` |
-| `--m-surface-frame-active` | `#d4d2cf` | `#232221` |
-| `--m-surface-app` | `#fbfaf9` | `#0e0c0b` |
-| `--m-surface-raised` | `#fcfcfb` | `#161413` |
-| `--m-surface-sunken` | `#f4f3f2` | `#0d0c0c` |
-| `--m-surface-overlay` | `#fcfcfb` | `#232221` |
-| `--m-surface-overlay-hover` | `#ebeae9` | `#2a2928` |
-| `--m-surface-overlay-active` | `#e4e2e0` | `#32302f` |
-| `--m-surface-sidebar` | `#f8f7f7` | `#0d0c0c` |
-| `--m-surface-header` | `#f4f3f2` | `#191817` |
-| `--m-surface-scrim` | `#231f1c33` | `#00000066` |
-| `--m-border-subtle` | `#d4d2cf` | `#3c3a38` |
-| `--m-border-default` | `#cac6c3` | `#4a4744` |
-| `--m-border-strong` | `#b7b3ae` | `#64605c` |
-| `--m-border-control` | `#8a847f` | `#7e7a75` |
-| `--m-border-focus` | `#4b7a9b` | `#8fc1e4` |
-| `--m-border-divider` | `#ebeae9` | `#232221` |
-| `--m-border-divider-overlay` | `#ebeae9` | `#32302f` |
-| `--m-text-primary` | `#231f1c` | `#efeeec` |
-| `--m-text-secondary` | `#605c58` | `#b7b2ae` |
-| `--m-text-muted` | `#67635f` | `#9d9894` |
-| `--m-text-placeholder` | `#8a847f` | `#716c67` |
-| `--m-text-disabled` | `#b7b3ae` | `#64605c` |
-| `--m-text-on-solid` | `#fcfcfb` | `#fcfcfb` |
-| `--m-text-on-solid-bright` | `#231f1c` | `#231f1c` |
-| `--m-text-on-deemphasised` | `#605c58` | `#b7b2ae` |
-| `--m-text-link` | `#3b698a` | `#8fc1e4` |
-| `--m-text-link-hover` | `#283e4d` | `#cde8fc` |
-| `--m-text-link-active` | `#283e4d` | `#cde8fc` |
+| `--m-surface-frame` | `#ffffff` | `#111317` |
+| `--m-surface-frame-hover` | `#eef0f3` | `#191a1b` |
+| `--m-surface-frame-active` | `#e6e8ec` | `#212325` |
+| `--m-surface-app` | `#ffffff` | `#111317` |
+| `--m-surface-raised` | `#ffffff` | `#171a21` |
+| `--m-surface-sunken` | `#f1f3f7` | `#0d0f13` |
+| `--m-surface-overlay` | `#ffffff` | `#1b1f27` |
+| `--m-surface-overlay-hover` | `#eef0f3` | `#282a2c` |
+| `--m-surface-overlay-active` | `#e6e8ec` | `#2f3134` |
+| `--m-surface-sidebar` | `#f8f9fb` | `#16181e` |
+| `--m-surface-header` | `#f8f9fb` | `#16181e` |
+| `--m-map-ocean` | `#f8fafd` | `#12151c` |
+| `--m-map-land` | `#e6ebf2` | `#242934` |
+| `--m-map-stroke` | `#ffffff` | `#12151c` |
+| `--m-surface-scrim` | `#0f172a33` | `#00000066` |
+| `--m-border-subtle` | `#d6dadf` | `#373a3e` |
+| `--m-border-default` | `#cacfd5` | `#44484c` |
+| `--m-border-strong` | `#b6bcc4` | `#5c6167` |
+| `--m-border-control` | `#7e848b` | `#777c82` |
+| `--m-border-focus` | `#2563eb` | `#60a5fa` |
+| `--m-border-divider` | `#eef0f3` | `#212325` |
+| `--m-border-divider-overlay` | `#eef0f3` | `#2f3134` |
+| `--m-text-primary` | `#0f172a` | `#f3f4f6` |
+| `--m-text-secondary` | `#475569` | `#a1a7b3` |
+| `--m-text-muted` | `#61666d` | `#959ba8` |
+| `--m-text-placeholder` | `#7e848b` | `#696f75` |
+| `--m-text-disabled` | `#b6bcc4` | `#5c6167` |
+| `--m-text-on-solid` | `#ffffff` | `#ffffff` |
+| `--m-text-on-solid-bright` | `#0f172a` | `#091426` |
+| `--m-text-on-deemphasised` | `#475569` | `#a1a7b3` |
+| `--m-text-link` | `#255dd7` | `#83b7f9` |
+| `--m-text-link-hover` | `#152e63` | `#cfe3fc` |
+| `--m-text-link-active` | `#152e63` | `#cfe3fc` |
 
 ## Interaction roles
 
@@ -164,175 +187,176 @@ Six roles, three channels each, six states each: interaction state is a token sl
 
 | State | Light bg | Light fg | Light border | Dark bg | Dark fg | Dark border |
 |---|---|---|---|---|---|---|
-| base | `#f4f3f2` | `#231f1c` | `#cac6c3` | `#191817` | `#efeeec` | `#4a4744` |
-| hover | `#ebeae9` | `#231f1c` | `#b7b3ae` | `#232221` | `#efeeec` | `#64605c` |
-| active | `#e4e2e0` | `#231f1c` | `#8a847f` | `#2a2928` | `#efeeec` | `#7e7a75` |
-| selected | `#e3eef6` | `#231f1c` | `#b5cee2` | `#172835` | `#efeeec` | `#2f5068` |
-| focus | `#f4f3f2` | `#231f1c` | `#4b7a9b` | `#191817` | `#efeeec` | `#8fc1e4` |
-| disabled | `#f4f3f2` | `#7f7a75` | `#dcdad8` | `#191817` | `#7e7a75` | `#32302f` |
+| base | `#f8f9fb` | `#0f172a` | `#cacfd5` | `#191a1b` | `#f3f4f6` | `#44484c` |
+| hover | `#eef0f3` | `#0f172a` | `#b6bcc4` | `#212325` | `#f3f4f6` | `#5c6167` |
+| active | `#e6e8ec` | `#0f172a` | `#7e848b` | `#282a2c` | `#f3f4f6` | `#777c82` |
+| selected | `#ebf2ff` | `#0f172a` | `#b7d3ff` | `#122842` | `#f3f4f6` | `#244c7d` |
+| focus | `#f8f9fb` | `#0f172a` | `#2563eb` | `#191a1b` | `#f3f4f6` | `#60a5fa` |
+| disabled | `#f8f9fb` | `#7e848b` | `#dee1e5` | `#191a1b` | `#777c82` | `#2f3134` |
 
 #### `accent`
 
 | State | Light bg | Light fg | Light border | Dark bg | Dark fg | Dark border |
 |---|---|---|---|---|---|---|
-| base | `#3e6d8d` | `#fcfcfb` | `#3e6d8d` | `#466c87` | `#fcfcfb` | `#466c87` |
-| hover | `#3b698a` | `#fcfcfb` | `#3b698a` | `#4a799a` | `#fcfcfb` | `#4a799a` |
-| active | `#283e4d` | `#fcfcfb` | `#283e4d` | `#3c627d` | `#fcfcfb` | `#3c627d` |
-| selected | `#283e4d` | `#fcfcfb` | `#b5cee2` | `#3c627d` | `#fcfcfb` | `#2f5068` |
-| focus | `#3e6d8d` | `#fcfcfb` | `#4b7a9b` | `#466c87` | `#fcfcfb` | `#8fc1e4` |
-| disabled | `#dcdad8` | `#7f7a75` | `#dcdad8` | `#32302f` | `#7e7a75` | `#32302f` |
+| base | `#2563eb` | `#ffffff` | `#2563eb` | `#60a5fa` | `#091426` | `#60a5fa` |
+| hover | `#1d4ed8` | `#ffffff` | `#1d4ed8` | `#7bb4fc` | `#091426` | `#7bb4fc` |
+| active | `#152e63` | `#ffffff` | `#152e63` | `#5599ed` | `#091426` | `#5599ed` |
+| selected | `#152e63` | `#ffffff` | `#b7d3ff` | `#5599ed` | `#091426` | `#244c7d` |
+| focus | `#2563eb` | `#ffffff` | `#ffffff` | `#60a5fa` | `#091426` | `#091426` |
+| disabled | `#dee1e5` | `#7e848b` | `#dee1e5` | `#2f3134` | `#777c82` | `#2f3134` |
 
 #### `danger`
 
 | State | Light bg | Light fg | Light border | Dark bg | Dark fg | Dark border |
 |---|---|---|---|---|---|---|
-| base | `#c9302d` | `#fcfcfb` | `#c9302d` | `#c9302d` | `#fcfcfb` | `#c9302d` |
-| hover | `#b91c1e` | `#fcfcfb` | `#b91c1e` | `#b91c1e` | `#fcfcfb` | `#b91c1e` |
-| active | `#621c18` | `#fcfcfb` | `#621c18` | `#9a211f` | `#fcfcfb` | `#9a211f` |
-| selected | `#621c18` | `#fcfcfb` | `#f4b8b0` | `#9a211f` | `#fcfcfb` | `#7f0f11` |
-| focus | `#c9302d` | `#fcfcfb` | `#4b7a9b` | `#c9302d` | `#fcfcfb` | `#8fc1e4` |
-| disabled | `#dcdad8` | `#7f7a75` | `#dcdad8` | `#32302f` | `#7e7a75` | `#32302f` |
+| base | `#c9302d` | `#ffffff` | `#c9302d` | `#c9302d` | `#ffffff` | `#c9302d` |
+| hover | `#b91c1e` | `#ffffff` | `#b91c1e` | `#b91c1e` | `#ffffff` | `#b91c1e` |
+| active | `#621c18` | `#ffffff` | `#621c18` | `#9a221f` | `#ffffff` | `#9a221f` |
+| selected | `#621c18` | `#ffffff` | `#fcbfb7` | `#9a221f` | `#ffffff` | `#7f0f11` |
+| focus | `#c9302d` | `#ffffff` | `#2563eb` | `#c9302d` | `#ffffff` | `#60a5fa` |
+| disabled | `#dee1e5` | `#7e848b` | `#dee1e5` | `#2f3134` | `#777c82` | `#2f3134` |
 
 #### `success`
 
 | State | Light bg | Light fg | Light border | Dark bg | Dark fg | Dark border |
 |---|---|---|---|---|---|---|
-| base | `#057c38` | `#fcfcfb` | `#057c38` | `#057c38` | `#fcfcfb` | `#057c38` |
-| hover | `#007a35` | `#fcfcfb` | `#007a35` | `#0e7f3b` | `#fcfcfb` | `#0e7f3b` |
-| active | `#1e3c25` | `#fcfcfb` | `#1e3c25` | `#136c33` | `#fcfcfb` | `#136c33` |
-| selected | `#1e3c25` | `#fcfcfb` | `#a7d7b0` | `#136c33` | `#fcfcfb` | `#125b2b` |
-| focus | `#057c38` | `#fcfcfb` | `#4b7a9b` | `#057c38` | `#fcfcfb` | `#8fc1e4` |
-| disabled | `#dcdad8` | `#7f7a75` | `#dcdad8` | `#32302f` | `#7e7a75` | `#32302f` |
+| base | `#057c38` | `#ffffff` | `#057c38` | `#057c38` | `#ffffff` | `#057c38` |
+| hover | `#10803c` | `#ffffff` | `#10803c` | `#0e7f3b` | `#ffffff` | `#0e7f3b` |
+| active | `#1e3c25` | `#ffffff` | `#1e3c25` | `#136c33` | `#ffffff` | `#136c33` |
+| selected | `#1e3c25` | `#ffffff` | `#aedeb7` | `#136c33` | `#ffffff` | `#125b2b` |
+| focus | `#057c38` | `#ffffff` | `#2563eb` | `#057c38` | `#ffffff` | `#60a5fa` |
+| disabled | `#dee1e5` | `#7e848b` | `#dee1e5` | `#2f3134` | `#777c82` | `#2f3134` |
 
 #### `warning`
 
 | State | Light bg | Light fg | Light border | Dark bg | Dark fg | Dark border |
 |---|---|---|---|---|---|---|
-| base | `#da950b` | `#231f1c` | `#da950b` | `#da950b` | `#231f1c` | `#da950b` |
-| hover | `#de9917` | `#231f1c` | `#de9917` | `#ebb15b` | `#231f1c` | `#ebb15b` |
-| active | `#ce8a00` | `#231f1c` | `#ce8a00` | `#ce8a00` | `#231f1c` | `#ce8a00` |
-| selected | `#ce8a00` | `#231f1c` | `#ffc467` | `#ce8a00` | `#231f1c` | `#563c13` |
-| focus | `#da950b` | `#231f1c` | `#4b7a9b` | `#da950b` | `#231f1c` | `#8fc1e4` |
-| disabled | `#dcdad8` | `#7f7a75` | `#dcdad8` | `#32302f` | `#7e7a75` | `#32302f` |
+| base | `#da950b` | `#0f172a` | `#da950b` | `#da950b` | `#091426` | `#da950b` |
+| hover | `#e6a125` | `#0f172a` | `#e6a125` | `#ebb15b` | `#091426` | `#ebb15b` |
+| active | `#ce8a00` | `#0f172a` | `#ce8a00` | `#ce8a00` | `#091426` | `#ce8a00` |
+| selected | `#ce8a00` | `#0f172a` | `#ffcb6e` | `#ce8a00` | `#091426` | `#563c14` |
+| focus | `#da950b` | `#0f172a` | `#2563eb` | `#da950b` | `#091426` | `#60a5fa` |
+| disabled | `#dee1e5` | `#7e848b` | `#dee1e5` | `#2f3134` | `#777c82` | `#2f3134` |
 
 #### `info`
 
 | State | Light bg | Light fg | Light border | Dark bg | Dark fg | Dark border |
 |---|---|---|---|---|---|---|
-| base | `#1479b0` | `#fcfcfb` | `#1479b0` | `#1479b0` | `#fcfcfb` | `#1479b0` |
-| hover | `#006ba1` | `#fcfcfb` | `#006ba1` | `#1c6b99` | `#fcfcfb` | `#1c6b99` |
-| active | `#183e56` | `#fcfcfb` | `#183e56` | `#146694` | `#fcfcfb` | `#146694` |
-| selected | `#183e56` | `#fcfcfb` | `#a5d1f0` | `#146694` | `#fcfcfb` | `#0a547c` |
-| focus | `#1479b0` | `#fcfcfb` | `#4b7a9b` | `#1479b0` | `#fcfcfb` | `#8fc1e4` |
-| disabled | `#dcdad8` | `#7f7a75` | `#dcdad8` | `#32302f` | `#7e7a75` | `#32302f` |
+| base | `#1479b0` | `#ffffff` | `#1479b0` | `#1479b0` | `#ffffff` | `#1479b0` |
+| hover | `#006ba1` | `#ffffff` | `#006ba1` | `#1c6b99` | `#ffffff` | `#1c6b99` |
+| active | `#183e56` | `#ffffff` | `#183e56` | `#146694` | `#ffffff` | `#146694` |
+| selected | `#183e56` | `#ffffff` | `#acd8f7` | `#146694` | `#ffffff` | `#0a547c` |
+| focus | `#1479b0` | `#ffffff` | `#2563eb` | `#1479b0` | `#ffffff` | `#60a5fa` |
+| disabled | `#dee1e5` | `#7e848b` | `#dee1e5` | `#2f3134` | `#777c82` | `#2f3134` |
 
 ## Component surfaces
 
-Named parts that earn their own slots because two consumers both need them and neither should invent them. Cards, controls, overlays, and modals pair a 0.5 px warm surface ring with diffused elevation, while flat rows, table cells, full-width bands, and viewport-docked sheets cast nothing.
+Named parts that earn their own slots because two consumers both need them and neither should invent them. Cards, floating rails, controls, overlays, and modals pair a 0.5 px surface ring with diffused elevation, while flat rows, table cells, full-width bands, and viewport-docked sheets cast nothing.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--m-rows-bg` | `#fcfcfb` | `#161413` |
-| `--m-rows-head-bg` | `#f4f3f2` | `#191817` |
-| `--m-rows-head-fg` | `#605c58` | `#b7b2ae` |
-| `--m-rows-foot-bg` | `#f4f3f2` | `#191817` |
-| `--m-rows-foot-fg` | `#605c58` | `#b7b2ae` |
-| `--m-rows-stripe-bg` | `#f8f7f7` | `#0d0c0c` |
-| `--m-rows-hover-bg` | `#ebeae9` | `#232221` |
-| `--m-rows-selected-bg` | `#e3eef6` | `#172835` |
-| `--m-rows-selected-border` | `#b5cee2` | `#2f5068` |
-| `--m-rows-cursor-bg` | `#e4e2e0` | `#2a2928` |
-| `--m-rows-cursor-bar` | `#4b7a9b` | `#8fc1e4` |
-| `--m-rows-border` | `#ebeae9` | `#232221` |
-| `--m-tabs-bar-bg` | `#f4f3f2` | `#191817` |
-| `--m-tabs-segmented-bg` | `#ebeae9` | `#232221` |
-| `--m-tabs-bg` | `#f4f3f2` | `#191817` |
-| `--m-tabs-fg` | `#605c58` | `#b7b2ae` |
-| `--m-tabs-active-bg` | `#fcfcfb` | `#161413` |
-| `--m-tabs-active-fg` | `#231f1c` | `#efeeec` |
-| `--m-tabs-active-bar` | `#4b7a9b` | `#8fc1e4` |
-| `--m-scrollbar-track` | `#f4f3f2` | `#191817` |
-| `--m-scrollbar-thumb` | `#d4d2cf` | `#3c3a38` |
-| `--m-scrollbar-thumb-hover` | `#cac6c3` | `#4a4744` |
-| `--m-editor-caret` | `#231f1c` | `#efeeec` |
-| `--m-editor-selection` | `#d6e6f2` | `#172835` |
-| `--m-drop-target` | `#4b7a9b26` | `#4b7a9b26` |
-| `--m-drag-border` | `#7ca6c5` | `#4a799a` |
-| `--m-skeleton` | `#ebeae9` | `#232221` |
-| `--m-progress-track` | `#cac6c3` | `#32302f` |
-| `--m-progress-bar` | `#3e6d8d` | `#466c87` |
-| `--m-slider-track` | `#dcdad8` | `#32302f` |
-| `--m-slider-thumb` | `#3e6d8d` | `#466c87` |
-| `--m-mark-not-run` | `#7f7a75` | `#7e7a75` |
-| `--m-mark-running` | `#4b7a9b` | `#8fc1e4` |
+| `--m-rows-bg` | `#ffffff` | `#171a21` |
+| `--m-rows-head-bg` | `#f8f9fb` | `#191a1b` |
+| `--m-rows-head-fg` | `#475569` | `#a1a7b3` |
+| `--m-rows-foot-bg` | `#f8f9fb` | `#191a1b` |
+| `--m-rows-foot-fg` | `#475569` | `#a1a7b3` |
+| `--m-rows-stripe-bg` | `#fbfcfd` | `#121314` |
+| `--m-rows-hover-bg` | `#eef0f3` | `#212325` |
+| `--m-rows-selected-bg` | `#ebf2ff` | `#122842` |
+| `--m-rows-selected-border` | `#b7d3ff` | `#244c7d` |
+| `--m-rows-cursor-bg` | `#e6e8ec` | `#282a2c` |
+| `--m-rows-cursor-bar` | `#2563eb` | `#60a5fa` |
+| `--m-rows-border` | `#eef0f3` | `#212325` |
+| `--m-tabs-bar-bg` | `#f8f9fb` | `#191a1b` |
+| `--m-tabs-segmented-bg` | `#eef0f3` | `#212325` |
+| `--m-tabs-bg` | `#f8f9fb` | `#191a1b` |
+| `--m-tabs-fg` | `#475569` | `#a1a7b3` |
+| `--m-tabs-active-bg` | `#ffffff` | `#171a21` |
+| `--m-tabs-active-fg` | `#0f172a` | `#f3f4f6` |
+| `--m-tabs-active-bar` | `#2563eb` | `#60a5fa` |
+| `--m-scrollbar-track` | `#f8f9fb` | `#191a1b` |
+| `--m-scrollbar-thumb` | `#d6dadf` | `#373a3e` |
+| `--m-scrollbar-thumb-hover` | `#cacfd5` | `#44484c` |
+| `--m-editor-caret` | `#0f172a` | `#f3f4f6` |
+| `--m-editor-selection` | `#dceaff` | `#122842` |
+| `--m-drop-target` | `#2563eb26` | `#2563eb26` |
+| `--m-drag-border` | `#7da7f8` | `#396eae` |
+| `--m-skeleton` | `#eef0f3` | `#212325` |
+| `--m-progress-track` | `#cacfd5` | `#373a3e` |
+| `--m-progress-bar` | `#2563eb` | `#60a5fa` |
+| `--m-slider-track` | `#dee1e5` | `#2f3134` |
+| `--m-slider-thumb` | `#2563eb` | `#60a5fa` |
+| `--m-mark-not-run` | `#7e848b` | `#777c82` |
+| `--m-mark-running` | `#2563eb` | `#60a5fa` |
 | `--m-mark-ok` | `#218a45` | `#218a45` |
 | `--m-mark-failed` | `#c9302d` | `#ff9083` |
-| `--m-mark-stale` | `#9e6300` | `#da950b` |
-| `--m-keycap-on-solid-rule` | `#c3d1da` | `#c5d1d8` |
-| `--m-keycap-on-solid-foot` | `#fcfcfb` | `#fcfcfb` |
-| `--m-column-shading-numeric-ink` | `#0a612e` | `#6fd087` |
-| `--m-column-shading-text-ink` | `#0a567c` | `#78c3f7` |
-| `--m-column-shading-temporal-ink` | `#56468c` | `#b5acd9` |
+| `--m-mark-stale` | `#a66900` | `#da950b` |
+| `--m-keycap-on-solid-rule` | `#bed0f9` | `#234066` |
+| `--m-keycap-on-solid-foot` | `#ffffff` | `#091426` |
+| `--m-column-shading-numeric-ink` | `#106337` | `#6fd087` |
+| `--m-column-shading-text-ink` | `#075985` | `#78c3f7` |
+| `--m-column-shading-temporal-ink` | `#514490` | `#b7afde` |
 | `--m-column-shading-place-ink` | `#803922` | `#fd9e84` |
-| `--m-column-shading-sentinel-ink` | `#7c5008` | `#ebb15b` |
-| `--m-column-shading-sentinel-fill` | `#ffdd9a` | `#3a2709` |
-| `--m-column-shading-numeric-wash` | `#f3f7f4` | `#171b16` |
-| `--m-column-shading-text-wash` | `#f3f7f8` | `#161a1c` |
-| `--m-column-shading-temporal-wash` | `#f6f5f8` | `#1c191e` |
+| `--m-column-shading-sentinel-ink` | `#7c520c` | `#ebb15b` |
+| `--m-column-shading-sentinel-fill` | `#ffda92` | `#3a270a` |
+| `--m-column-shading-numeric-wash` | `#f6faf8` | `#181e1a` |
+| `--m-column-shading-text-wash` | `#f6fafc` | `#17202a` |
+| `--m-column-shading-temporal-wash` | `#f9f8fc` | `#1d1f2b` |
 | `--m-column-shading-numeric-accent` | `#218a45` | `#219047` |
 | `--m-column-shading-text-accent` | `#3f93cb` | `#4a9cd4` |
 | `--m-column-shading-temporal-accent` | `#6a55b8` | `#7c63d6` |
-| `--m-column-shading-place-wash` | `#f8f4f2` | `#221714` |
+| `--m-column-shading-place-wash` | `#fbf7f6` | `#231a18` |
 | `--m-column-shading-place-accent` | `#923719` | `#e04e24` |
-| `--m-column-shading-source-wash` | `#ddeffc` | `#04293f` |
+| `--m-column-shading-source-wash` | `#d3eeff` | `#052a40` |
 | `--m-column-shading-source-bar` | `#1479b0` | `#78c3f7` |
-| `--m-column-shading-preview-wash` | `#ffe9ba` | `#2b2011` |
-| `--m-column-shading-preview-bar` | `#9e6300` | `#ebb15b` |
-| `--m-column-shading-invalid-wash` | `#fed6d1` | `#590001` |
+| `--m-column-shading-preview-wash` | `#ffefc7` | `#2c2112` |
+| `--m-column-shading-preview-bar` | `#a66900` | `#ebb15b` |
+| `--m-column-shading-invalid-wash` | `#ffdcd7` | `#5a0001` |
 | `--m-column-shading-numeric-bar-fill` | `#218a45` | `#219047` |
 | `--m-column-shading-numeric-bar-stroke` | `#057c38` | `#6fd087` |
-| `--m-column-shading-categorical-bar-fill` | `#cde7fb` | `#003755` |
+| `--m-column-shading-categorical-bar-fill` | `#d3eeff` | `#003755` |
 | `--m-column-shading-temporal-bar-fill` | `#6a55b8` | `#7c63d6` |
 | `--m-column-shading-text-bar-fill` | `#3f93cb` | `#4a9cd4` |
 | `--m-column-shading-place-bar-fill` | `#923719` | `#e04e24` |
-| `--m-column-shading-other-hatch` | `#dcdad8` | `#32302f` |
-| `--m-stage-acquire-fg` | `#3b698a` | `#8fc1e4` |
-| `--m-stage-acquire-bg` | `#e3eef6` | `#172835` |
-| `--m-stage-acquire-border` | `#9dbdd5` | `#3c627d` |
-| `--m-stage-shape-fg` | `#56468c` | `#b5acd9` |
-| `--m-stage-shape-bg` | `#eae8f3` | `#262230` |
-| `--m-stage-shape-border` | `#bab1dd` | `#625499` |
+| `--m-column-shading-other-hatch` | `#dee1e5` | `#2f3134` |
+| `--m-stage-acquire-fg` | `#255dd7` | `#83b7f9` |
+| `--m-stage-acquire-bg` | `#ebf2ff` | `#122842` |
+| `--m-stage-acquire-border` | `#9fc0ff` | `#2f5c92` |
+| `--m-stage-shape-fg` | `#514490` | `#b7afde` |
+| `--m-stage-shape-bg` | `#edebf6` | `#27273b` |
+| `--m-stage-shape-border` | `#bcb3df` | `#62559d` |
 | `--m-stage-join-fg` | `#4b3718` | `#ebb15b` |
-| `--m-stage-join-bg` | `#ffe9ba` | `#2b2011` |
-| `--m-stage-join-border` | `#efb256` | `#6a4c1d` |
-| `--m-stage-model-fg` | `#007a35` | `#6fd087` |
-| `--m-stage-model-bg` | `#e1f1e3` | `#142b19` |
-| `--m-stage-model-border` | `#88c895` | `#136c33` |
-| `--m-stage-publish-fg` | `#006ca2` | `#78c3f7` |
-| `--m-stage-publish-bg` | `#ddeffc` | `#04293f` |
-| `--m-stage-publish-border` | `#8ac0e6` | `#146694` |
-| `--m-stage-custom-fg` | `#605c58` | `#b7b2ae` |
-| `--m-stage-custom-bg` | `#ebeae9` | `#232221` |
-| `--m-stage-custom-border` | `#cac6c3` | `#4a4744` |
-| `--m-sidebar-bg` | `#f8f7f7` | `#0d0c0c` |
-| `--m-sidebar-border` | `#d4d2cf` | `#3c3a38` |
-| `--m-title-bar-bg` | `#e6e4e1` | `#080706` |
-| `--m-status-bar-bg` | `#e6e4e1` | `#080706` |
-| `--m-tiles-bg` | `#e6e4e1` | `#080706` |
-| `--m-group-box-bg` | `#f4f3f2` | `#191817` |
-| `--m-group-box-title-fg` | `#605c58` | `#b7b2ae` |
-| `--m-description-label-bg` | `#f4f3f2` | `#191817` |
-| `--m-description-label-fg` | `#605c58` | `#b7b2ae` |
-| `--m-accordion-bg` | `#fcfcfb` | `#161413` |
-| `--m-accordion-hover-bg` | `#ebeae9` | `#232221` |
-| `--m-popover-bg` | `#fcfcfb` | `#232221` |
-| `--m-window-border` | `#d4d2cf` | `#3c3a38` |
-| `--m-shadow-card` | `0px 0px 0px 0.5px #231f1c17, 0px 1px 1px -1px #231f1c1c, 0px 2px 4px 0px #231f1c0d` | `0px 0px 0px 0.5px #efeeec1c, 0px 1px 2px 0px #00000070` |
-| `--m-shadow-card-hover` | `0px 0px 0px 0.5px #231f1c24, 0px 4px 10px -2px #231f1c1c, 0px 1px 2px 0px #231f1c0d` | `0px 0px 0px 0.5px #efeeec2b, 0px 3px 8px 0px #00000085` |
-| `--m-shadow-control` | `0px 0px 0px 0.5px #231f1c1a, 0px 1px 1px -1px #231f1c17, 0px 1px 2px 0px #231f1c0a` | `0px 0px 0px 0.5px #efeeec1c, 0px 1px 2px 0px #00000066` |
-| `--m-shadow-control-hover` | `0px 0px 0px 0.5px #231f1c29, 0px 2px 4px 0px #231f1c14` | `0px 0px 0px 0.5px #efeeec2e, 0px 1px 3px 0px #00000075` |
-| `--m-shadow-overlay` | `0px 0px 0px 0.5px #231f1c1c, 0px 12px 32px -8px #231f1c2b, 0px 2px 6px -2px #231f1c0f` | `0px 0px 0px 0.5px #efeeec24, 0px 12px 32px -8px #000000a3` |
-| `--m-shadow-modal` | `0px 0px 0px 0.5px #231f1c1f, 0px 24px 52px -12px #231f1c3d, 0px 4px 12px -2px #231f1c14` | `0px 0px 0px 0.5px #efeeec29, 0px 24px 56px -12px #000000bd` |
+| `--m-stage-join-bg` | `#ffefc7` | `#2c2112` |
+| `--m-stage-join-border` | `#f6b95d` | `#6a4c1d` |
+| `--m-stage-model-fg` | `#10803c` | `#6fd087` |
+| `--m-stage-model-bg` | `#e7f7e9` | `#142c1a` |
+| `--m-stage-model-border` | `#8fcf9c` | `#136c33` |
+| `--m-stage-publish-fg` | `#0473a9` | `#78c3f7` |
+| `--m-stage-publish-bg` | `#e3f5ff` | `#052a40` |
+| `--m-stage-publish-border` | `#91c7ee` | `#146694` |
+| `--m-stage-custom-fg` | `#60656b` | `#b0b4b9` |
+| `--m-stage-custom-bg` | `#eef0f3` | `#212325` |
+| `--m-stage-custom-border` | `#cacfd5` | `#44484c` |
+| `--m-sidebar-bg` | `#f8f9fb` | `#16181e` |
+| `--m-sidebar-border` | `#d6dadf` | `#373a3e` |
+| `--m-title-bar-bg` | `#ffffff` | `#111317` |
+| `--m-status-bar-bg` | `#ffffff` | `#111317` |
+| `--m-tiles-bg` | `#ffffff` | `#111317` |
+| `--m-group-box-bg` | `#f8f9fb` | `#191a1b` |
+| `--m-group-box-title-fg` | `#475569` | `#a1a7b3` |
+| `--m-description-label-bg` | `#f8f9fb` | `#191a1b` |
+| `--m-description-label-fg` | `#475569` | `#a1a7b3` |
+| `--m-accordion-bg` | `#ffffff` | `#171a21` |
+| `--m-accordion-hover-bg` | `#eef0f3` | `#212325` |
+| `--m-popover-bg` | `#ffffff` | `#1b1f27` |
+| `--m-window-border` | `#d6dadf` | `#373a3e` |
+| `--m-shadow-card` | `0px 0px 0px 0.5px #0f172a17, 0px 1px 1px -1px #0f172a1c, 0px 2px 4px 0px #0f172a0d` | `0px 0px 0px 0.5px #f3f4f61c, 0px 1px 2px 0px #00000070` |
+| `--m-shadow-card-hover` | `0px 0px 0px 0.5px #0f172a24, 0px 4px 10px -2px #0f172a1c, 0px 1px 2px 0px #0f172a0d` | `0px 0px 0px 0.5px #f3f4f62b, 0px 3px 8px 0px #00000085` |
+| `--m-shadow-control` | `0px 0px 0px 0.5px #0f172a1a, 0px 1px 1px -1px #0f172a17, 0px 1px 2px 0px #0f172a0a` | `0px 0px 0px 0.5px #f3f4f61c, 0px 1px 2px 0px #00000066` |
+| `--m-shadow-control-hover` | `0px 0px 0px 0.5px #0f172a29, 0px 2px 4px 0px #0f172a14` | `0px 0px 0px 0.5px #f3f4f62e, 0px 1px 3px 0px #00000075` |
+| `--m-shadow-floating-panel` | `0px 0px 0px 0.5px #0f172a14, 0px 4px 16px 0px #0f172a0f` | `0px 0px 0px 0.5px #f3f4f61c, 0px 6px 24px 0px #00000073` |
+| `--m-shadow-overlay` | `0px 0px 0px 0.5px #0f172a1c, 0px 12px 32px -8px #0f172a2b, 0px 2px 6px -2px #0f172a0f` | `0px 0px 0px 0.5px #f3f4f624, 0px 12px 32px -8px #000000a3` |
+| `--m-shadow-modal` | `0px 0px 0px 0.5px #0f172a1f, 0px 24px 52px -12px #0f172a3d, 0px 4px 12px -2px #0f172a14` | `0px 0px 0px 0.5px #f3f4f629, 0px 24px 56px -12px #000000bd` |
 
 ## Box model
 
@@ -344,6 +368,7 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 | `--m-radius-chip` | `5px` |
 | `--m-radius-control` | `6px` |
 | `--m-radius-panel` | `10px` |
+| `--m-radius-floating-panel` | `14px` |
 | `--m-radius-full` | `9999px` |
 | `--m-space-0` | `0px` |
 | `--m-space-1` | `2px` |
@@ -369,6 +394,7 @@ Stated once, in logical pixels, and mode-invariant throughout. The spacing ladde
 | `--m-popover-width` | `240px` |
 | `--m-band-height` | `36px` |
 | `--m-list-inset` | `4px` |
+| `--m-floating-inset` | `12px` |
 | `--m-row-dense` | `20px` |
 | `--m-row-grid` | `24px` |
 | `--m-row-preview` | `36px` |
@@ -446,27 +472,27 @@ Every ratio below is computed by `validate::contrast` — WCAG 2.x relative lumi
 
 | Slot | Floor | app | raised | sunken | overlay | sidebar | header |
 |---|---|---|---|---|---|---|---|
-| primary | 4.5 | 15.69 | 15.93 | 14.76 | 15.93 | 15.29 | 14.76 |
-| secondary | 4.5 | 6.36 | 6.45 | 5.98 | 6.45 | 6.20 | 5.98 |
-| link | 4.5 | 5.64 | 5.72 | 5.30 | 5.72 | 5.50 | 5.30 |
-| link-hover | 4.5 | 10.68 | 10.84 | 10.04 | 10.84 | 10.41 | 10.04 |
-| link-active | 4.5 | 10.68 | 10.84 | 10.04 | 10.84 | 10.41 | 10.04 |
-| muted | 4.5 | 5.71 | 5.80 | 5.37 | 5.80 | 5.57 | 5.37 |
-| placeholder | 3 | 3.54 | 3.60 | 3.33 | 3.60 | 3.45 | 3.33 |
-| disabled | exempt | 2.00 | 2.03 | 1.88 | 2.03 | 1.95 | 1.88 |
+| primary | 4.5 | 17.85 | 17.85 | 16.07 | 17.85 | 16.95 | 16.95 |
+| secondary | 4.5 | 7.58 | 7.58 | 6.82 | 7.58 | 7.19 | 7.19 |
+| link | 4.5 | 5.79 | 5.79 | 5.21 | 5.79 | 5.50 | 5.50 |
+| link-hover | 4.5 | 13.10 | 13.10 | 11.79 | 13.10 | 12.44 | 12.44 |
+| link-active | 4.5 | 13.10 | 13.10 | 11.79 | 13.10 | 12.44 | 12.44 |
+| muted | 4.5 | 5.79 | 5.79 | 5.21 | 5.79 | 5.49 | 5.49 |
+| placeholder | 3 | 3.78 | 3.78 | 3.40 | 3.78 | 3.59 | 3.59 |
+| disabled | exempt | 1.91 | 1.91 | 1.72 | 1.91 | 1.82 | 1.82 |
 
 ### Text ink — dark mode
 
 | Slot | Floor | app | raised | sunken | overlay | sidebar | header |
 |---|---|---|---|---|---|---|---|
-| primary | 4.5 | 16.83 | 15.84 | 16.85 | 13.70 | 16.85 | 15.29 |
-| secondary | 4.5 | 9.29 | 8.74 | 9.30 | 7.56 | 9.30 | 8.44 |
-| link | 4.5 | 10.14 | 9.55 | 10.15 | 8.26 | 10.15 | 9.22 |
-| link-hover | 4.5 | 15.37 | 14.47 | 15.39 | 12.51 | 15.39 | 13.97 |
-| link-active | 4.5 | 15.37 | 14.47 | 15.39 | 12.51 | 15.39 | 13.97 |
-| muted | 4.5 | 6.83 | 6.43 | 6.84 | 5.56 | 6.84 | 6.21 |
-| placeholder | 3 | 3.76 | 3.54 | 3.76 | 3.06 | 3.76 | 3.41 |
-| disabled | exempt | 3.13 | 2.95 | 3.13 | 2.55 | 3.13 | 2.85 |
+| primary | 4.5 | 16.90 | 15.82 | 17.43 | 15.00 | 16.12 | 16.12 |
+| secondary | 4.5 | 7.70 | 7.21 | 7.94 | 6.84 | 7.35 | 7.35 |
+| link | 4.5 | 8.95 | 8.38 | 9.23 | 7.95 | 8.54 | 8.54 |
+| link-hover | 4.5 | 14.21 | 13.30 | 14.66 | 12.62 | 13.56 | 13.56 |
+| link-active | 4.5 | 14.21 | 13.30 | 14.66 | 12.62 | 13.56 | 13.56 |
+| muted | 4.5 | 6.67 | 6.24 | 6.88 | 5.92 | 6.36 | 6.36 |
+| placeholder | 3 | 3.66 | 3.43 | 3.77 | 3.25 | 3.49 | 3.49 |
+| disabled | exempt | 2.98 | 2.79 | 3.07 | 2.64 | 2.84 | 2.84 |
 
 `disabled` carries no floor because WCAG exempts disabled controls; the gate holds it to rank order instead — quieter than `placeholder`, and never louder than the slot above it.
 
@@ -476,12 +502,12 @@ A role's foreground against its own background, floor `4.5`. The `focus` state r
 
 | Role | Light base | Light hover | Light active | Light selected | Dark base | Dark hover | Dark active | Dark selected |
 |---|---|---|---|---|---|---|---|---|
-| `neutral` | 14.76 | 13.61 | 12.66 | 13.88 | 15.29 | 13.70 | 12.52 | 13.02 |
-| `accent` | 5.42 | 5.72 | 10.84 | 10.84 | 5.45 | 4.55 | 6.32 | 6.32 |
-| `danger` | 5.19 | 6.30 | 12.04 | 12.04 | 5.19 | 6.30 | 7.83 | 7.83 |
-| `success` | 5.18 | 5.33 | 11.84 | 11.84 | 5.18 | 4.97 | 6.35 | 6.35 |
-| `warning` | 6.45 | 6.75 | 5.65 | 5.65 | 6.45 | 8.54 | 5.65 | 5.65 |
-| `info` | 4.66 | 5.65 | 10.98 | 10.98 | 4.66 | 5.66 | 6.09 | 6.09 |
+| `neutral` | 16.95 | 15.64 | 14.55 | 15.88 | 15.84 | 14.33 | 13.09 | 13.55 |
+| `accent` | 5.17 | 6.70 | 13.10 | 13.10 | 7.25 | 8.58 | 6.29 | 6.29 |
+| `danger` | 5.32 | 6.47 | 12.36 | 12.36 | 5.32 | 6.47 | 8.01 | 8.01 |
+| `success` | 5.32 | 5.03 | 12.15 | 12.15 | 5.32 | 5.10 | 6.52 | 6.52 |
+| `warning` | 7.04 | 8.07 | 6.17 | 6.17 | 7.27 | 9.63 | 6.37 | 6.37 |
+| `info` | 4.78 | 5.80 | 11.28 | 11.28 | 4.78 | 5.81 | 6.25 | 6.25 |
 
 ### Findable boundaries
 
@@ -491,30 +517,30 @@ The line that identifies a control, and the ring that says where focus is. Floor
 
 | Token | app | raised | sunken | overlay | sidebar | header |
 |---|---|---|---|---|---|---|
-| `--m-border-control` | 3.54 | 3.60 | 3.33 | 3.60 | 3.45 | 3.33 |
-| `--m-border-focus` | 4.42 | 4.49 | 4.16 | 4.49 | 4.31 | 4.16 |
+| `--m-border-control` | 3.78 | 3.78 | 3.40 | 3.78 | 3.59 | 3.59 |
+| `--m-border-focus` | 5.17 | 5.17 | 4.65 | 5.17 | 4.91 | 4.91 |
 
 #### Dark
 
 | Token | app | raised | sunken | overlay | sidebar | header |
 |---|---|---|---|---|---|---|
-| `--m-border-control` | 4.58 | 4.31 | 4.58 | 3.73 | 4.58 | 4.16 |
-| `--m-border-focus` | 10.14 | 9.55 | 10.15 | 8.26 | 10.15 | 9.22 |
+| `--m-border-control` | 4.42 | 4.14 | 4.56 | 3.92 | 4.22 | 4.22 |
+| `--m-border-focus` | 7.31 | 6.85 | 7.54 | 6.49 | 6.98 | 6.98 |
 
 ### Chart series on the chart surface
 
-Floor `3`, with three deliberate exceptions. Gold, teal and orange sit in a documented relief band between 2 and 3 — the gate holds them *inside* that band from both sides, so drifting up out of it fails just as loudly as drifting down. They are legible because a chart labels its series directly, not because the fill clears a text floor.
+Floor `3`, with two deliberate exceptions. Gold and teal sit in a documented relief band between 2 and 3 — the gate holds them *inside* that band from both sides, so drifting up out of it fails just as loudly as drifting down. They are legible because a chart labels its series directly, not because the fill clears a text floor. On the pure white Crisp Studio surface, orange (`--m-cat-6`) clears `3`.
 
 | Slot | Light | Dark |
 |---|---|---|
-| `--m-cat-1` | 4.06 | 4.75 |
-| `--m-cat-2` | 2.35 (relief) | 6.06 |
-| `--m-cat-3` | 2.82 (relief) | 6.35 |
-| `--m-cat-4` | 5.14 | 3.96 |
-| `--m-cat-5` | 5.68 | 4.09 |
-| `--m-cat-6` | 2.95 (relief) | 3.91 |
-| `--m-cat-7` | 3.68 | 4.49 |
-| `--m-cat-8` | 3.65 | 4.90 |
+| `--m-cat-1` | 4.16 | 4.50 |
+| `--m-cat-2` | 2.42 (relief) | 5.75 |
+| `--m-cat-3` | 2.89 (relief) | 6.02 |
+| `--m-cat-4` | 5.28 | 3.75 |
+| `--m-cat-5` | 5.83 | 3.88 |
+| `--m-cat-6` | 3.02 | 3.71 |
+| `--m-cat-7` | 3.77 | 4.26 |
+| `--m-cat-8` | 3.74 | 4.65 |
 
 ### Ink on a deemphasised mark
 
@@ -522,14 +548,14 @@ Floor `3`, with three deliberate exceptions. Gold, teal and orange sit in a docu
 
 | Slot | Light | Dark |
 |---|---|---|
-| `--m-cat-1` | 5.01 | 6.99 |
-| `--m-cat-2` | 5.51 | 6.48 |
-| `--m-cat-3` | 5.33 | 6.50 |
-| `--m-cat-4` | 4.82 | 7.20 |
-| `--m-cat-5` | 4.89 | 7.05 |
-| `--m-cat-6` | 5.28 | 7.17 |
-| `--m-cat-7` | 5.13 | 6.94 |
-| `--m-cat-8` | 5.16 | 6.79 |
+| `--m-cat-1` | 5.84 | 5.67 |
+| `--m-cat-2` | 6.43 | 5.36 |
+| `--m-cat-3` | 6.23 | 5.27 |
+| `--m-cat-4` | 5.64 | 5.94 |
+| `--m-cat-5` | 5.71 | 5.75 |
+| `--m-cat-6` | 6.19 | 5.94 |
+| `--m-cat-7` | 6.02 | 5.69 |
+| `--m-cat-8` | 6.05 | 5.59 |
 
 ### Column shading
 
@@ -537,14 +563,14 @@ Each kind's cell ink and sentinel ink on their column washes and pill fills, flo
 
 | Pair | Light | Dark |
 |---|---|---|
-| numeric ink on numeric wash | 7.03 | 9.17 |
-| text ink on text wash | 7.39 | 9.13 |
-| temporal ink on temporal wash | 7.30 | 8.17 |
-| place ink on place wash | 7.61 | 8.66 |
-| text ink on source wash | 6.77 | 7.85 |
-| text ink on preview wash | 6.69 | 8.31 |
-| text ink on invalid wash | 5.98 | 7.68 |
-| sentinel ink on sentinel fill | 5.34 | 7.44 |
+| numeric ink on numeric wash | 6.97 | 8.91 |
+| text ink on text wash | 7.20 | 8.58 |
+| temporal ink on temporal wash | 7.70 | 7.95 |
+| place ink on place wash | 7.81 | 8.44 |
+| text ink on source wash | 6.28 | 7.76 |
+| text ink on preview wash | 6.64 | 8.21 |
+| text ink on invalid wash | 5.93 | 7.63 |
+| sentinel ink on sentinel fill | 5.11 | 7.44 |
 
 ### Stage pills
 
@@ -552,12 +578,12 @@ Each Protocol stage's word on its pill fill, floor `4.5` (`tests/chrome_gate.rs`
 
 | Stage | Light | Dark |
 |---|---|---|
-| `--m-stage-acquire-fg` on `--m-stage-acquire-bg` | 4.99 | 7.85 |
-| `--m-stage-shape-fg` on `--m-stage-shape-bg` | 6.54 | 7.29 |
-| `--m-stage-join-fg` on `--m-stage-join-bg` | 9.48 | 8.33 |
-| `--m-stage-model-fg` on `--m-stage-model-bg` | 4.67 | 7.95 |
-| `--m-stage-publish-fg` on `--m-stage-publish-bg` | 4.86 | 7.85 |
-| `--m-stage-custom-fg` on `--m-stage-custom-bg` | 5.52 | 7.56 |
+| `--m-stage-acquire-fg` on `--m-stage-acquire-bg` | 5.15 | 7.18 |
+| `--m-stage-shape-fg` on `--m-stage-shape-bg` | 6.91 | 7.09 |
+| `--m-stage-join-fg` on `--m-stage-join-bg` | 9.91 | 8.23 |
+| `--m-stage-model-fg` on `--m-stage-model-bg` | 4.52 | 7.86 |
+| `--m-stage-publish-fg` on `--m-stage-publish-bg` | 4.66 | 7.76 |
+| `--m-stage-custom-fg` on `--m-stage-custom-bg` | 5.15 | 7.57 |
 
 ## Density bindings
 

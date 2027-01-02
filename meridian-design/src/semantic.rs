@@ -51,12 +51,29 @@ const BLACK: Rgba = Rgba::from_u8(0x00, 0x00, 0x00, 0xff);
 const PLACE_INK_LIGHT: Rgba = Rgba::from_u8(0x80, 0x39, 0x22, 0xff);
 const PLACE_INK_DARK: Rgba = Rgba::from_u8(0xfd, 0x9e, 0x84, 0xff);
 
-/// The frame's own two tones. Neither is a step of the grey scale: light sits
-/// between steps 3 and 4, and dark sits under step 1, which is the darkest the
-/// scale has and is too close to the raised plane to separate a region from it
-/// without a rule.
-const FRAME_LIGHT: Rgba = Rgba::from_u8(0xe6, 0xe4, 0xe1, 0xff);
-const FRAME_DARK: Rgba = Rgba::from_u8(0x08, 0x07, 0x06, 0xff);
+/// Crisp Studio recessed, floating-rail, overlay, Cobalt hover, dark Cobalt
+/// foreground, and map backdrop anchors (ADR 0004 / ADR 0007 2027-01-02
+/// update). Stated once here so the semantic layer and its emitters never
+/// scatter literals.
+const SUNKEN_LIGHT: Rgba = Rgba::from_u8(0xf1, 0xf3, 0xf7, 0xff); // #f1f3f7
+const SUNKEN_DARK: Rgba = Rgba::from_u8(0x0d, 0x0f, 0x13, 0xff); // #0d0f13
+const SIDEBAR_DARK: Rgba = Rgba::from_u8(0x16, 0x18, 0x1e, 0xff); // #16181e
+const OVERLAY_DARK: Rgba = Rgba::from_u8(0x1b, 0x1f, 0x27, 0xff); // #1b1f27
+const COBALT_HOVER_LIGHT: Rgba = Rgba::from_u8(0x1d, 0x4e, 0xd8, 0xff); // #1d4ed8
+const COBALT_HOVER_DARK: Rgba = Rgba::from_u8(0x7b, 0xb4, 0xfc, 0xff); // #7bb4fc
+const ON_COBALT_DARK: Rgba = Rgba::from_u8(0x09, 0x14, 0x26, 0xff); // #091426
+
+/// Achromatic neutral at the luminance of dark `surfaces.raised` (`#171a21`),
+/// used when blending the 6% resting green and warm terracotta column washes so
+/// dark's cool blue-charcoal tint does not shift them off their hue families.
+const NEUTRAL_RAISED_DARK: Rgba = Rgba::from_u8(0x17, 0x17, 0x17, 0xff); // #171717
+
+const MAP_OCEAN_LIGHT: Rgba = Rgba::from_u8(0xf8, 0xfa, 0xfd, 0xff); // #f8fafd
+const MAP_LAND_LIGHT: Rgba = Rgba::from_u8(0xe6, 0xeb, 0xf2, 0xff); // #e6ebf2
+const MAP_STROKE_LIGHT: Rgba = Rgba::from_u8(0xff, 0xff, 0xff, 0xff); // #ffffff
+const MAP_OCEAN_DARK: Rgba = Rgba::from_u8(0x12, 0x15, 0x1c, 0xff); // #12151c
+const MAP_LAND_DARK: Rgba = Rgba::from_u8(0x24, 0x29, 0x34, 0xff); // #242934
+const MAP_STROKE_DARK: Rgba = Rgba::from_u8(0x12, 0x15, 0x1c, 0xff); // #12151c
 
 /// How much Harbour violet the shape stage's fill and rule carry over the
 /// raised plane, chosen so they sit at the lightness the scales' step 3 and
@@ -68,58 +85,46 @@ const SHAPE_FILL_DARK: f32 = 0.16;
 const SHAPE_RULE_DARK: f32 = 0.75;
 
 /// The planes. "Raised" here is [`crate::elevation::Elevation::Raised`]: a
-/// distinct card or sheet on the working plane, wearing the `0.5 px` warm
-/// surface ring ([`crate::elevation::SURFACE_RING`]) and a subtle diffused
-/// shadow; only [`crate::elevation::Elevation::Flat`] casts nothing.
+/// distinct card or sheet on the working plane, wearing the `0.5 px` surface
+/// ring ([`crate::elevation::SURFACE_RING`]) and a subtle diffused shadow;
+/// only [`crate::elevation::Elevation::Flat`] casts nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surfaces {
-    /// The window's frame: the title band, the foot, and the ground showing
-    /// between sheets. Content sits on it as sheets of [`Self::raised`].
-    ///
-    /// **Darker than the content in both modes,** so the data is brighter than
-    /// what surrounds it, and far enough from it that the step between the two
-    /// separates regions and no rule is drawn there. `tests/chrome_gate.rs`
-    /// holds that distance.
+    /// The window's frame: the title band, the foot, and the root working
+    /// ground. Under Crisp Studio (ADR 0004, 2027-01-02 update), `frame` equals
+    /// [`Self::app`] (`#ffffff` light, `#111317` dark), while floating rails
+    /// lift onto [`Self::sidebar`] and standalone cards sit on [`Self::raised`].
+    /// `tests/chrome_gate.rs` verifies the separation and WCAG AA contrast
+    /// across every plane.
     pub frame: Rgba,
     /// The fill under the pointer for a control drawn straight on
-    /// [`Self::frame`]. [`Rows::hover_background`] is chosen against a sheet
-    /// and all but vanishes on the frame (1.06:1 in light).
+    /// [`Self::frame`] (grey step 3 in light, step 2 in dark so controls on the
+    /// darker dark frame stay distinct from sheet hovers).
     pub frame_hover: Rgba,
     /// The pressed fill on [`Self::frame`]. Carries primary ink only.
     pub frame_active: Rgba,
-    /// The app plane behind everything (step 1–2 territory).
+    /// The working canvas plane behind docked panes (`#ffffff` light, `#111317`
+    /// dark).
     pub app: Rgba,
-    /// Panels, cards, tables, editors — the reading surface, and the content
-    /// sheets that sit on [`Self::frame`].
+    /// Standalone cards, tiles, and chart surfaces (`#ffffff` light, `#171a21`
+    /// dark).
     pub raised: Rgba,
-    /// Recessed regions: inputs on a panel, wells, code blocks.
+    /// Recessed regions: inputs on a panel, segmented trays, wells, code blocks.
     ///
-    /// **Below the raised plane in both modes.** Light takes step 2; dark
-    /// takes step 1, one step under its panel, because dark's step 2 sits a
-    /// shade *above* the panel (1.03:1) and a field on a card barely showed
-    /// its fill. Step 1 holds 1.06:1 under the panel, near light's 1.08:1,
-    /// and is the darkest step dark has. Its cost: dark's sidebar is step 1
-    /// too, and dark's app plane measures 1.00:1 against it, so a field
-    /// straight on either shows its rule and not its fill. Asserted in
+    /// **Below the raised plane in both modes.** Light takes `#f1f3f7` (1.11:1
+    /// under `#ffffff`); dark takes `#0d0f13` (1.10:1 under `#171a21` and below
+    /// dark's `#111317` app plane and `#16181e` sidebar). Asserted in
     /// `tests/chrome_gate.rs`.
     pub sunken: Rgba,
     /// Menus, popovers, tooltips, dialogs — the floating plane.
     ///
     /// **Asymmetric by mode, deliberately.** In light this equals
-    /// [`Self::raised`]: a popover over a panel has *zero* surface contrast
-    /// and is separated by its `0.5 px` warm surface ring and diffused shadow
-    /// alone. In dark it takes its own lighter step. That is not an oversight
-    /// and not a missing light-mode step - it is the quiet-chrome rule
-    /// (`guidelines/identity.md`) applied per mode. Light chrome separates by
-    /// edge: the light scale's steps 1 to 3 span a few percent of luminance,
-    /// so a distinct overlay tint reads as a dirty panel rather than as depth,
-    /// while the diffused shadow ([`crate::elevation::Elevation::Overlay`])
-    /// already carries "floating". Dark chrome cannot separate by shadow alone,
-    /// so lightening the surface is the primary signal, and dark's steps climb
-    /// fast enough for one step to read.
+    /// [`Self::raised`] (`#ffffff`): a popover over a panel has *zero* surface
+    /// contrast and is separated by its `0.5 px` surface ring and diffused
+    /// shadow alone. In dark it lifts to `#1b1f27` above `#171a21` raised.
     ///
     /// Consequence for consumers: in light mode an overlay **must** paint
-    /// its warm surface ring and diffused shadow. It is the only thing
+    /// its surface ring and diffused shadow. It is the only thing
     /// distinguishing it. Asserted in `tests/chrome_gate.rs`.
     pub overlay: Rgba,
     /// The hover fill for rows and quiet controls drawn directly on
@@ -132,10 +137,17 @@ pub struct Surfaces {
     /// [`Self::overlay`]. Equals `neutral.background.active` in light, and
     /// steps one rung above [`Self::overlay_hover`] in dark (`GRAY_DARK[4]`).
     pub overlay_active: Rgba,
-    /// Navigation rail / sidebar plane.
+    /// Navigation rail / sidebar plane — floating lifted rails (`#f8f9fb`
+    /// light, `#16181e` dark) paired with [`crate::elevation::Elevation::FloatingPanel`].
     pub sidebar: Rgba,
     /// Title bar, tab bar, status bar — the chrome bands.
     pub header: Rgba,
+    /// Map ocean backdrop (`#f8fafd` light, `#12151c` dark).
+    pub map_ocean: Rgba,
+    /// Map landmass fill (`#e6ebf2` light, `#242934` dark).
+    pub map_land: Rgba,
+    /// Map border/coastline stroke (`#ffffff` light, `#12151c` dark).
+    pub map_stroke: Rgba,
     /// The dim behind a modal. Alpha by definition.
     pub scrim: Rgba,
 }
@@ -163,17 +175,17 @@ pub struct Borders {
     pub default_: Rgba,
     /// Step 8 — emphasis: hovered control edges, a drag target's outline.
     pub strong: Rgba,
-    /// **Above the border band, deliberately** — step 9 in light, step 10 in
-    /// dark. WCAG 1.4.11 asks 3:1 of any boundary that identifies a control,
-    /// and the whole 6–8 band tops out near 2:1 against the surfaces. The dark
-    /// scale needs the extra step because it climbs more slowly and this
-    /// boundary must also survive the selection wash. Use this for the
-    /// boundary a user must find to know a control exists (an empty input, a
-    /// segmented group). Gated at 3:1 in `tests/chrome_gate.rs`.
+    /// **Above the border band, deliberately** - step 10 in both modes. WCAG
+    /// 1.4.11 asks 3:1 of any boundary that identifies a control, and both
+    /// modes need step 10 to clear 3:1 across every working plane, sunken
+    /// well, hovered row, and selection wash. Use this for the boundary a user
+    /// must find to know a control exists (an empty input, a segmented group).
+    /// Gated at 3:1 in `tests/chrome_gate.rs`.
     pub control: Rgba,
-    /// The focus ring colour — Maritime, because focus is the purest case of
-    /// "Maritime is a verb" (`guidelines/identity.md`). Gated at 3:1 against
-    /// every surface. Geometry lives in [`crate::focus`].
+    /// The focus ring colour - Cobalt (`#2563eb` light, `#60a5fa` dark),
+    /// because focus is the purest case of "Cobalt is a verb"
+    /// (`guidelines/identity.md`). Gated at 3:1 against every surface.
+    /// Geometry lives in [`crate::focus`].
     pub focus: Rgba,
     /// Step 3 — **below the border band, deliberately.** A rule that repeats
     /// at every row (table row rules, chart gridlines) reads as a lattice if
@@ -220,7 +232,8 @@ pub struct Text {
     /// chrome's `ink_secondary`.
     pub secondary: Rgba,
     /// Supporting annotation: the quietest ink a reader relies on, held to
-    /// 4.5:1 on every ground a row, an overlay or a hue's tint gives it.
+    /// 4.5:1 on every working surface, floating rail, overlay, row state, and
+    /// hue tint (`#61666d` light, `#959ba8` dark).
     ///
     /// **The one ink slot with no chrome counterpart, deliberately.** Chrome
     /// has three inks (primary, secondary, muted) because a chart needs
@@ -228,35 +241,29 @@ pub struct Text {
     /// placeholder text and they cannot be the same value. So the two layers
     /// line up like this, and it is checked in `tests/chrome_gate.rs`:
     ///
-    /// | slot | step | chrome |
+    /// | slot | source | chrome |
     /// |---|---|---|
-    /// | [`Self::primary`] | 12 | `ink_primary` |
-    /// | [`Self::secondary`] | 11 | `ink_secondary` |
-    /// | `muted` (this) | between 10 and 11 | *none* |
-    /// | [`Self::placeholder`] | 9 | `ink_muted` |
+    /// | [`Self::primary`] | Crisp Studio primary (`#0f172a` / `#f3f4f6`) | `ink_primary` |
+    /// | [`Self::secondary`] | Crisp Studio secondary (`#475569` / `#a1a7b3`) | `ink_secondary` |
+    /// | `muted` (this) | between grey steps 10 and 11 | *none* |
+    /// | [`Self::placeholder`] | grey step 10 (light) / step 9 (dark) | `ink_muted` |
     ///
-    /// It is not a scale step because no step fits: on Radix anatomy only
-    /// steps 11 and 12 are text steps, step 10 measures about 4.1:1 on a light
-    /// sheet, and step 11 is `secondary`. The value is the quietest mix of the
-    /// two that clears the floor on the hardest ground, a hovered row under a
-    /// hue's tint in light and a selected one in dark.
-    ///
-    /// One ground is out of its reach: light's `surfaces.frame_hover`, where
-    /// `secondary` itself measures 4.75:1. Quiet text drawn there takes
-    /// `secondary` under the pointer, as `run_status` does.
+    /// It sits strictly between grey steps 10 and 11 on every channel in both
+    /// modes, clearing 4.5:1 even on a hovered or selected row under a hue tint.
     pub muted: Rgba,
-    /// Step 9 — placeholder/hint inside an empty control. Assigned from
-    /// chrome's `ink_muted`, which is the same step: see [`Self::muted`] for
-    /// why this layer has four ink slots where chrome has three.
+    /// Placeholder/hint inside an empty control (grey step 10 in light so it
+    /// clears 3:1 on sunken `#f1f3f7`; grey step 9 in dark). Assigned from
+    /// chrome's `ink_muted`: see [`Self::muted`] for why this layer has four
+    /// ink slots where chrome has three.
     pub placeholder: Rgba,
-    /// Step 8 — disabled ink.
+    /// Step 8 - disabled ink.
     pub disabled: Rgba,
-    /// Ink on a dark solid (the accent, danger, success, info roles). The
-    /// warm near-white surface colour, not pure white — pure white on warm
-    /// chrome reads blue.
+    /// Light ink on dark solids (`#ffffff` from `INK_LIGHT.surface`): used by
+    /// light `accent` and both modes' `danger`, `success`, and `info` roles.
     pub on_solid: Rgba,
-    /// Ink on a *bright* solid — the warning role. ADR 0007 carries the Radix
-    /// caveat: bright scales design their solid for black foreground text.
+    /// Dark ink on bright solids (`#0f172a` in light for `warning`; `#091426`
+    /// in dark for `accent` Cobalt `#60a5fa` and `warning`). Decoupled from
+    /// [`Self::on_solid`] so dark `danger`, `success`, and `info` stay light.
     pub on_solid_bright: Rgba,
     /// Ink for a knockout label inside a deemphasised (ghosted) chart mark,
     /// such as an unselected bar under a cross-filter highlight.
@@ -462,8 +469,9 @@ pub struct MarkInks {
 }
 
 /// The inks of a keycap drawn on a solid accent fill, which has no face of its
-/// own: a rule on three sides and a heavier foot, both the on-solid text ink
-/// ([`Text::on_solid`]) at 70% and 100% laid over the accent's rest fill
+/// own: a rule on three sides and a heavier foot, both the accent's foreground
+/// ink ([`Role::Accent`]'s `foreground.base` - `#ffffff` in light, `#091426`
+/// in dark) at 70% and 100% laid over the accent's rest fill
 /// ([`Role::Accent`]'s `background.base`) and stored flattened, so a consumer
 /// draws an opaque ink and does no blending. Both clear the 3:1 non-text floor
 /// on the accent in each state it is shown in (`tests/chrome_gate.rs`).
@@ -471,9 +479,10 @@ pub struct MarkInks {
 pub struct KeycapInks {
     /// The hairline on the key's top and sides.
     pub on_solid_rule: Rgba,
-    /// The foot under the key. At 100% this is [`Text::on_solid`] itself; it is
-    /// its own slot so the look is stated where a later change would look for
-    /// it. The owner chose it so that a visible step remains between rule and foot.
+    /// The foot under the key. At 100% this equals [`Role::Accent`]'s
+    /// `foreground.base`; it is its own slot so the look is stated where a
+    /// later change would look for it. The owner chose it so that a visible
+    /// step remains between rule and foot.
     pub on_solid_foot: Rgba,
 }
 
@@ -627,13 +636,13 @@ pub struct StageInk {
 /// it alone (`guidelines/colour.md`).
 ///
 /// Each canonical stage keeps one hue family across its word, fill and rule:
-/// Maritime for acquire, Harbour violet for shape (`CATEGORICAL_*[4]`, the
+/// Cobalt for acquire, Harbour violet for shape (`CATEGORICAL_*[4]`, the
 /// anchor [`ColumnShading`] uses for temporal, since `scales.rs` carries no
 /// violet ramp), amber for join, green for model and blue for publish. Custom
-/// is warm grey. Fills are step 3 and rules step 7 of each scale (component
-/// background and subtle border in ADR 0007's anatomy); words are step 11, the
-/// coloured-text step, except where the gate needs otherwise and the field
-/// says so.
+/// is cool-neutral slate grey. Fills are step 3 and rules step 7 of each scale
+/// (component background and subtle border in ADR 0007's anatomy); words are
+/// step 11, the coloured-text step, except where the gate needs otherwise and
+/// the field says so.
 ///
 /// Every token is stored opaque, no slot reuses a reserved `viz::STATUS`
 /// literal, and every word clears 4.5:1 on its own fill in both modes
@@ -746,13 +755,15 @@ pub const fn semantic(dark: bool) -> &'static Semantic {
     }
 }
 
-/// [`Text::muted`] in light: the grey scale's step 10 taken 76% of the way to
-/// step 11, in sRGB. The scales are generated and never hand-edited, so an ink
-/// between two steps is stated here and `tests/chrome_gate.rs` holds it there.
-const MUTED_LIGHT: Rgba = Rgba::from_u8(0x67, 0x63, 0x5f, 0xff); // #67635f
+/// [`Text::muted`] in light: between grey step 10 (`#7e848b`) and step 11
+/// (`#60656b`), clearing 4.5:1 on pure white, the `#f8f9fb` floating rail, and
+/// every row state and hue tint.
+const MUTED_LIGHT: Rgba = Rgba::from_u8(0x61, 0x66, 0x6d, 0xff); // #61666d
 
-/// [`Text::muted`] in dark: step 10 taken 54% of the way to step 11.
-const MUTED_DARK: Rgba = Rgba::from_u8(0x9d, 0x98, 0x94, 0xff); // #9d9894
+/// [`Text::muted`] in dark: between grey step 10 (`#777c82`) and step 11
+/// (`#b0b4b9`), clearing 4.5:1 on `#111317`, `#16181e`, `#171a21`, `#1b1f27`,
+/// and every row state and hue tint.
+const MUTED_DARK: Rgba = Rgba::from_u8(0x95, 0x9b, 0xa8, 0xff); // #959ba8
 
 // ---------------------------------------------------------------------------
 // Light
@@ -760,32 +771,36 @@ const MUTED_DARK: Rgba = Rgba::from_u8(0x9d, 0x98, 0x94, 0xff); // #9d9894
 
 pub const LIGHT: Semantic = {
     let g = GRAY_LIGHT;
-    let m = MARITIME_LIGHT;
+    let m = COBALT_LIGHT;
     let r = RED_LIGHT;
     let n = GREEN_LIGHT;
     let a = AMBER_LIGHT;
     let b = BLUE_LIGHT;
 
-    // Ink on a solid is the light surface colour in BOTH modes — it is a
-    // paint, not a mode-dependent slot. Sourced from `chrome.rs` so a change
-    // there propagates instead of being restated.
+    // Ink on a dark solid is pure white (`INK_LIGHT.surface`) in BOTH modes.
+    // Dark Cobalt `#60a5fa` takes `on_solid_bright` (`#091426`) instead,
+    // decoupled from light `Text::on_solid` so dark danger/success/info solids
+    // keep light ink.
     let on_solid = INK_LIGHT.surface;
     let on_bright = INK_LIGHT.ink_primary;
     let disabled_fill = g[4];
     let disabled_ink = g[9];
 
     let surfaces = Surfaces {
-        frame: FRAME_LIGHT,
-        frame_hover: g[4],
-        frame_active: g[5],
+        frame: INK_LIGHT.page,
+        frame_hover: g[2],
+        frame_active: g[3],
         app: INK_LIGHT.page,
         raised: INK_LIGHT.surface,
-        sunken: g[1],
+        sunken: SUNKEN_LIGHT,
         overlay: INK_LIGHT.surface,
         overlay_hover: g[2],
         overlay_active: g[3],
-        sidebar: g[0],
+        sidebar: g[1],
         header: g[1],
+        map_ocean: MAP_OCEAN_LIGHT,
+        map_land: MAP_LAND_LIGHT,
+        map_stroke: MAP_STROKE_LIGHT,
         // The primary ink at 20% — a scrim is the page's own ink dimming the
         // page, not a fourth grey. Read from chrome, never restated.
         scrim: INK_LIGHT.ink_primary.with_alpha_u8(0x33),
@@ -795,7 +810,7 @@ pub const LIGHT: Semantic = {
         subtle: g[5],
         default_: g[6],
         strong: g[7],
-        control: g[8],
+        control: g[9],
         focus: m[8],
         // One definition with the chart layer's gridline — see the field doc.
         divider: INK_LIGHT.gridline,
@@ -820,10 +835,8 @@ pub const LIGHT: Semantic = {
         link_active: m[11],
     };
 
-    // Solid roles: base/hover/active pick the scale steps that keep on-solid
-    // ink at or above 4.5:1 (see `tests/chrome_gate.rs`). That is one step
-    // darker than the Radix step-9 solid for the accent and success scales,
-    // whose step 9 lands at 4.49 and 4.27 — under AA for body-size ink.
+    // Solid roles: base/hover/active pick the Cobalt and status fills that keep
+    // their foreground ink at or above 4.5:1 (see `tests/chrome_gate.rs`).
     let neutral = RoleColours {
         background: StateSet {
             base: g[1],
@@ -834,11 +847,11 @@ pub const LIGHT: Semantic = {
             disabled: g[1],
         },
         foreground: StateSet {
-            base: g[11],
-            hover: g[11],
-            active: g[11],
-            selected: g[11],
-            focus: g[11],
+            base: text.primary,
+            hover: text.primary,
+            active: text.primary,
+            selected: text.primary,
+            focus: text.primary,
             disabled: disabled_ink,
         },
         border: StateSet {
@@ -851,15 +864,18 @@ pub const LIGHT: Semantic = {
         },
     };
 
+    // On the accent solid itself, the focus ring takes the accent's own
+    // foreground ink (`on_solid` in light) because `borders.focus` equals the
+    // solid fill (1.00:1).
     let accent = solid_role(
-        m[9],
-        m[10],
+        m[8],
+        COBALT_HOVER_LIGHT,
         m[11],
         m[5],
         on_solid,
         disabled_fill,
         disabled_ink,
-        borders.focus,
+        on_solid,
     );
     let danger = solid_role(
         r[8],
@@ -914,9 +930,9 @@ pub const LIGHT: Semantic = {
         rows: Rows {
             background: surfaces.raised,
             header_background: g[1],
-            header_foreground: g[10],
+            header_foreground: text.secondary,
             footer_background: g[1],
-            footer_foreground: g[10],
+            footer_foreground: text.secondary,
             stripe_background: g[0],
             hover_background: g[2],
             selected_background: m[2],
@@ -929,9 +945,9 @@ pub const LIGHT: Semantic = {
             bar_background: g[1],
             segmented_background: g[2],
             background: g[1],
-            foreground: g[10],
+            foreground: text.secondary,
             active_background: surfaces.raised,
-            active_foreground: g[11],
+            active_foreground: text.primary,
             active_bar: borders.focus,
         },
         scrollbar: Scrollbar {
@@ -940,22 +956,22 @@ pub const LIGHT: Semantic = {
             thumb_hover: g[6],
         },
         editor: Editor {
-            caret: g[11],
+            caret: text.primary,
             selection: m[3],
         },
         drag_drop: DragDrop {
-            // The Maritime anchor at 15% — the accent as a verb, washed.
+            // The Cobalt anchor at 15% — the accent as a verb, washed.
             // Read from the anchor so it cannot drift off the brand colour.
-            drop_target: crate::MARITIME.with_alpha_u8(0x26),
+            drop_target: crate::COBALT.with_alpha_u8(0x26),
             drag_border: m[7],
         },
         feedback: Feedback {
             skeleton: g[2],
             // Seen on the frame, where the run status sits, and on its hover fill.
             progress_track: g[6],
-            progress_bar: m[9],
+            progress_bar: m[8],
             slider_track: g[4],
-            slider_thumb: m[9],
+            slider_thumb: m[8],
         },
         marks: MarkInks {
             not_run: g[9],
@@ -965,8 +981,14 @@ pub const LIGHT: Semantic = {
             stale: AMBER_LIGHT[10],
         },
         keycap: KeycapInks {
-            on_solid_rule: on_solid.flattened_over(0.70, accent.background.base),
-            on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
+            on_solid_rule: accent
+                .foreground
+                .base
+                .flattened_over(0.70, accent.background.base),
+            on_solid_foot: accent
+                .foreground
+                .base
+                .flattened_over(1.0, accent.background.base),
         },
         column_shading: ColumnShading {
             // One hue family per kind across ink, wash, accent, and
@@ -980,9 +1002,9 @@ pub const LIGHT: Semantic = {
             temporal_ink: CATEGORICAL_LIGHT[4].flattened_over(0.72, text.primary),
             place_ink: PLACE_INK_LIGHT,
             sentinel_ink: a[10].flattened_over(0.72, text.primary),
-            // One step up from the previewed column's wash, so the pill still
-            // reads on it.
-            sentinel_fill: a[3],
+            // Step 5 in light so the pill clears the 3.5 OKLab distance floor
+            // from `preview_wash` (`a[2]`) over pure white.
+            sentinel_fill: a[4],
             numeric_wash: n[8].flattened_over(0.04, surfaces.raised),
             text_wash: b[8].flattened_over(0.04, surfaces.raised),
             temporal_wash: CATEGORICAL_LIGHT[4].flattened_over(0.04, surfaces.raised),
@@ -991,7 +1013,9 @@ pub const LIGHT: Semantic = {
             text_accent: KIND_LIGHT.words,
             temporal_accent: KIND_LIGHT.datetime,
             place_accent: KIND_LIGHT.place,
-            source_wash: b[2],
+            // Step 4 in light so the filtered wash clears the 3.5 / 2.5 CVD
+            // distance floor against all four 4% resting washes over pure white.
+            source_wash: b[3],
             source_bar: b[8],
             // Step 3, and invalid step 4: a step lower, each sat too close to
             // the four resting washes to be told from them.
@@ -1023,9 +1047,8 @@ pub const LIGHT: Semantic = {
                 background: CATEGORICAL_LIGHT[4].flattened_over(SHAPE_FILL_LIGHT, surfaces.raised),
                 border: CATEGORICAL_LIGHT[4].flattened_over(SHAPE_RULE_LIGHT, surfaces.raised),
             },
-            // Step 12, not 11: light amber step 11 on step 3 is 4.16:1, under
-            // the text floor. The smallest step along its own scale, as the
-            // marks take.
+            // Step 12, not 11: light amber step 11 on step 3 is under the text
+            // floor. The smallest step along its own scale, as the marks take.
             join: StageInk {
                 foreground: a[11],
                 background: a[2],
@@ -1048,15 +1071,15 @@ pub const LIGHT: Semantic = {
             },
         },
         containers: Containers {
-            sidebar_background: g[0],
+            sidebar_background: surfaces.sidebar,
             sidebar_border: borders.subtle,
             title_bar_background: surfaces.frame,
             status_bar_background: surfaces.frame,
             tiles_background: surfaces.frame,
             group_box_background: g[1],
-            group_box_title_foreground: g[10],
+            group_box_title_foreground: text.secondary,
             description_label_background: g[1],
-            description_label_foreground: g[10],
+            description_label_foreground: text.secondary,
             accordion_background: surfaces.raised,
             accordion_hover_background: g[2],
             popover_background: surfaces.overlay,
@@ -1071,33 +1094,37 @@ pub const LIGHT: Semantic = {
 
 pub const DARK: Semantic = {
     let g = GRAY_DARK;
-    let m = MARITIME_DARK;
+    let m = COBALT_DARK;
     let r = RED_DARK;
     let n = GREEN_DARK;
     let a = AMBER_DARK;
     let b = BLUE_DARK;
 
+    // Light ink for dark danger/success/info solids; dark navy `#091426` for
+    // bright solids (Dark Cobalt `#60a5fa` and warning amber), decoupled so
+    // accent foreground never forces dark status pills onto dark ink.
     let on_solid = INK_LIGHT.surface;
-    let on_bright = INK_LIGHT.ink_primary;
+    let on_bright = ON_COBALT_DARK;
     let disabled_fill = g[4];
     let disabled_ink = g[9];
 
     let surfaces = Surfaces {
-        frame: FRAME_DARK,
+        frame: INK_DARK.page,
         frame_hover: g[1],
         frame_active: g[2],
         app: INK_DARK.page,
         raised: INK_DARK.surface,
-        // Step 1, not 2 — see `Surfaces::sunken`.
-        sunken: g[0],
-        overlay: g[2],
+        sunken: SUNKEN_DARK,
+        overlay: OVERLAY_DARK,
         overlay_hover: g[3],
         overlay_active: g[4],
-        sidebar: g[0],
-        header: g[1],
-        // True black at 40%, and this one is *not* the primary ink: dimming
-        // a dark plane with its own near-white ink lightens it. Black is the
-        // only paint that dims here, so it is stated once, as itself.
+        sidebar: SIDEBAR_DARK,
+        header: SIDEBAR_DARK,
+        map_ocean: MAP_OCEAN_DARK,
+        map_land: MAP_LAND_DARK,
+        map_stroke: MAP_STROKE_DARK,
+        // True black at 40%: dimming a dark plane with its own near-white ink
+        // lightens it, so black is the only paint that dims here.
         scrim: BLACK.with_alpha_u8(0x66),
     };
 
@@ -1105,12 +1132,11 @@ pub const DARK: Semantic = {
         subtle: g[5],
         default_: g[6],
         strong: g[7],
-        // Step 10, not 9 — see the `Borders::control` doc comment.
         control: g[9],
-        focus: m[10],
+        focus: m[8],
         // One definition with the chart layer's gridline — see the field doc.
         divider: INK_DARK.gridline,
-        // Step 5: the overlay is step 3, the divider's own — see the field doc.
+        // Step 5: the overlay sits close to the divider's step — see the field doc.
         divider_overlay: g[4],
     };
 
@@ -1140,11 +1166,11 @@ pub const DARK: Semantic = {
             disabled: g[1],
         },
         foreground: StateSet {
-            base: g[11],
-            hover: g[11],
-            active: g[11],
-            selected: g[11],
-            focus: g[11],
+            base: text.primary,
+            hover: text.primary,
+            active: text.primary,
+            selected: text.primary,
+            focus: text.primary,
             disabled: disabled_ink,
         },
         border: StateSet {
@@ -1157,18 +1183,19 @@ pub const DARK: Semantic = {
         },
     };
 
-    // Dark solids brighten on hover and darken on press — the inverse of
-    // light — because the scales' steps 11–12 are text steps and unavailable
-    // as fills.
+    // Dark Cobalt lifts to `#7bb4fc` on hover and sinks to `#5599ed` on press,
+    // carrying `#091426` foreground ink (`on_bright`) for both its label and
+    // its inset focus ring. Dark danger, success, and info stay deep enough to
+    // carry light `on_solid` ink.
     let accent = solid_role(
+        m[8],
+        COBALT_HOVER_DARK,
         m[9],
-        m[7],
-        m[6],
         m[5],
-        on_solid,
+        on_bright,
         disabled_fill,
         disabled_ink,
-        borders.focus,
+        on_bright,
     );
     let danger = solid_role(
         r[8],
@@ -1219,9 +1246,9 @@ pub const DARK: Semantic = {
         rows: Rows {
             background: surfaces.raised,
             header_background: g[1],
-            header_foreground: g[10],
+            header_foreground: text.secondary,
             footer_background: g[1],
-            footer_foreground: g[10],
+            footer_foreground: text.secondary,
             stripe_background: g[0],
             hover_background: g[2],
             selected_background: m[2],
@@ -1234,9 +1261,9 @@ pub const DARK: Semantic = {
             bar_background: g[1],
             segmented_background: g[2],
             background: g[1],
-            foreground: g[10],
+            foreground: text.secondary,
             active_background: surfaces.raised,
-            active_foreground: g[11],
+            active_foreground: text.primary,
             active_bar: borders.focus,
         },
         scrollbar: Scrollbar {
@@ -1245,24 +1272,24 @@ pub const DARK: Semantic = {
             thumb_hover: g[6],
         },
         editor: Editor {
-            caret: g[11],
+            caret: text.primary,
             // Accent step 3, one step below the light mode's wash: the dark
             // accent scale climbs faster, and step 4 pushes muted ink just
             // under the 4.5:1 floor for selected text.
             selection: m[2],
         },
         drag_drop: DragDrop {
-            // The Maritime anchor at 15% — the accent as a verb, washed.
+            // The Cobalt anchor at 15% — the accent as a verb, washed.
             // Read from the anchor so it cannot drift off the brand colour.
-            drop_target: crate::MARITIME.with_alpha_u8(0x26),
+            drop_target: crate::COBALT.with_alpha_u8(0x26),
             drag_border: m[7],
         },
         feedback: Feedback {
             skeleton: g[2],
-            progress_track: g[4],
-            progress_bar: m[9],
+            progress_track: g[5],
+            progress_bar: m[8],
             slider_track: g[4],
-            slider_thumb: m[9],
+            slider_thumb: m[8],
         },
         marks: MarkInks {
             not_run: borders.control,
@@ -1272,8 +1299,14 @@ pub const DARK: Semantic = {
             stale: STATUS.warning,
         },
         keycap: KeycapInks {
-            on_solid_rule: on_solid.flattened_over(0.70, accent.background.base),
-            on_solid_foot: on_solid.flattened_over(1.0, accent.background.base),
+            on_solid_rule: accent
+                .foreground
+                .base
+                .flattened_over(0.70, accent.background.base),
+            on_solid_foot: accent
+                .foreground
+                .base
+                .flattened_over(1.0, accent.background.base),
         },
         column_shading: ColumnShading {
             // One hue family per kind, mirroring light. Step-11 inks
@@ -1285,10 +1318,10 @@ pub const DARK: Semantic = {
             place_ink: PLACE_INK_DARK,
             sentinel_ink: a[10],
             sentinel_fill: a[3],
-            numeric_wash: n[8].flattened_over(0.06, surfaces.raised),
+            numeric_wash: n[8].flattened_over(0.06, NEUTRAL_RAISED_DARK),
             text_wash: b[8].flattened_over(0.06, surfaces.raised),
             temporal_wash: CATEGORICAL_DARK[4].flattened_over(0.06, surfaces.raised),
-            place_wash: KIND_DARK.place.flattened_over(0.06, surfaces.raised),
+            place_wash: KIND_DARK.place.flattened_over(0.06, NEUTRAL_RAISED_DARK),
             numeric_accent: KIND_DARK.number,
             text_accent: KIND_DARK.words,
             temporal_accent: KIND_DARK.datetime,
@@ -1346,15 +1379,15 @@ pub const DARK: Semantic = {
             },
         },
         containers: Containers {
-            sidebar_background: g[0],
+            sidebar_background: surfaces.sidebar,
             sidebar_border: borders.subtle,
             title_bar_background: surfaces.frame,
             status_bar_background: surfaces.frame,
             tiles_background: surfaces.frame,
             group_box_background: g[1],
-            group_box_title_foreground: g[10],
+            group_box_title_foreground: text.secondary,
             description_label_background: g[1],
-            description_label_foreground: g[10],
+            description_label_foreground: text.secondary,
             accordion_background: surfaces.raised,
             accordion_hover_background: g[2],
             popover_background: surfaces.overlay,

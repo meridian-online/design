@@ -204,13 +204,13 @@ html[data-theme-view="dark"] .theme-block.is-light { display: none; }
 .frame-btn:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .frame-btn.primary {
   background: var(--m-accent-bg);
-  color: var(--m-text-on-solid);
+  color: var(--m-accent-fg);
 }
 .frame-btn.primary:hover { background: var(--m-accent-bg-hover); }
 .frame-btn.primary:active { background: var(--m-accent-bg-active); }
 .frame-btn.primary:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
+  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-accent-fg);
 }
 
 /* Left spine */
@@ -406,7 +406,7 @@ h2 { margin: 0; font-size: var(--m-font-size-card-title); font-weight: var(--m-t
 .ibtn.primary:hover { background: var(--m-accent-bg-hover); box-shadow: none; }
 .ibtn.primary:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
+  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-accent-fg);
 }
 .ibtn.quiet { background: transparent; border-color: transparent; color: var(--m-neutral-fg); box-shadow: none; }
 .ibtn.quiet:hover { background: var(--m-neutral-bg-hover); box-shadow: none; }
@@ -455,12 +455,12 @@ html:not([data-reduced-motion="on"]) .graph-loop-path.is-flowing {
 .graph-loop-pill.is-passed { background: var(--m-green-2); border-color: var(--m-green-7); color: var(--m-green-11); }
 .graph-edge { height: 2px; background: var(--m-border-strong); position: relative; }
 .graph-edge::after { content: ""; position: absolute; right: -1px; top: -3px; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; color: var(--m-border-strong); }
-.graph-edge.is-taken { background: var(--m-maritime-9); }
-.graph-edge.is-taken::after { color: var(--m-maritime-9); }
+.graph-edge.is-taken { background: var(--m-cobalt-9); }
+.graph-edge.is-taken::after { color: var(--m-cobalt-9); }
 .graph-fork { grid-column: 6; grid-row: 1 / 4; align-self: stretch; }
 .graph-fork svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .graph-fork path { fill: none; stroke: var(--m-border-strong); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.graph-fork path.taken { stroke: var(--m-maritime-9); stroke-width: 2; }
+.graph-fork path.taken { stroke: var(--m-cobalt-9); stroke-width: 2; }
 .graph-fork path.dormant { stroke: var(--m-border-strong); stroke-dasharray: 4 3; opacity: 0.55; }
 .gcard {
   position: relative;
@@ -481,12 +481,12 @@ html:not([data-reduced-motion="on"]) .graph-loop-path.is-flowing {
 .gcard-strip { margin-top: 6px; padding-top: 6px; border-top: var(--m-hairline) solid var(--m-border-divider); font-size: 11px; color: var(--m-text-secondary); min-height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcard-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; }
 .gcard-foot i { display: block; height: 100%; width: 0%; background: var(--m-progress-bar); transition: width var(--m-motion-count) var(--m-ease-out); }
-.gcard[data-gstate="active"] { background: var(--m-maritime-1); border-color: var(--m-maritime-7); }
-.dark .gcard[data-gstate="active"] { background: var(--m-maritime-2); border-color: var(--m-maritime-7); }
+.gcard[data-gstate="active"] { background: var(--m-cobalt-1); border-color: var(--m-cobalt-7); }
+.dark .gcard[data-gstate="active"] { background: var(--m-cobalt-2); border-color: var(--m-cobalt-7); }
 .gcard[data-gstate="active"] .gcard-foot { background: var(--m-progress-track); }
 .gcard[data-gstate="active"] .gcard-foot i { width: 68%; }
 html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i {
-  background: linear-gradient(90deg, var(--m-progress-bar) 0%, var(--m-maritime-7) 50%, var(--m-progress-bar) 100%);
+  background: linear-gradient(90deg, var(--m-progress-bar) 0%, var(--m-cobalt-7) 50%, var(--m-progress-bar) 100%);
   background-size: 200% 100%;
   background-position: 100% 0;
   animation: m-shimmer 1.3s linear var(--m-motion-shimmer-delay) infinite;
@@ -506,7 +506,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 .card { padding: 11px 12px; }
 .card.row, .card .row { display: flex; align-items: baseline; justify-content: space-between; }
 .card a { color: var(--m-text-link); cursor: pointer; text-decoration: none; }
-.map { display: block; width: 100%; height: 204px; background: var(--m-surface-sunken); }
+.map { display: block; width: 100%; height: 204px; background: var(--m-map-ocean); }
 .map path { stroke: var(--m-gridline); fill: none; }
 .map circle { transition: opacity var(--m-motion-micro) ease; }
 .map circle.dim { opacity: 0.16; }
@@ -663,7 +663,7 @@ html:not([data-reduced-motion="on"]) .foot .run-area[data-running="true"] .run-t
 .states td.prev { background: var(--m-column-shading-preview-wash); box-shadow: inset 0 2px var(--m-column-shading-preview-bar); }
 .states td.bad { background: var(--m-column-shading-invalid-wash); }
 .pill { background: var(--m-column-shading-sentinel-fill); color: var(--m-column-shading-sentinel-ink); border-radius: var(--m-radius-chip); padding: 1px 6px; }
-.filled { background: var(--m-accent-bg); color: var(--m-text-on-solid); border-radius: var(--m-radius-control); padding: var(--m-space-2) var(--m-space-5); }
+.filled { background: var(--m-accent-bg); color: var(--m-accent-fg); border-radius: var(--m-radius-control); padding: var(--m-space-2) var(--m-space-5); }
 .mk { width: 14px; height: 14px; display: inline-block; flex: none; }
 .mk svg { display: block; }
 @media (prefers-reduced-motion: reduce) {

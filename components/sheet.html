@@ -69,7 +69,7 @@ figure.wide { width: 100%; align-items: stretch; }
    top hairline and its foot: 21 - 2 - 1 - 1 - 2 = 15. */
 .kc { display: inline-block; flex: none; font: var(--m-font-size-chart)/calc(var(--m-keycap-height) - var(--m-space-1) - 2 * var(--m-hairline) - var(--m-keycap-foot-width)) var(--m-font-mono), monospace; font-feature-settings: "calt" 0; color: var(--m-text-secondary); background: var(--m-surface-sunken); padding: var(--m-space-1) var(--m-space-3) var(--m-hairline); border: var(--m-hairline) solid var(--m-border-subtle); border-bottom: var(--m-keycap-foot-width) solid var(--m-border-default); white-space: nowrap; }
 .kc.dim { color: var(--m-text-disabled); }
-.kc.solid { background: transparent; color: var(--m-text-on-solid); border-color: var(--m-keycap-on-solid-rule); border-bottom-color: var(--m-keycap-on-solid-foot); }
+.kc.solid { background: transparent; color: var(--m-accent-fg); border-color: var(--m-keycap-on-solid-rule); border-bottom-color: var(--m-keycap-on-solid-foot); }
 .kc kbd { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
 
 /* A keycap inside a control. The full keycap is 21 tall; inside a 28
@@ -83,7 +83,7 @@ figure.wide { width: 100%; align-items: stretch; }
 .btn.lg:has(.kc) { padding-right: calc(var(--m-keycap-inset-in-control) - var(--m-hairline)); }
 .btn.flush { padding-right: 0; }
 .btn.flush .key { align-self: stretch; display: flex; align-items: center; padding: 0 var(--m-space-3); margin-left: var(--m-space-1); border-left: var(--m-hairline) solid var(--m-neutral-border); font: var(--m-font-size-chart) var(--m-font-mono), monospace; font-feature-settings: "calt" 0; color: var(--m-text-secondary); }
-.btn.primary.flush .key { border-left-color: var(--m-keycap-on-solid-rule); color: var(--m-text-on-solid); }
+.btn.primary.flush .key { border-left-color: var(--m-keycap-on-solid-rule); color: var(--m-accent-fg); }
 
 /* ---------- 1. button ---------- */
 .btn { display: inline-flex; align-items: center; gap: var(--m-icon-label-gap); height: var(--m-control-md); padding: 0 var(--m-chrome-pad-x); background: var(--m-neutral-bg); border: var(--m-hairline) solid transparent; box-shadow: var(--m-shadow-control); color: var(--m-neutral-fg); font: inherit; white-space: nowrap; cursor: default; }
@@ -102,7 +102,7 @@ figure.wide { width: 100%; align-items: stretch; }
 .btn.primary .ic { color: var(--m-accent-fg); }
 .btn.primary.is-hover, .btn.primary:not(.is-off):not(.still):hover { background: var(--m-accent-bg-hover); border-color: var(--m-accent-border-hover); box-shadow: none; }
 .btn.primary.is-active { background: var(--m-accent-bg-active); border-color: var(--m-accent-border-active); box-shadow: none; }
-.btn.primary.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid); }
+.btn.primary.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-accent-fg); }
 .btn.primary.is-off { background: var(--m-accent-bg-disabled); border-color: var(--m-accent-border-disabled); box-shadow: none; color: var(--m-accent-fg-disabled); }
 .btn.primary.is-off .ic { color: var(--m-accent-fg-disabled); }
 
@@ -152,20 +152,20 @@ figure.wide { width: 100%; align-items: stretch; }
 .rtab.is-focus { box-shadow: inset 0 0 0 var(--m-focus-ring-width) var(--m-border-focus); }
 .rtab.sel { color: var(--m-text-primary); font-weight: 500; }
 .rsep { width: var(--m-hairline); background: var(--m-border-subtle); margin: var(--m-space-2) var(--m-space-4); }
-.rtab.ctx { background: var(--m-maritime-3); color: var(--m-maritime-11); }
-.rtab.ctx.sel { color: var(--m-maritime-12); }
-.rtab.ctx.is-pressed { background: var(--m-surface-frame-active); color: var(--m-maritime-12); }
+.rtab.ctx { background: var(--m-cobalt-3); color: var(--m-cobalt-11); }
+.rtab.ctx.sel { color: var(--m-cobalt-12); }
+.rtab.ctx.is-pressed { background: var(--m-surface-frame-active); color: var(--m-cobalt-12); }
 .rrow { display: flex; align-items: center; height: var(--m-band-height); padding: 0 var(--m-space-4); gap: var(--m-space-1); box-shadow: inset 0 calc(-1 * var(--m-hairline)) 0 var(--m-border-subtle); overflow: hidden; }
 .rgrp { display: flex; align-items: center; gap: var(--m-space-1); }
 .rgrp + .rgrp::before { content: ""; width: var(--m-hairline); height: var(--m-space-6); background: var(--m-border-subtle); margin: 0 var(--m-space-3); }
 .rrow .btn.bare { padding: 0 calc(var(--m-keycap-inset-in-control) - var(--m-hairline)) 0 var(--m-space-3); }
 /* A: the open tab is a cell joined to the command row beneath it. */
 .rib.a .rtab.open { background: var(--m-surface-raised); border-color: var(--m-border-subtle); color: var(--m-text-primary); font-weight: 500; box-shadow: 0 var(--m-hairline) 0 var(--m-surface-raised); }
-.rib.a .rtab.ctx.open { background: var(--m-surface-raised); box-shadow: 0 var(--m-hairline) 0 var(--m-surface-raised), inset 0 var(--m-tab-bar-width) 0 var(--m-maritime-9); color: var(--m-maritime-12); }
+.rib.a .rtab.ctx.open { background: var(--m-surface-raised); box-shadow: 0 var(--m-hairline) 0 var(--m-surface-raised), inset 0 var(--m-tab-bar-width) 0 var(--m-cobalt-9); color: var(--m-cobalt-12); }
 .rib.a .rrow { background: var(--m-surface-raised); }
 /* B: the open tab carries a bar on its top edge. */
 .rib.b .rtab.open { color: var(--m-text-primary); font-weight: 500; box-shadow: inset 0 var(--m-tab-bar-width) 0 var(--m-tabs-active-bar); }
-.rib.b .rtab.ctx.open { box-shadow: inset 0 var(--m-tab-bar-width) 0 var(--m-maritime-9); color: var(--m-maritime-12); }
+.rib.b .rtab.ctx.open { box-shadow: inset 0 var(--m-tab-bar-width) 0 var(--m-cobalt-9); color: var(--m-cobalt-12); }
 .rib.b .rtabs { box-shadow: none; }
 
 /* composed: the key tip, a keycap on the target's bottom edge */
@@ -365,7 +365,8 @@ figure.w240, figure.w360, figure.w520 { align-items: stretch; }
 .callout.warn { border-color: var(--m-warning-border); background: var(--m-amber-2); }
 .callout.neutral { background: var(--m-surface-sunken); }
 .callout .ic { margin-top: var(--m-space-1); color: var(--m-blue-11); }
-.callout.warn .ic { color: var(--m-amber-11); }
+.callout.warn .ic { color: var(--m-amber-12); }
+.dark .callout.warn .ic { color: var(--m-amber-11); }
 .callout .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--m-space-1); }
 .callout .title { font-weight: 500; color: var(--m-text-primary); }
 .callout .desc { color: var(--m-text-secondary); }
@@ -619,7 +620,7 @@ html[data-reduced-motion="on"] .load:is(.dark *) .still-d { display: block; }
 .ibtn.primary:active:not(:disabled) { background: var(--m-accent-bg-active); }
 .ibtn.primary:focus-visible:not(:disabled) {
   outline: none;
-  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-text-on-solid);
+  box-shadow: inset 0 0 0 var(--m-focus-ring-inset) var(--m-accent-bg), inset 0 0 0 calc(var(--m-focus-ring-inset) + var(--m-focus-ring-width-on-solid)) var(--m-accent-fg);
 }
 .ibtn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--m-neutral-fg); }
 .ibtn.quiet:hover:not(:disabled) { background: var(--m-neutral-bg-hover); box-shadow: none; }
@@ -2134,7 +2135,7 @@ html:not([data-reduced-motion="on"]) .gcard[data-gstate="active"] .gcard-foot i 
 
 <!-- ================================================================= -->
 <h2 id="callout">13 · Callout <small>a boxed message with an icon, a title and a sentence</small></h2>
-<p>An inline box at the panel corner, with a 1px rule in the tone's border ink, a 14px Tabler icon (<code>alert-triangle</code> for warning, <code>info-circle</code> for info), a medium-weight title in primary ink and an optional wrapped body in secondary ink. Takes the full width it is given and casts no shadow. The icon takes step 11 of its scale (<code>--m-amber-11</code>, <code>--m-blue-11</code>) rather than step 9: in light mode <code>--m-warning-border</code> measures 2.32:1 on amber-2 and 2.47:1 on the raised plane, below the 3:1 non-text floor, whereas step 11 clears 4.5:1 on every ground in both modes.</p>
+<p>An inline box at the panel corner, with a 1px rule in the tone's border ink, a 14px Tabler icon (<code>alert-triangle</code> for warning, <code>info-circle</code> for info), a medium-weight title in primary ink and an optional wrapped body in secondary ink. Takes the full width it is given and casts no shadow. The icon takes step 11 of its scale (<code>--m-blue-11</code>, and <code>--m-amber-11</code> in dark; <code>--m-amber-12</code> in light where amber-11 dips under 4.5:1 on the Crisp Studio amber-2 wash) rather than step 9, clearing 4.5:1 on every ground in both modes.</p>
 <div class="spec" data-page="callout"><div class="cap">A<span>a step-2 tone wash inside the 1px tone rule</span></div>
   <div class="row" style="align-items: flex-start">
     <figure class="w360"><div class="callout warn"><i class="ic" data-i="alert-triangle"></i><div class="copy"><div class="title">ledger.parquet can't travel</div><div class="desc">This file is 42 MB, over the 10 MB limit, and only lives on this Mac. A copy the receiver points at would make a different Protocol.</div></div></div><figcaption>warning, title and wrapped body</figcaption></figure>

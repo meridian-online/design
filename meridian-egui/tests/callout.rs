@@ -67,7 +67,7 @@ fn expected_border(tone: CalloutTone, dark: bool) -> Color32 {
 
 fn expected_icon_ink(tone: CalloutTone, dark: bool) -> Color32 {
     let rgba = match (tone, dark) {
-        (CalloutTone::Warning, false) => AMBER_LIGHT[10],
+        (CalloutTone::Warning, false) => AMBER_LIGHT[11],
         (CalloutTone::Warning, true) => AMBER_DARK[10],
         (CalloutTone::Info, false) => BLUE_LIGHT[10],
         (CalloutTone::Info, true) => BLUE_DARK[10],
@@ -223,7 +223,7 @@ fn callout_icon_and_text_clear_the_text_contrast_floor_on_the_wash() {
                 if dark {
                     AMBER_DARK[10]
                 } else {
-                    AMBER_LIGHT[10]
+                    AMBER_LIGHT[11]
                 },
             ),
             (

@@ -82,10 +82,10 @@ impl Painted {
 /// casts a shadow).
 ///
 /// **Less the harness's own page.** A kittest harness paints the page surface
-/// behind whatever it hosts, as a rect the size of the hosted content — so a
-/// one-widget frame carries a rect that is the widget's own extent and is not the
-/// widget's. It is the one fill in `mode` that is the page's, and it is left
-/// out; nothing a primitive draws is the page's fill.
+/// behind whatever it hosts, as an unstroked square rect spanning the canvas
+/// (`ctx.content_rect()`). Only that backdrop rect is removed; cards, popovers,
+/// raised bands, and on-solid keycap feet in light mode share `#ffffff` with
+/// the page plane and must stay in the paint list.
 pub fn painted<S>(harness: &Harness<'_, S>, mode: Mode) -> Vec<Painted> {
     pub fn walk(shape: &egui::Shape, clip: Rect, out: &mut Vec<Painted>) {
         match shape {
@@ -99,7 +99,18 @@ pub fn painted<S>(harness: &Harness<'_, S>, mode: Mode) -> Vec<Painted> {
         walk(&clipped.shape, clipped.clip_rect, &mut out);
     }
     let page = theme::meridian_visuals(mode).panel_fill;
-    out.retain(|r| r.fill != page);
+    let canvas = harness.ctx.content_rect();
+    if let Some(first) = out.first() {
+        if first.fill == page
+            && !first.is_stroked()
+            && first.radius == CornerRadius::ZERO
+            && first.blur == 0.0
+            && first.kind == StrokeKind::Inside
+            && near_rect(first.clip, canvas)
+        {
+            out.remove(0);
+        }
+    }
     out
 }
 
