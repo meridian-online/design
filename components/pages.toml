@@ -1,0 +1,497 @@
+# The published component pages, one table each, in the order the index lists
+# them. `scripts/component_pages.py` builds a page from a table, from the sheet's
+# drawings marked with its `slug` (`data-page` in sheet.html), from the gallery's
+# part of the same name (`PARTS` in meridian-egui/examples/gallery/body.rs) and
+# from the crate's own documentation. It fails when a component in
+# meridian-egui/INVENTORY.md has no page, or a page has no part.
+#
+#   items    the inventory rows the page covers, by the first name in the row
+#   use      when to reach for it
+#   avoid    when something else is right
+#   access   what a screen reader and the keyboard get
+#   related  other pages, by slug
+#   layout   "pair" sets the website beneath the other two, which then have half
+#            the page each; "stack" gives each the full width. Else three abreast
+#   preview  the specimen the index shows, counted from 0; else the first
+#   website  where meridian.online draws it: `selector` is pictured with the
+#            window at `width`, no taller than `height`, after the `before` steps
+#            (`click`, `wait`, `focus` or `type`)
+
+[[group]]
+title = "Act"
+slugs = ["button", "menu-item", "ribbon", "keycap"]
+
+[[group]]
+title = "Type and choose"
+slugs = ["text-field", "query-line", "picker", "segmented"]
+
+[[group]]
+title = "Move around"
+slugs = ["line-tabs", "vertical-tab", "list-row"]
+
+[[group]]
+title = "Show data"
+slugs = ["section", "distribution-bar", "pane-header", "status-pill"]
+
+[[group]]
+title = "Show work under way"
+slugs = ["step-row", "run-status", "loading"]
+
+[[group]]
+title = "Tell someone something"
+slugs = ["callout", "notification", "popover", "modal"]
+
+[[page]]
+slug = "button"
+title = "Button"
+summary = "One action, in three weights, with an optional icon and the key that does the same thing."
+items = ["button"]
+use = [
+  "An action that happens in place: export, run, rename.",
+  "Primary for the next move, on at most one button on a screen.",
+  "Quiet for commands that sit in a band, a toolbar or a card.",
+]
+avoid = [
+  "Going to another page. That is a link.",
+  "Choosing one of a few views. Use a segmented control.",
+  "A screen with no obvious next move: leave every button plain.",
+]
+access = [
+  "Takes keyboard focus, and shows it as a 2px ring inside its edge (1px in the on-solid ink on a primary button).",
+  "An icon-only button is named by the label it does not draw.",
+  "An unavailable button stays in place, takes no focus, and gives its reason as its description.",
+]
+related = ["segmented", "menu-item", "ribbon", "keycap"]
+[[page.website]]
+caption = "Homepage, the download"
+url = "/"
+selector = "#hero-action a[download]"
+width = 1436
+[[page.website]]
+caption = "Homepage, copying a command"
+url = "/"
+selector = "#hero-action button"
+width = 1436
+
+[[page]]
+slug = "menu-item"
+title = "Menu item"
+summary = "One row of a menu: an optional check, a label, the key that does it, and a chevron when it opens another menu."
+items = ["menu_item", "menu_separator"]
+layout = "pair"
+use = [
+  "Commands that belong to one thing, such as a column, and would crowd the screen as buttons.",
+  "Settings that are on or off, with the check column showing which.",
+]
+avoid = [
+  "Finding one thing in a long list. Use a picker, which filters.",
+  "Two or three options someone changes often. Use a segmented control.",
+]
+access = [
+  "Each row is announced as a menu item. An unavailable one is announced as disabled, with its reason.",
+  "The menu is walked with the caller's cursor, and the cursor stops on unavailable rows so their reasons can be read from the keys.",
+]
+related = ["popover", "picker", "list-row"]
+[[page.website]]
+caption = "Dataset explorer, a column's menu"
+url = "/datasets/census/naics_2022"
+selector = "[role=dialog]:has([role=menu])"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+before = [{ click = "thead th:first-child button" }, { wait = "[role=dialog] [role=menu]" }]
+
+[[page]]
+slug = "ribbon"
+title = "Ribbon"
+summary = "Tabs for the stages of the work, joined to the row of commands for the open stage."
+items = ["ribbon_tabs", "ribbon_row", "key_tip"]
+layout = "stack"
+use = [
+  "A window with more commands than one row holds, which fall into stages someone works through.",
+  "Commands for the thing in view, on a contextual tab set apart from the stages.",
+]
+avoid = [
+  "Naming panels or lists. Use line tabs.",
+  "A handful of commands. Put quiet buttons in a band.",
+]
+access = [
+  "The tabs are announced as a tab list and the row as a toolbar.",
+  "Key tips put a key over each tab, then over each command, so the whole ribbon can be reached without the pointer.",
+  "When the row narrows, labels go from the right and the icon and key stay. The full label is still read out.",
+]
+related = ["button", "line-tabs", "keycap"]
+
+[[page]]
+slug = "keycap"
+title = "Keycap"
+summary = "The key that does a thing, drawn beside it."
+items = ["key_chip"]
+use = [
+  "Beside any command that has a key, so the keyboard is learnt from the screen.",
+  "One keycap for a chord: ⌘K is one key holding both glyphs.",
+]
+avoid = [
+  "Naming a state or a kind. Use a status pill.",
+  "A control at the 24 height, which has no room for one.",
+]
+access = [
+  "Read out as the keystroke it shows.",
+  "On an unavailable command it dims with the label.",
+]
+related = ["button", "menu-item", "run-status"]
+[[page.website]]
+caption = "Docs, the search box's key"
+url = "/docs"
+selector = "[data-search-full]"
+width = 1436
+
+[[page]]
+slug = "text-field"
+title = "Text field"
+summary = "One line of typing, over a rule, with room beneath for help or an error."
+items = ["text_field"]
+use = [
+  "A short value: a name, a number with its unit, an address.",
+  "Help or an error on the line beneath, where it does not move the form.",
+]
+avoid = [
+  "Filtering a list shown underneath. Use a query line, or a picker for the two together.",
+  "Choosing from a few known values. Use a segmented control or a menu.",
+]
+access = [
+  "While it has the keys, the rule doubles and takes the focus ink.",
+  "With an error and the keys, the danger ink closes into a ring on all four sides, so focus still shows.",
+  "The error is the field's description, so it is read with the field.",
+]
+related = ["query-line", "picker", "pane-header"]
+[[page.website]]
+caption = "Dataset explorer, the search field"
+url = "/datasets/census/naics_2022"
+selector = "div:has(> input[aria-label='Search dataset'])"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+[[page.website]]
+caption = "Roadmap, the join form"
+url = "/roadmap"
+selector = "form input[type=email]"
+width = 1436
+
+[[page]]
+slug = "query-line"
+title = "Query line"
+summary = "The line above a list that filters it as you type."
+items = ["query_line"]
+use = ["The top of any list long enough to filter, with the results directly beneath."]
+avoid = [
+  "A value that is kept or sent. Use a text field.",
+  "A whole command palette. Use a picker, which draws this line itself.",
+]
+access = ["egui's own text editing, so selection, input methods and the clipboard work as they do elsewhere."]
+related = ["picker", "text-field", "list-row"]
+
+[[page]]
+slug = "picker"
+title = "Picker"
+summary = "Choose one thing from many: a query line, a list that narrows as you type, and the keys to walk it."
+items = ["Picker"]
+use = [
+  "The command palette and the jump-to lists.",
+  "Asking for one typed value, with the line's hint saying whether it will do.",
+]
+avoid = ["A few commands for one thing. Use a menu, which needs no typing."]
+access = [
+  "The arrows move, Enter confirms and Esc leaves, wherever a picker is used.",
+  "An unavailable row still takes the cursor, and shows its reason in place of its detail.",
+]
+related = ["query-line", "list-row", "modal", "menu-item"]
+
+[[page]]
+slug = "segmented"
+title = "Segmented control"
+summary = "A few views of one thing, one of them chosen."
+items = ["segmented"]
+use = [
+  "Switching how one thing is shown: as a grid, a chart or a model.",
+  "A choice worth seeing all the time, with every option in view.",
+]
+avoid = [
+  "Different things in one place. Use line tabs.",
+  "More options than fit without cutting their labels. Use a menu.",
+]
+access = [
+  "Announced as a radio group with the name the caller gives it, and each option as a radio button.",
+  "An unavailable option keeps its place, takes no focus, and gives its reason.",
+]
+related = ["line-tabs", "button", "menu-item"]
+[[page.website]]
+caption = "Dataset explorer, the view switch"
+url = "/datasets/census/naics_2022"
+selector = "[role=radiogroup][aria-label='Dataset view']"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+
+[[page]]
+slug = "line-tabs"
+title = "Line tabs"
+summary = "The names of several panels in a row, with a bar under the open one."
+items = ["line_tabs"]
+use = ["Panels, panes or lists that share one place, one open at a time."]
+avoid = [
+  "Views of the same thing. Use a segmented control.",
+  "Places opened one by one and closed again. Use vertical tabs.",
+]
+access = [
+  "Announced as a tab list, with the open tab selected.",
+  "Moving between tabs with the arrow keys is the caller's to add.",
+]
+related = ["segmented", "vertical-tab", "ribbon"]
+[[page.website]]
+caption = "Dataset page, the languages of a snippet"
+url = "/datasets/census/naics_2022"
+selector = "div:has(> button[aria-label=DuckDB]):has(> button[aria-label=Python])"
+width = 1440
+
+[[page]]
+slug = "vertical-tab"
+title = "Vertical tab"
+summary = "One open place in the rail beside the canvas, with a dot for an unsaved draft and a control to close it."
+items = ["vertical_tab"]
+use = ["Places someone opens, leaves open and closes, with names too long for a row of tabs."]
+avoid = ["A fixed set of panels. Use line tabs."]
+access = [
+  "The close control shows under the pointer, on the current place, and while the row or the control has keyboard focus.",
+  "The last open place cannot be closed, so its control is neither drawn nor offered. Its room stays, so nothing moves when a second place opens.",
+]
+related = ["line-tabs", "list-row"]
+
+[[page]]
+slug = "list-row"
+title = "List row"
+summary = "One row of anything that can be pointed at, chosen and clicked."
+items = ["list_row"]
+use = ["Lists of things: search results, sources, files, commands."]
+avoid = [
+  "A row of a menu. Use a menu item, which adds the check, the key and the chevron.",
+  "A step of a run. Use a step row.",
+]
+access = [
+  "The pointer's fill and the cursor are different: the cursor adds a 3px bar on the leading edge, where the keys act.",
+  "Controls that show under the pointer are added to the row, never hidden at zero opacity.",
+]
+related = ["menu-item", "picker", "step-row"]
+[[page.website]]
+caption = "Docs, the sidebar's rows"
+url = "/docs"
+selector = "#nd-sidebar"
+width = 1436
+height = 400
+
+[[page]]
+slug = "section"
+title = "Section"
+summary = "A titled group that opens and closes, with a count of what is in it."
+items = ["section"]
+use = ["A rail or panel of several groups, where someone needs one or two at a time."]
+avoid = ["One group on its own. Use a pane header, which does not close."]
+access = [
+  "The header is a button that says whether the section is open.",
+  "It is read by the title as it was written, though it is drawn in capitals.",
+]
+related = ["pane-header", "distribution-bar"]
+[[page.website]]
+caption = "Dataset explorer, the summary's groups"
+url = "/datasets/census/naics_2022"
+selector = "div:has(> section select[aria-label='Aggregate function'])"
+width = 430
+waitFor = "div.not-prose input[type=number]"
+before = [
+  { click = "div.not-prose button:has(> svg.tabler-icon-sum)" },
+  { click = "div.not-prose section button" },
+  { click = "div.not-prose section:nth-of-type(2) button" },
+  { wait = "select[aria-label='Aggregate function']" },
+]
+
+[[page]]
+slug = "distribution-bar"
+title = "Distribution bar"
+summary = "A column's values at a glance, with what is missing at the end."
+items = ["distribution_bar"]
+use = [
+  "Beside or above a column, to show its shape before anyone charts it.",
+  "Equal bins for a number; the top values, then the rest, for a category.",
+]
+avoid = ["Reading exact values or comparing columns. Draw a chart."]
+access = [
+  "It draws no text. The bar under the pointer is reported, and the caller writes the line that explains it.",
+]
+related = ["section"]
+
+[[page]]
+slug = "pane-header"
+title = "Pane header and field row"
+summary = "The band that names a pane, and the label and value rows beneath it that share one column."
+items = ["pane_header", "field_row"]
+use = [
+  "The top of a pane, with its close button or view switch at the right.",
+  "Facts about one thing, one to a row, with the values lined up.",
+]
+avoid = ["Many things with the same facts. Use a table."]
+access = ["An address or a hash is set in the monospaced face, where characters can be compared one by one."]
+related = ["section", "segmented"]
+
+[[page]]
+slug = "status-pill"
+title = "Status pill"
+summary = "A state in one or two words, always with an icon."
+items = ["status_pill"]
+use = ["A state worth noticing beside the thing it belongs to: ok, waiting, stale."]
+avoid = [
+  "A sentence. Use a callout.",
+  "A step's state in a list. The step row has marks of its own.",
+]
+access = ["The icon and the word always travel together, so colour is never the only signal."]
+related = ["callout", "step-row"]
+[[page.website]]
+caption = "Datasets, a dataset's badges"
+url = "/datasets"
+selector = "div:has(> [data-slot=badge])"
+width = 1436
+[[page.website]]
+caption = "Type Registry, the domain filters"
+url = "/docs/finetype/types"
+selector = "div.flex-wrap:has(> button[aria-pressed])"
+width = 430
+
+[[page]]
+slug = "step-row"
+title = "Step row"
+summary = "One step or table of a Protocol: where it sits in the graph, how it went, what it made and how long it took."
+items = ["step_row", "step_mark"]
+layout = "pair"
+preview = 2
+use = [
+  "The list of steps beside the canvas, before, during and after a run.",
+  "The thin form, one mark per step, when the list is folded away.",
+]
+avoid = ["A list with no order or state. Use list rows."]
+access = [
+  "Each state has its own shape as well as its own ink: a ring, a half disc, a disc, a diamond and a ring with a centre.",
+  "The row is read as its name and its state. The fold control is a button of its own.",
+]
+related = ["run-status", "list-row"]
+[[page.website]]
+caption = "A dataset's Protocol, its steps"
+url = "/protocols/gleif/lei"
+selector = "ol:has(> li > [data-step-header])"
+width = 1436
+
+[[page]]
+slug = "run-status"
+title = "Run status"
+summary = "What the Protocol is doing now, or when it last ran, in the middle of the title band."
+items = ["run_status", "teaching_message"]
+layout = "pair"
+use = [
+  "The one place that says whether work is running, fresh, stale or failed.",
+  "The teaching message, once, after someone does by pointer what a key would do.",
+]
+avoid = ["A wait inside one pane. Use loading, in that pane."]
+access = [
+  "Announced as a status, with a progress bar inside it while a run is under way.",
+  "The state is a mark and a word, and the whole area can be clicked or reached with the keyboard.",
+]
+related = ["step-row", "loading", "notification"]
+
+[[page]]
+slug = "loading"
+title = "Loading"
+summary = "The Meridian mark forming, beside the words that say what is being waited for."
+items = ["loading"]
+use = ["Work that can take longer than 100 ms, in the place the result will land."]
+avoid = [
+  "Work quicker than that, where it would only flash.",
+  "A run with steps to count. Use the run status.",
+]
+access = [
+  "It always carries words: a still mark says the brand and not that anything is happening.",
+  "With less motion asked for, the finished mark is drawn and nothing moves.",
+]
+related = ["run-status"]
+
+[[page]]
+slug = "callout"
+title = "Callout"
+summary = "A message that belongs to the place it is in, and stays there."
+items = ["Callout"]
+use = [
+  "A refusal or a warning someone should read before going on, inside the form or dialog it concerns.",
+  "Something worth knowing that has no action of its own.",
+]
+avoid = [
+  "News from elsewhere in the window. Use a notification.",
+  "An error in one field. The text field has a line for it.",
+]
+access = ["A warning is announced as an alert, and information as a status."]
+related = ["notification", "text-field", "modal"]
+
+[[page]]
+slug = "notification"
+title = "Notification and toast"
+summary = "News that arrives: a notification stays until it is dealt with, and a toast goes by itself."
+items = ["NotificationLayer", "ToastLayer"]
+layout = "pair"
+use = [
+  "A notification for something that needs an answer, with its actions on it.",
+  "A toast to confirm a small thing that worked, such as a copy.",
+]
+avoid = [
+  "A message about the form in front of someone. Use a callout.",
+  "Anything that must be read in a toast, which may be missed.",
+]
+access = [
+  "Raising the same notification again replaces it, so a step that fails five times shows one.",
+]
+related = ["callout", "run-status"]
+
+[[page]]
+slug = "popover"
+title = "Popover"
+summary = "A small card beside the thing it belongs to: a menu, a dropped row of commands, or the reason a command is unavailable."
+items = ["Anchor"]
+use = [
+  "The reason a greyed command will not act, in one sentence.",
+  "A menu, or any small body that belongs to one control.",
+]
+avoid = ["Anything that must be answered before going on. Use a modal."]
+access = [
+  "A press outside or Esc closes it, the topmost one first.",
+  "A reason is announced as a tooltip, and never takes Esc from what is beneath it.",
+]
+related = ["menu-item", "modal", "button"]
+[[page.website]]
+caption = "Dataset explorer, a column's menu"
+url = "/datasets/census/naics_2022"
+selector = "[role=dialog]:has([role=menu])"
+width = 1440
+waitFor = "div.not-prose input[type=number]"
+before = [{ click = "thead th:first-child button" }, { wait = "[role=dialog] [role=menu]" }]
+
+[[page]]
+slug = "modal"
+title = "Modal"
+summary = "A card over the whole window, for one thing that has to be settled first."
+items = ["ModalChrome"]
+layout = "pair"
+use = [
+  "A choice or a short form that stops everything else: where to save, which Protocol.",
+  "The sheet width for browsing something large and coming back.",
+]
+avoid = [
+  "Anything that can wait. Use a notification.",
+  "A few commands. Use a menu.",
+]
+access = [
+  "Esc leaves and Enter confirms, and the card's foot always says so.",
+  "A press outside closes it.",
+]
+related = ["popover", "picker", "callout"]

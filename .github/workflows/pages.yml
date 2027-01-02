@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # The website changes without a commit here, so its pictures are taken again
+  # each Monday whether or not anything else has moved.
+  schedule:
+    - cron: "0 20 * * 0"
 
 # Least privilege, and only what a Pages deployment actually needs. `id-token`
 # is for the OIDC handshake `deploy-pages` uses; nothing here writes contents.
@@ -27,9 +31,47 @@ jobs:
   # means finding it in public.
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # The component pages draw Brightfield's half with the real crate, built for
+      # the browser. Pinned to match `ci.yml` and rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.95.0
+          targets: wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target/wasm32-unknown-unknown/web
+          key: live-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'Cargo.toml') }}
+      # The release binary, at the version Cargo.lock names, held to a checksum: a
+      # bump of `wasm-bindgen` changes both lines together.
+      - name: install wasm-bindgen
+        env:
+          VERSION: 0.2.126
+          SHA256: 064948d58e2d6c0a745216477a639ba696216d6309aaa902939d1b865b1d869d
+        run: |
+          name="wasm-bindgen-$VERSION-x86_64-unknown-linux-musl"
+          curl -sSfL -o "$RUNNER_TEMP/tool.tar.gz" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/tool.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/tool.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - name: build the live drawing
+        run: scripts/build-live.sh
+
+      # The website's half. A site that is down must not stop this one publishing:
+      # a page with no picture says so, and links to the page it would have shown.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: picture the website
+        run: |
+          python3 scripts/component_pages.py > "$RUNNER_TEMP/website.json"
+          node scripts/capture-website.mjs "$RUNNER_TEMP/website.json" target/pages/website \
+            || echo "::warning::the website could not be pictured; its panels will say so"
 
       # `motion/output/` is untracked by design — ADR 0012's cap is on shipped
       # assets, and the schemes that lost are kept regenerable rather than
@@ -41,10 +83,15 @@ jobs:
       - name: rebuild the exploration scratch the comparison pages read
         run: cd motion && python3 build_form.py --explore
 
-      # Assembles the site, writes the index from the same manifest it copies
-      # from, and exits non-zero if any reference would 404 once published.
-      - name: assemble the evidence site
-        run: python3 scripts/build-pages.py _site
+      # Assembles the site: the component pages, then the evidence with an index
+      # written from the manifest it copies from. Exits non-zero if a component has
+      # no page, or any reference would 404 once published.
+      - name: assemble the site
+        run: python3 scripts/build-pages.py _site --require-live
+
+      # A drawing that builds can still fail to start, or hold the keyboard.
+      - name: open every component page
+        run: node scripts/check-live.mjs _site
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -59,3 +59,7 @@ Brightfield's chrome (a ribbon, a step list, an inspector, open places, a title 
 ## Phase 9 — The values for Brightfield's new window ✅ (2026-12-23)
 
 The window's frame and its content became two tones (ADR 0004's update), colour came to name a column's kind in four hues with a palette gate of their own (ADR 0006's update), titles gained three sizes, and `loading` joined `meridian-egui`, playing the tracked work cue. `components/file-just-opened.html` draws them together on one screen. Drawing the window with them is Brightfield's work, at its next bump.
+
+## Phase 10 — A page for each component ✅ (2027-01-02)
+
+The published site's front became the components. Each has a page that sets the design beside the component Brightfield draws, running in the page, and the one on meridian.online, pictured each week, so that a difference between the three can be seen. The evidence pages keep their addresses behind an index of their own. Five components were not yet drawn on the sheet (the query line, the pane header, the status pill, the notification and the modal), and a page says so where that is still true.

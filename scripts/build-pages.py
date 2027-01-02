@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Assemble the published evidence site, and refuse to publish a broken one.
+"""Assemble the published site, and refuse to publish a broken one.
+
+The site is two things. The component pages (`component_pages.py`) are its front:
+each `meridian-egui` component, its design beside what Brightfield and the website
+draw. The evidence is the rest, and what this file was first written for.
 
 The repo already holds the pages that show its work — the palette review
 gallery, and the preview and measurement harnesses the brand motion was built
@@ -15,8 +19,8 @@ Three things this script does, in one place on purpose:
    rewriting the pages for publication, and a page that is rewritten on the way
    out is no longer the page anyone tested.
 
-2. **Writes the index from the same manifest it copies from.** One list, so the
-   landing page cannot advertise something that was not published, nor omit
+2. **Writes the evidence index from the same manifest it copies from.** One list, so
+   that page cannot advertise something that was not published, nor omit
    something that was.
 
 3. **Checks every reference resolves inside the built site**, and exits
@@ -27,6 +31,11 @@ Three things this script does, in one place on purpose:
 Run it locally the same way CI does:
 
     python3 scripts/build-pages.py _site && python3 -m http.server -d _site
+
+The component pages take two things that are built first and that the site can be
+made without: the live drawing (`scripts/build-live.sh`) and the pictures of the
+website (`scripts/capture-website.mjs`). Each page says which it lacks. With
+`--require-live`, as CI runs it, a missing live drawing fails the build.
 """
 
 from __future__ import annotations
@@ -37,9 +46,11 @@ import shutil
 import sys
 from pathlib import Path
 
+import component_pages
+
 ROOT = Path(__file__).resolve().parent.parent
 
-# The published pages, in the order the index lists them. The third field is
+# The evidence pages, in the order their index lists them. The third field is
 # what the page is *for* — these are working instruments, not polished demos,
 # and saying so is more useful than dressing them up.
 PAGES: list[tuple[str, str, str]] = [
@@ -133,7 +144,7 @@ def index(pages: list[tuple[str, str, str]]) -> str:
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meridian Design System — evidence</title>
+<title>Evidence · Meridian Design System</title>
 <style>
 {tokens_css()}
 * {{ box-sizing: border-box; }}
@@ -145,9 +156,10 @@ body {{
 }}
 main {{ max-width: 860px; margin: 0 auto; }}
 picture img {{ width: 100%; max-width: 336px; height: auto; display: block; }}
-h1 {{ font-size: 22px; font-weight: 600; margin: var(--m-space-6) 0 var(--m-space-2); }}
+h1 {{ font-size: 22px; font-weight: 600; margin: var(--m-space-3) 0 var(--m-space-2); }}
 .lede {{ color: var(--m-text-secondary); margin: 0 0 var(--m-space-6); max-width: 62ch; }}
-.lede a {{ color: var(--m-text-link); }}
+.lede a, .up a {{ color: var(--m-text-link); }}
+.up {{ margin: var(--m-space-6) 0 0; }}
 ul {{ list-style: none; margin: 0; padding: 0; display: grid; gap: var(--m-space-3); }}
 li a {{
   display: block; padding: var(--m-space-4);
@@ -178,6 +190,7 @@ footer a {{ color: var(--m-text-link); }}
     <source media="(prefers-color-scheme: dark)" srcset="meridian-design/brand/motion/lockup_dark.svg">
     <img src="meridian-design/brand/motion/lockup.svg" alt="Meridian">
   </picture>
+  <p class="up"><a href="index.html">Components</a></p>
   <h1>Evidence</h1>
   <p class="lede">
     The pages the Meridian design system was decided on: the palette review that
@@ -236,7 +249,11 @@ def scheme_files(page: str) -> set[str]:
 
 
 def main() -> int:
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "_site")
+    given = [a for a in sys.argv[1:] if not a.startswith("--")]
+    out = Path(given[0] if given else "_site")
+    built = ROOT / "target/pages"
+    if "--require-live" in sys.argv and not (built / "live/gallery_web.js").is_file():
+        sys.exit("build-pages: the live drawing is missing; run scripts/build-live.sh first")
     if out.exists():
         shutil.rmtree(out)
 
@@ -264,11 +281,12 @@ def main() -> int:
                 f"`cd motion && python3 build_form.py --explore` first."
             )
 
-    (out / "index.html").write_text(index(published))
+    (out / "evidence.html").write_text(index(published))
+    written = component_pages.build(out, built)
 
     # Nothing is published until every reference in it resolves.
     broken: list[str] = []
-    for path, _, _ in published + [("index.html", "", "")]:
+    for path in [p for p, _, _ in published] + ["evidence.html"] + written:
         page = (out / path).read_text(encoding="utf-8", errors="replace")
         wanted = local_refs(page)
         if path == DYNAMIC:
@@ -287,7 +305,7 @@ def main() -> int:
     files = sum(1 for p in out.rglob("*") if p.is_file())
     size = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
     print(
-        f"build-pages: {len(published)} pages, {files} files, "
+        f"build-pages: {len(published) + 1 + sum(w.endswith('.html') for w in written)} pages, {files} files, "
         f"{size / 1024 / 1024:.1f} MB — every reference resolves."
     )
     return 0

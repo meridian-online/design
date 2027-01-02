@@ -1,5 +1,7 @@
 target/
 node_modules/
+# The published site, as scripts/build-pages.py assembles it.
+_site/
 .DS_Store
 __pycache__/
 
