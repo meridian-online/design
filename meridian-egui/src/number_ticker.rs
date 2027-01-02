@@ -150,8 +150,8 @@ fn format_number(
 ) -> String {
     let clean = if value.is_finite() { value } else { 0.0 };
     let prec = usize::from(decimals);
-    let neg = clean < 0.0 && clean.abs() >= 0.5 * 10_f64.powi(-(i32::from(decimals)));
     let raw = format!("{:.prec$}", clean.abs());
+    let neg = clean < 0.0 && raw.bytes().any(|b| matches!(b, b'1'..=b'9'));
     let (int_part, frac_part) = match raw.split_once('.') {
         Some((i, f)) => (i, Some(f)),
         None => (raw.as_str(), None),
@@ -362,6 +362,8 @@ mod tests {
         );
         assert_eq!(format_number(-1_234.56, 2, true, None, None), "-1,234.56");
         assert_eq!(format_number(142.0, 0, true, Some("+"), None), "+142");
+        assert_eq!(format_number(-0.5, 0, true, None, None), "0");
+        assert_eq!(format_number(-0.0001, 2, true, None, None), "0.00");
         assert_eq!(format_number(2027.0, 0, false, None, None), "2027");
     }
 }

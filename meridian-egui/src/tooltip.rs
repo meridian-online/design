@@ -201,10 +201,21 @@ pub fn tooltip(ui: &egui::Ui, anchor: &egui::Response, config: Tooltip<'_>) -> b
     );
     if !settings.reduced_motion {
         let shift = 2.0 * (1.0 - reveal_t);
-        if pos.y >= anchor.rect.center().y {
-            pos.y -= shift;
-        } else {
-            pos.y += shift;
+        match config.anchor {
+            Anchor::Below => {
+                if pos.y >= anchor.rect.center().y {
+                    pos.y -= shift;
+                } else {
+                    pos.y += shift;
+                }
+            }
+            Anchor::Beside => {
+                if pos.x >= anchor.rect.center().x {
+                    pos.x -= shift;
+                } else {
+                    pos.x += shift;
+                }
+            }
         }
     }
 

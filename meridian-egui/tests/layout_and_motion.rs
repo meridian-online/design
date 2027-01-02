@@ -1,6 +1,6 @@
-//! Layout, overlay, and motion contracts for Wave 2A primitives:
-//! `floating_panel`, `splitter`, `scroll_area`, `tooltip`, `hover_card`, and
-//! `number_ticker`, plus sentence-case `field_row` labels.
+//! Layout, overlay, and motion contracts for the layout, overlay, and counter
+//! primitives (`floating_panel`, `splitter`, `scroll_area`, `tooltip`,
+//! `hover_card`, and `number_ticker`), plus sentence-case `field_row` labels.
 
 mod common;
 
@@ -160,6 +160,62 @@ fn splitter_resets_to_default_width_on_double_click_and_resizes_via_keyboard() {
         harness.state().width
     );
     assert!(harness.state().reset);
+}
+
+#[test]
+fn splitter_keeps_focus_across_repeated_arrow_presses_between_focusable_panes() {
+    struct State {
+        width: f32,
+        splitter_focused: bool,
+    }
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(420.0, 160.0))
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                ui.horizontal(|ui| {
+                    button(ui, Button::new("Left action"));
+                    let r = splitter(
+                        ui,
+                        Splitter::new(240.0)
+                            .bounds(160.0, 420.0)
+                            .accessible_name("Resize sidebar"),
+                        &mut state.width,
+                    );
+                    state.splitter_focused = r.response.has_focus();
+                    button(ui, Button::new("Right action"));
+                });
+            },
+            State {
+                width: 240.0,
+                splitter_focused: false,
+            },
+        );
+    harness.run();
+
+    harness
+        .get_by_role_and_label(AccessRole::Splitter, "Resize sidebar")
+        .focus();
+    harness.run();
+    assert!(harness.state().splitter_focused);
+
+    // Two consecutive right-arrow presses must keep focus on the splitter
+    // (not jump to "Right action") and apply both 16px steps.
+    harness.key_press(Key::ArrowRight);
+    harness.run();
+    assert!(
+        harness.state().splitter_focused,
+        "first ArrowRight must not move focus off the splitter onto adjacent pane buttons"
+    );
+    assert!(near(harness.state().width, 256.0));
+
+    harness.key_press(Key::ArrowRight);
+    harness.run();
+    assert!(
+        harness.state().splitter_focused,
+        "second ArrowRight must keep focus on the splitter"
+    );
+    assert!(near(harness.state().width, 272.0));
 }
 
 // ─── scroll_area ────────────────────────────────────────────────────────────

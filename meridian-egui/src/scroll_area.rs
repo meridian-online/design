@@ -42,8 +42,9 @@ impl Default for ScrollArea {
 }
 
 impl ScrollArea {
-    /// A vertical scroll area (shrinking horizontally to fit, expanding
-    /// vertically up to its max height).
+    /// A vertical scroll area that expands to fill available space along both
+    /// axes by default. Call [`ScrollArea::auto_shrink`] to shrink either axis
+    /// to its content.
     pub const fn vertical() -> Self {
         Self {
             axis: ScrollAxis::Vertical,

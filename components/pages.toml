@@ -518,12 +518,7 @@ access = [
   "Maintains 4.5:1 muted-text contrast on both light and dark sidebar tints.",
 ]
 related = ["splitter", "pane-header", "section"]
-[[page.website]]
-caption = "Dataset explorer, floating sidebar panel"
-url = "/datasets/census/naics_2022"
-selector = "[data-slot='floating-panel']"
-width = 1440
-waitFor = "div.not-prose input[type=number]"
+# Website capture added once meridian.online ships this component.
 
 [[page]]
 slug = "splitter"
@@ -581,12 +576,7 @@ access = [
   "Pressing Esc dismisses it immediately without moving focus off the trigger.",
 ]
 related = ["hover-card", "popover", "keycap"]
-[[page.website]]
-caption = "Dataset explorer, control tooltip"
-url = "/datasets/census/naics_2022"
-selector = "[data-slot='tooltip']"
-width = 1440
-waitFor = "div.not-prose input[type=number]"
+# Website capture added once meridian.online ships this component.
 
 [[page]]
 slug = "hover-card"
@@ -606,12 +596,7 @@ access = [
   "Snaps on frame zero under reduced motion and settles to zero idle repaints.",
 ]
 related = ["tooltip", "popover", "pane-header"]
-[[page.website]]
-caption = "Dataset explorer, column hover card"
-url = "/datasets/census/naics_2022"
-selector = "[data-slot='hover-card']"
-width = 1440
-waitFor = "div.not-prose input[type=number]"
+# Website capture added once meridian.online ships this component.
 
 [[page]]
 slug = "number-ticker"
@@ -631,9 +616,4 @@ access = [
   "Snaps immediately under reduced motion and stops requesting repaints once settled.",
 ]
 related = ["status-pill", "run-status", "distribution-bar"]
-[[page.website]]
-caption = "Dataset explorer, live row count"
-url = "/datasets/census/naics_2022"
-selector = "[data-slot='number-ticker']"
-width = 1440
-waitFor = "div.not-prose input[type=number]"
+# Website capture added once meridian.online ships this component.

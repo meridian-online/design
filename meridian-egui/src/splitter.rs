@@ -137,6 +137,20 @@ pub fn splitter(ui: &mut egui::Ui, config: Splitter<'_>, size: &mut f32) -> Spli
     }
 
     if response.has_focus() {
+        // Lock arrow keys along the splitter's resize axis so egui's
+        // directional focus navigation does not jump off the splitter onto an
+        // adjacent pane's control; leave `tab: false` so Tab / Shift+Tab still
+        // traverse cleanly.
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                response.id,
+                egui::EventFilter {
+                    horizontal_arrows: config.axis == SplitterAxis::Vertical,
+                    vertical_arrows: config.axis == SplitterAxis::Horizontal,
+                    ..Default::default()
+                },
+            );
+        });
         let step = if ui.input(|i| i.modifiers.shift) {
             t.space[2]
         } else {
