@@ -8,9 +8,9 @@ import { join } from 'node:path';
 
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/// Start the browser. `tab(work)` opens a page of its own, hands `work` the two
+/// Start the browser, with any more `flags` it needs. `tab(work)` opens a page of its own, hands `work` the two
 /// ways to speak to it, and closes it; `close()` ends the browser.
-export async function launch() {
+export async function launch(flags = []) {
   const chrome = process.env.CHROME ?? [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium',
   ].find(existsSync);
@@ -19,7 +19,7 @@ export async function launch() {
   const profile = mkdtempSync(join(tmpdir(), 'design-pages-'));
   const browser = spawn(chrome, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars',
-    '--no-first-run', '--no-default-browser-check', 'about:blank',
+    '--no-first-run', '--no-default-browser-check', ...flags, 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
   const endpoint = await new Promise((resolve, reject) => {
     let said = '';

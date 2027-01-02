@@ -28,41 +28,47 @@ const server = createServer((request, response) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const home = `http://127.0.0.1:${server.address().port}/components/`;
 
-const browser = await launch();
+// A build machine has no graphics card, and Chrome draws WebGL in software only
+// when it is asked to. Safe here, where the pages are our own.
+const browser = await launch(['--enable-unsafe-swiftshader']);
 const pages = readdirSync(join(site, 'components')).filter(name => name.endsWith('.html')).sort();
 const total = pages.length;
 const faults = [];
 
-const check = name => browser.tab(async (page, run) => {
-  await page('Runtime.enable');
-  await page('Page.enable');
-  await page('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await page('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await page('Page.navigate', { url: home + name });
-  const state = () => run(`document.querySelector('[data-module]')?.dataset.ready`);
-  let ready;
-  for (const end = Date.now() + PATIENCE; !(ready = await state()) && Date.now() < end;) await pause(50);
-  if (ready !== 'true') throw new Error('the live drawing did not start');
+const check = name => {
+  let said = ''; // the last error the page reported
+  return browser.tab(async (page, run) => {
+    await page('Runtime.enable');
+    await page('Page.enable');
+    await page('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await page('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await page('Page.navigate', { url: home + name });
+    const state = () => run(`document.querySelector('[data-module]')?.dataset.ready`);
+    let ready;
+    for (const end = Date.now() + PATIENCE; !(ready = await state()) && Date.now() < end;) await pause(50);
+    if (ready !== 'true') throw new Error(`the live drawing did not start${said && `: ${said}`}`);
 
-  const where = () => run(`(() => { const a = document.activeElement, c = document.querySelector('.live canvas');
-    return a === document.body ? 'nowhere' : a === c || a.matches('body > input') ? 'inside' : c.compareDocumentPosition(a) & 4 ? 'after' : 'before'; })()`);
-  await pause(100);
-  if (await where() !== 'nowhere') throw new Error('the live drawing took the keyboard as the page opened');
-  const tab = async modifiers => {
-    for (const type of ['rawKeyDown', 'keyUp']) await page('Input.dispatchKeyEvent', { type, modifiers, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    await run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done))))');
-  };
-  await run(`document.querySelector('.live canvas').focus()`);
-  for (const [modifiers, side] of [[0, 'after'], [8, 'before']]) {
-    let stops = 0;
-    if (await where() !== 'inside') { await tab(modifiers); }
-    if (await where() !== 'inside') throw new Error(`Tab does not go back into the drawing from ${await where()}`);
-    while (await where() === 'inside' && stops < STOPS) { await tab(modifiers); stops += 1; }
-    if (await where() !== side) throw new Error(`${stops} presses of ${modifiers ? 'Shift+Tab' : 'Tab'} end ${await where()} the drawing, not ${side} it`);
-  }
-}, (method, params) => {
-  if (method === 'Runtime.exceptionThrown') faults.push(`${name}: ${params.exceptionDetails.exception?.description ?? params.exceptionDetails.text}`);
-});
+    const where = () => run(`(() => { const a = document.activeElement, c = document.querySelector('.live canvas');
+      return a === document.body ? 'nowhere' : a === c || a.matches('body > input') ? 'inside' : c.compareDocumentPosition(a) & 4 ? 'after' : 'before'; })()`);
+    await pause(100);
+    if (await where() !== 'nowhere') throw new Error('the live drawing took the keyboard as the page opened');
+    const tab = async modifiers => {
+      for (const type of ['rawKeyDown', 'keyUp']) await page('Input.dispatchKeyEvent', { type, modifiers, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      await run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done))))');
+    };
+    await run(`document.querySelector('.live canvas').focus()`);
+    for (const [modifiers, side] of [[0, 'after'], [8, 'before']]) {
+      let stops = 0;
+      if (await where() !== 'inside') { await tab(modifiers); }
+      if (await where() !== 'inside') throw new Error(`Tab does not go back into the drawing from ${await where()}`);
+      while (await where() === 'inside' && stops < STOPS) { await tab(modifiers); stops += 1; }
+      if (await where() !== side) throw new Error(`${stops} presses of ${modifiers ? 'Shift+Tab' : 'Tab'} end ${await where()} the drawing, not ${side} it`);
+    }
+  }, (method, params) => {
+    if (method === 'Runtime.consoleAPICalled' && params.type === 'error') said = params.args.map(a => a.value ?? a.description).join(' ').split('\n')[0];
+    if (method === 'Runtime.exceptionThrown') faults.push(`${name}: ${params.exceptionDetails.exception?.description ?? params.exceptionDetails.text}`);
+  });
+};
 
 await Promise.all(Array.from({ length: WINDOWS }, async () => {
   for (let name; (name = pages.shift());) {
