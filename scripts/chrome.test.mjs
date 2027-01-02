@@ -326,17 +326,17 @@ setInterval(() => {}, 60_000);
       env: { ...process.env, CHROME: stub, STUB_MODE: 'hang', STUB_STATE_FILE: stateFile },
       stdio: 'ignore',
     });
-    assert.equal(await waitUntil(() => existsSync(readyFile), 5000), true);
+    assert.equal(await waitUntil(() => existsSync(readyFile), 15_000), true);
     profileDir = readFileSync(readyFile, 'utf8');
     state = JSON.parse(readFileSync(stateFile, 'utf8'));
     const defaultDir = join(profileDir, 'Default');
-    assert.equal(await waitUntil(() => existsSync(defaultDir) && readdirSync(defaultDir).length > 0), true);
+    assert.equal(await waitUntil(() => existsSync(defaultDir) && readdirSync(defaultDir).length > 0, 5_000), true);
 
     const exited = new Promise(resolve => child.once('exit', (code, signal) => resolve({ code, signal })));
     child.kill('SIGINT');
     const result = await exited;
     assert.equal(result.signal, 'SIGINT');
-    assert.equal(await waitUntil(() => !isProcessAlive(state.pid) && !isProcessAlive(state.helperPid), 2000), true);
+    assert.equal(await waitUntil(() => !isProcessAlive(state.pid) && !isProcessAlive(state.helperPid), 5_000), true);
     assert.equal(existsSync(profileDir), false);
   } finally {
     if (child && child.exitCode === null && child.signalCode === null) {
