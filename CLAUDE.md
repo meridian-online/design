@@ -1,6 +1,6 @@
 # design — the Meridian Design System
 
-This repo defines how Meridian looks, reads, and feels. It is the **single source of truth** for token values: colours, the type ramp, spacing and the box model, chart ink, and the artefacts emitted from them. Two consumers today — [`meridian-online/web`](https://github.com/meridian-online/web) and [`meridian-online/brightfield`](https://github.com/meridian-online/brightfield).
+This repo defines how Meridian looks, reads, and feels. It is the **single source of truth** for token values: colours, the type ramp, spacing and the box model, chart ink, and the artefacts emitted from them. Two consumers today — [meridian.online](https://meridian.online) and [`meridian-online/brightfield`](https://github.com/meridian-online/brightfield).
 
 If you are about to hard-code a colour, a radius, a control height, a duration or a font size in a consuming repo: stop. It belongs here, and the consumer imports it. ADR 0011 exists because that rule was not enforced and a desktop shell grew a private shadow palette.
 
