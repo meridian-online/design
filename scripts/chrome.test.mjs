@@ -246,12 +246,11 @@ test('removeProfile retries transient writes and warns instead of throwing on pe
   const sub = join(transientDir, 'Default');
   mkdirSync(sub, { recursive: true });
   let writing = true;
-  setTimeout(() => { writing = false; }, 100);
+  const stopTimer = setTimeout(() => { writing = false; }, 100);
   const writer = (async () => {
     let n = 0;
     while (writing) {
       try {
-        mkdirSync(sub, { recursive: true });
         writeFileSync(join(sub, `f-${n++}`), 'x');
       } catch {}
       await new Promise(resolve => setImmediate(resolve));
@@ -259,15 +258,25 @@ test('removeProfile retries transient writes and warns instead of throwing on pe
   })();
 
   const warnings = [];
-  const removed = await removeProfile(transientDir, {
-    maxRetries: 10,
-    retryDelay: 50,
-    warn: message => warnings.push(message),
-  });
-  await writer;
-  assert.equal(removed, true);
-  assert.equal(existsSync(transientDir), false);
-  assert.deepEqual(warnings, []);
+  let removed;
+  try {
+    removed = await removeProfile(transientDir, {
+      maxRetries: 10,
+      retryDelay: 50,
+      warn: message => warnings.push(message),
+    });
+  } finally {
+    writing = false;
+    clearTimeout(stopTimer);
+    await writer;
+  }
+  try {
+    assert.equal(removed, true);
+    assert.equal(existsSync(transientDir), false);
+    assert.deepEqual(warnings, []);
+  } finally {
+    await rm(transientDir, { recursive: true, force: true });
+  }
 
   const enotempty = Object.assign(new Error("ENOTEMPTY: directory not empty, rmdir '/tmp/design-pages-x/Default'"), {
     code: 'ENOTEMPTY',
@@ -289,7 +298,9 @@ test('removeProfile retries transient writes and warns instead of throwing on pe
 });
 
 test('real headless Chrome launches, evaluates concurrent tabs, and removes its profile on close', async t => {
-  if (!findChrome()) {
+  const chrome = findChrome();
+  if (!chrome) {
+    if (process.env.CI) assert.fail('no Chrome binary available in CI');
     t.skip('no Chrome binary available');
     return;
   }
