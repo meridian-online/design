@@ -913,19 +913,21 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
         }
     };
 
-    let q_lower = config.query.trim().to_lowercase();
-    let filtered: Vec<usize> = config
-        .options
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| {
-            q_lower.is_empty()
-                || o.label.to_lowercase().contains(&q_lower)
-                || o.detail
-                    .is_some_and(|d| d.to_lowercase().contains(&q_lower))
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let mut filtered: Vec<usize> = {
+        let q_lower = config.query.trim().to_lowercase();
+        config
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| {
+                q_lower.is_empty()
+                    || o.label.to_lowercase().contains(&q_lower)
+                    || o.detail
+                        .is_some_and(|d| d.to_lowercase().contains(&q_lower))
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
 
     let was_open = ctx
         .data(|d| d.get_temp::<bool>(was_open_key))
@@ -1029,7 +1031,8 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
         }
     }
 
-    if open && (!was_open || opened_this_frame) {
+    let take_search_focus = open && (!was_open || opened_this_frame);
+    if take_search_focus {
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         let initial = config
@@ -1075,7 +1078,7 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
         frame.stroke.color = scale_alpha(frame.stroke.color, reveal_t);
 
         let inner_w = (popup_w - 2.0 * t.surface_ring - 2.0 * t.list_inset).max(120.0);
-        let cursor = ctx.data(|d| d.get_temp::<usize>(cursor_key)).unwrap_or(0);
+        let mut cursor = ctx.data(|d| d.get_temp::<usize>(cursor_key)).unwrap_or(0);
         let mut clicked_opt = None;
 
         let area = egui::Area::new(area_id)
@@ -1122,7 +1125,13 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
                             .hint_text(config.search_placeholder)
                             .text_color(c(sem.text.primary)),
                     );
-                    if search_r.has_focus() {
+                    if take_search_focus {
+                        // Re-request after drawing `TextEdit`: on a new Area's
+                        // first sizing pass egui disables widgets and drops an
+                        // earlier focus request (see `query_line_taking_focus`).
+                        edit_ui.ctx().memory_mut(|m| m.request_focus(search_id));
+                    }
+                    if search_r.has_focus() || take_search_focus {
                         edit_ui.ctx().memory_mut(|m| {
                             m.set_focus_lock_filter(
                                 search_id,
@@ -1133,6 +1142,24 @@ pub fn combobox<S: Hash + std::fmt::Debug>(
                                 },
                             );
                         });
+                    }
+                    // Re-filter on the same frame the user types so the row
+                    // list immediately matches the updated query.
+                    if search_r.changed() {
+                        let q_now = config.query.trim().to_lowercase();
+                        filtered = config
+                            .options
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, o)| {
+                                q_now.is_empty()
+                                    || o.label.to_lowercase().contains(&q_now)
+                                    || o.detail.is_some_and(|d| d.to_lowercase().contains(&q_now))
+                            })
+                            .map(|(i, _)| i)
+                            .collect();
+                        cursor = first_available(&filtered, config.options).unwrap_or(0);
+                        ui.ctx().data_mut(|d| d.insert_temp(cursor_key, cursor));
                     }
 
                     // Hairline separator beneath search.

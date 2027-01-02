@@ -257,17 +257,260 @@ pub fn number_input<S: Hash + std::fmt::Debug>(
         }
     }
 
-    let effective_error = input
-        .error
-        .or(state.invalid.then_some("Enter a valid number."));
-
-    let (field_rect, box_response, message) = ui
+    let (field_rect, box_response, response, changed, submitted, invalid) = ui
         .scope(|ui| {
             ui.spacing_mut().item_spacing.y = t.space[1];
             let sense = if off { Sense::hover() } else { Sense::CLICK };
-            let (rect, box_response) = ui.allocate_exact_size(Vec2::new(width, height), sense);
-            let message = effective_error.or(input.help).map(|m| {
-                let ink = if effective_error.is_some() {
+            let (field_rect, box_response) =
+                ui.allocate_exact_size(Vec2::new(width, height), sense);
+
+            let bg_slot = ui.painter().add(Shape::Noop);
+            let hovered = !off && ui.rect_contains_pointer(field_rect);
+
+            // Stepper rects sit along the trailing edge; clicks do not add extra Tab stops.
+            let stepper_rect = Rect::from_min_max(
+                Pos2::new(
+                    (field_rect.right() - STEPPER_W).max(field_rect.left()),
+                    field_rect.top(),
+                ),
+                field_rect.max,
+            );
+            let mid_y = field_rect.center().y;
+            let inc_rect =
+                Rect::from_min_max(stepper_rect.min, Pos2::new(stepper_rect.right(), mid_y));
+            let dec_rect =
+                Rect::from_min_max(Pos2::new(stepper_rect.left(), mid_y), stepper_rect.max);
+
+            let step_sense = if off { Sense::hover() } else { Sense::CLICK };
+            let inc_r = ui.interact(inc_rect, edit_id.with("inc"), step_sense);
+            let dec_r = ui.interact(dec_rect, edit_id.with("dec"), step_sense);
+            inc_r.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::WidgetType::Button, !off, "Increase")
+            });
+            dec_r.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::WidgetType::Button, !off, "Decrease")
+            });
+
+            let mut stepped_by = 0.0;
+            if !off && inc_r.clicked() {
+                stepped_by = step_amt;
+            } else if !off && dec_r.clicked() {
+                stepped_by = -step_amt;
+            }
+            if stepped_by != 0.0 {
+                let next = clamp_value(*input.value + stepped_by, input.min, input.max);
+                if (next - *input.value).abs() > 1e-12 {
+                    *input.value = next;
+                    changed = true;
+                }
+                state.draft = format_value(*input.value, input.decimals);
+                state.last_value = *input.value;
+                state.invalid = false;
+            }
+
+            let mono_font = FontId::new(UI_SIZE, FontFamily::Monospace);
+            let row_h = ui.fonts_mut(|f| f.row_height(&mono_font));
+            let row_top = field_rect.center().y - row_h * 0.5;
+
+            let unit_galley = input
+                .unit
+                .map(|u| layout_line(ui, u, UI_SIZE, c(sem.text.muted), f32::INFINITY));
+
+            let left = field_rect.left() + pad;
+            let mut right = (stepper_rect.left() - gap).max(left);
+            if let Some(g) = &unit_galley {
+                let x = (right - g.size().x).max(left);
+                ui.painter()
+                    .galley(Pos2::new(x, row_top), g.clone(), c(sem.text.muted));
+                right = (x - gap).max(left);
+            }
+
+            let edit_rect = Rect::from_min_max(
+                Pos2::new(left, row_top),
+                Pos2::new(right, field_rect.center().y + row_h * 0.5),
+            );
+            let text_ink = if off {
+                c(sem.text.disabled)
+            } else {
+                c(sem.text.primary)
+            };
+            let edit = TextEdit::singleline(&mut state.draft)
+                .id(edit_id)
+                .font(mono_font)
+                .frame(egui::Frame::NONE)
+                .margin(Margin::ZERO)
+                .text_color(text_ink)
+                .interactive(!off)
+                .desired_width(edit_rect.width());
+
+            let mut child = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(edit_rect)
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
+            {
+                let v = child.visuals_mut();
+                v.text_cursor.stroke.color = c(sem.editor.caret);
+                v.selection.bg_fill = c(sem.editor.selection);
+            }
+            let mut response = child.add_sized(edit_rect.size(), edit);
+            response.rect = field_rect;
+
+            if !off && box_response.clicked() && !inc_r.clicked() && !dec_r.clicked() {
+                response.request_focus();
+            }
+
+            if response.changed() {
+                let trimmed = state.draft.trim().replace(',', "");
+                if let Ok(parsed) = trimmed.parse::<f64>() {
+                    if parsed.is_finite() {
+                        let clamped = clamp_value(parsed, input.min, input.max);
+                        if (clamped - *input.value).abs() > 1e-12 {
+                            *input.value = clamped;
+                            changed = true;
+                        }
+                        state.last_value = *input.value;
+                        state.invalid = false;
+                    } else {
+                        state.invalid = true;
+                    }
+                } else {
+                    state.invalid = true;
+                }
+            }
+
+            let focused = !off && response.has_focus();
+            if focused {
+                ui.ctx().memory_mut(|m| {
+                    m.set_focus_lock_filter(
+                        response.id,
+                        egui::EventFilter {
+                            horizontal_arrows: true,
+                            vertical_arrows: true,
+                            ..Default::default()
+                        },
+                    );
+                });
+            }
+            let submitted = !off
+                && (response.lost_focus() || focused)
+                && ui.input(|i| i.key_pressed(Key::Enter));
+            if (submitted || response.lost_focus()) && !state.invalid {
+                state.draft = format_value(*input.value, input.decimals);
+                state.last_value = *input.value;
+            }
+
+            let has_error = input.error.is_some() || state.invalid;
+            let final_error = input
+                .error
+                .or(state.invalid.then_some("Enter a valid number."));
+
+            ui.ctx().accesskit_node_builder(response.id, |node| {
+                if let Some(name) = input.accessible_name {
+                    node.set_label(name);
+                }
+                if off {
+                    node.set_disabled();
+                }
+                if let Some(err) = final_error {
+                    node.set_description(err);
+                }
+            });
+
+            // Paint sunken box, bottom rule / focus / error ring, and stepper buttons.
+            if ui.is_rect_visible(field_rect) {
+                let corners = CornerRadius {
+                    nw: radius,
+                    ne: radius,
+                    sw: 0,
+                    se: 0,
+                };
+                let fill = c(sem.surfaces.sunken);
+                ui.painter()
+                    .set(bg_slot, Shape::rect_filled(field_rect, corners, fill));
+
+                let hover_id = Id::new(("num_field_hover", response.id));
+                let hover_t = if !off && !focused && !has_error {
+                    animate_eased(
+                        ui.ctx(),
+                        hover_id,
+                        if hovered { 1.0 } else { 0.0 },
+                        DURATION_MICRO_S,
+                        settings.reduced_motion,
+                    )
+                    .0
+                } else {
+                    clear_transition(ui.ctx(), hover_id);
+                    0.0
+                };
+
+                let danger = c(sem.role(Role::Danger).border.base);
+                let painter = ui.painter();
+
+                // Stepper divider and chevron buttons.
+                painter.vline(
+                    stepper_rect.left(),
+                    field_rect.y_range().shrink(2.0),
+                    Stroke::new(HAIRLINE, c(sem.borders.subtle)),
+                );
+                painter.hline(
+                    stepper_rect.x_range().shrink(2.0),
+                    mid_y,
+                    Stroke::new(HAIRLINE, c(sem.borders.subtle)),
+                );
+
+                for (btn_rect, btn_r, icon_name) in [
+                    (inc_rect, &inc_r, "chevron-up"),
+                    (dec_rect, &dec_r, "chevron-down"),
+                ] {
+                    if !off && btn_r.hovered() {
+                        painter.rect_filled(
+                            btn_rect.shrink(1.0),
+                            CornerRadius::same(2),
+                            c(sem.role(Role::Neutral).background.hover),
+                        );
+                    }
+                    let icon_ink = if off {
+                        c(sem.text.disabled)
+                    } else if btn_r.hovered() {
+                        c(sem.text.primary)
+                    } else {
+                        c(sem.text.muted)
+                    };
+                    if let Some(icon) = Icon::by_name(icon_name) {
+                        let r = Rect::from_center_size(btn_rect.center(), Vec2::splat(10.0));
+                        icon.paint(painter, r, icon_ink);
+                    }
+                }
+
+                if has_error && focused {
+                    ring_corners_in(ui, field_rect, corners, danger);
+                } else {
+                    let (rule_h, rule_ink) = if off {
+                        (HAIRLINE, c(sem.role(Role::Neutral).border.disabled))
+                    } else if has_error {
+                        (meridian_design::focus::RING_WIDTH, danger)
+                    } else if focused {
+                        (meridian_design::focus::RING_WIDTH, c(sem.borders.focus))
+                    } else {
+                        (
+                            HAIRLINE,
+                            lerp_color(c(sem.borders.control), c(sem.text.primary), hover_t),
+                        )
+                    };
+                    let foot = Rect::from_min_max(
+                        Pos2::new(field_rect.left(), field_rect.bottom() - rule_h),
+                        field_rect.max,
+                    );
+                    painter.rect_filled(foot, meridian_design::radius::NONE, rule_ink);
+                }
+            }
+
+            // Lay out and paint the message AFTER steppers and TextEdit update
+            // `state.invalid` so error appearance and recovery stay coherent on
+            // the same frame.
+            if let Some(m) = final_error.or(input.help) {
+                let ink = if final_error.is_some() {
                     let red = if dark { RED_DARK } else { RED_LIGHT };
                     c(red[10])
                 } else {
@@ -276,254 +519,24 @@ pub fn number_input<S: Hash + std::fmt::Debug>(
                 let galley = layout_line(ui, m, t.label_size, ink, width);
                 let (r, _) = ui
                     .allocate_exact_size(galley.size().max(Vec2::new(width, 0.0)), Sense::hover());
-                (r, galley)
-            });
-            (rect, box_response, message)
+                if ui.is_rect_visible(r) {
+                    ui.painter().galley(r.min, galley, Color32::PLACEHOLDER);
+                }
+            }
+
+            let invalid = state.invalid;
+            (
+                field_rect,
+                box_response,
+                response,
+                changed,
+                submitted,
+                invalid,
+            )
         })
         .inner;
+    let _ = (field_rect, box_response);
 
-    let bg_slot = ui.painter().add(Shape::Noop);
-    let hovered = !off && ui.rect_contains_pointer(field_rect);
-
-    // Stepper rects sit along the trailing edge; clicks do not add extra Tab stops.
-    let stepper_rect = Rect::from_min_max(
-        Pos2::new(
-            (field_rect.right() - STEPPER_W).max(field_rect.left()),
-            field_rect.top(),
-        ),
-        field_rect.max,
-    );
-    let mid_y = field_rect.center().y;
-    let inc_rect = Rect::from_min_max(stepper_rect.min, Pos2::new(stepper_rect.right(), mid_y));
-    let dec_rect = Rect::from_min_max(Pos2::new(stepper_rect.left(), mid_y), stepper_rect.max);
-
-    let step_sense = if off { Sense::hover() } else { Sense::CLICK };
-    let inc_r = ui.interact(inc_rect, edit_id.with("inc"), step_sense);
-    let dec_r = ui.interact(dec_rect, edit_id.with("dec"), step_sense);
-    inc_r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, !off, "Increase"));
-    dec_r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, !off, "Decrease"));
-
-    let mut stepped_by = 0.0;
-    if !off && inc_r.clicked() {
-        stepped_by = step_amt;
-    } else if !off && dec_r.clicked() {
-        stepped_by = -step_amt;
-    }
-    if stepped_by != 0.0 {
-        let next = clamp_value(*input.value + stepped_by, input.min, input.max);
-        if (next - *input.value).abs() > 1e-12 {
-            *input.value = next;
-            changed = true;
-        }
-        state.draft = format_value(*input.value, input.decimals);
-        state.last_value = *input.value;
-        state.invalid = false;
-    }
-
-    let mono_font = FontId::new(UI_SIZE, FontFamily::Monospace);
-    let row_h = ui.fonts_mut(|f| f.row_height(&mono_font));
-    let row_top = field_rect.center().y - row_h * 0.5;
-
-    let unit_galley = input
-        .unit
-        .map(|u| layout_line(ui, u, UI_SIZE, c(sem.text.muted), f32::INFINITY));
-
-    let left = field_rect.left() + pad;
-    let mut right = (stepper_rect.left() - gap).max(left);
-    if let Some(g) = &unit_galley {
-        let x = (right - g.size().x).max(left);
-        ui.painter()
-            .galley(Pos2::new(x, row_top), g.clone(), c(sem.text.muted));
-        right = (x - gap).max(left);
-    }
-
-    let edit_rect = Rect::from_min_max(
-        Pos2::new(left, row_top),
-        Pos2::new(right, field_rect.center().y + row_h * 0.5),
-    );
-    let text_ink = if off {
-        c(sem.text.disabled)
-    } else {
-        c(sem.text.primary)
-    };
-    let edit = TextEdit::singleline(&mut state.draft)
-        .id(edit_id)
-        .font(mono_font)
-        .frame(egui::Frame::NONE)
-        .margin(Margin::ZERO)
-        .text_color(text_ink)
-        .interactive(!off)
-        .desired_width(edit_rect.width());
-
-    let mut child = ui.new_child(
-        UiBuilder::new()
-            .max_rect(edit_rect)
-            .layout(Layout::left_to_right(Align::Center)),
-    );
-    {
-        let v = child.visuals_mut();
-        v.text_cursor.stroke.color = c(sem.editor.caret);
-        v.selection.bg_fill = c(sem.editor.selection);
-    }
-    let mut response = child.add_sized(edit_rect.size(), edit);
-    response.rect = field_rect;
-
-    if !off && box_response.clicked() && !inc_r.clicked() && !dec_r.clicked() {
-        response.request_focus();
-    }
-
-    if response.changed() {
-        let trimmed = state.draft.trim().replace(',', "");
-        if let Ok(parsed) = trimmed.parse::<f64>() {
-            if parsed.is_finite() {
-                let clamped = clamp_value(parsed, input.min, input.max);
-                if (clamped - *input.value).abs() > 1e-12 {
-                    *input.value = clamped;
-                    changed = true;
-                }
-                state.last_value = *input.value;
-                state.invalid = false;
-            } else {
-                state.invalid = true;
-            }
-        } else {
-            state.invalid = true;
-        }
-    }
-
-    let focused = !off && response.has_focus();
-    if focused {
-        ui.ctx().memory_mut(|m| {
-            m.set_focus_lock_filter(
-                response.id,
-                egui::EventFilter {
-                    horizontal_arrows: true,
-                    vertical_arrows: true,
-                    ..Default::default()
-                },
-            );
-        });
-    }
-    let submitted =
-        !off && (response.lost_focus() || focused) && ui.input(|i| i.key_pressed(Key::Enter));
-    if (submitted || response.lost_focus()) && !state.invalid {
-        state.draft = format_value(*input.value, input.decimals);
-        state.last_value = *input.value;
-    }
-
-    let has_error = input.error.is_some() || state.invalid;
-    let final_error = input
-        .error
-        .or(state.invalid.then_some("Enter a valid number."));
-
-    ui.ctx().accesskit_node_builder(response.id, |node| {
-        if let Some(name) = input.accessible_name {
-            node.set_label(name);
-        }
-        if off {
-            node.set_disabled();
-        }
-        if let Some(err) = final_error {
-            node.set_description(err);
-        }
-    });
-
-    // Paint sunken box, bottom rule / focus / error ring, and stepper buttons.
-    if ui.is_rect_visible(field_rect) {
-        let corners = CornerRadius {
-            nw: radius,
-            ne: radius,
-            sw: 0,
-            se: 0,
-        };
-        let fill = c(sem.surfaces.sunken);
-        ui.painter()
-            .set(bg_slot, Shape::rect_filled(field_rect, corners, fill));
-
-        let hover_id = Id::new(("num_field_hover", response.id));
-        let hover_t = if !off && !focused && !has_error {
-            animate_eased(
-                ui.ctx(),
-                hover_id,
-                if hovered { 1.0 } else { 0.0 },
-                DURATION_MICRO_S,
-                settings.reduced_motion,
-            )
-            .0
-        } else {
-            clear_transition(ui.ctx(), hover_id);
-            0.0
-        };
-
-        let danger = c(sem.role(Role::Danger).border.base);
-        let painter = ui.painter();
-
-        // Stepper divider and chevron buttons.
-        painter.vline(
-            stepper_rect.left(),
-            field_rect.y_range().shrink(2.0),
-            Stroke::new(HAIRLINE, c(sem.borders.subtle)),
-        );
-        painter.hline(
-            stepper_rect.x_range().shrink(2.0),
-            mid_y,
-            Stroke::new(HAIRLINE, c(sem.borders.subtle)),
-        );
-
-        for (btn_rect, btn_r, icon_name) in [
-            (inc_rect, &inc_r, "chevron-up"),
-            (dec_rect, &dec_r, "chevron-down"),
-        ] {
-            if !off && btn_r.hovered() {
-                painter.rect_filled(
-                    btn_rect.shrink(1.0),
-                    CornerRadius::same(2),
-                    c(sem.role(Role::Neutral).background.hover),
-                );
-            }
-            let icon_ink = if off {
-                c(sem.text.disabled)
-            } else if btn_r.hovered() {
-                c(sem.text.primary)
-            } else {
-                c(sem.text.muted)
-            };
-            if let Some(icon) = Icon::by_name(icon_name) {
-                let r = Rect::from_center_size(btn_rect.center(), Vec2::splat(10.0));
-                icon.paint(painter, r, icon_ink);
-            }
-        }
-
-        if has_error && focused {
-            ring_corners_in(ui, field_rect, corners, danger);
-        } else {
-            let (rule_h, rule_ink) = if off {
-                (HAIRLINE, c(sem.role(Role::Neutral).border.disabled))
-            } else if has_error {
-                (meridian_design::focus::RING_WIDTH, danger)
-            } else if focused {
-                (meridian_design::focus::RING_WIDTH, c(sem.borders.focus))
-            } else {
-                (
-                    HAIRLINE,
-                    lerp_color(c(sem.borders.control), c(sem.text.primary), hover_t),
-                )
-            };
-            let foot = Rect::from_min_max(
-                Pos2::new(field_rect.left(), field_rect.bottom() - rule_h),
-                field_rect.max,
-            );
-            painter.rect_filled(foot, meridian_design::radius::NONE, rule_ink);
-        }
-    }
-
-    if let Some((r, galley)) = message {
-        if ui.is_rect_visible(r) {
-            ui.painter().galley(r.min, galley, Color32::PLACEHOLDER);
-        }
-    }
-
-    let invalid = state.invalid;
     ui.ctx().data_mut(|d| d.insert_temp(state_key, state));
 
     NumberInputResponse {

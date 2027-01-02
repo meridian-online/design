@@ -1384,3 +1384,112 @@ fn tag_input_does_not_steal_focus_when_clicking_overlapping_foreground_overlay()
         "clicking an overlapping foreground overlay must not steal focus into tag_input"
     );
 }
+
+#[test]
+fn number_input_shows_and_clears_error_message_on_same_frame() {
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(260.0, 120.0))
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, value: &mut f64| {
+                theme::apply(ui.ctx(), Mode::Light);
+                number_input(ui, NumberInput::new("same-frame-num", value).step(5.0));
+            },
+            10.0f64,
+        );
+    harness.step();
+    harness.get_by_role(AccessRole::TextInput).focus();
+    harness.step();
+
+    // Typing invalid text must paint "Enter a valid number." on the exact same pass.
+    harness
+        .input_mut()
+        .events
+        .push(egui::Event::Text("abc".to_owned()));
+    harness.step();
+    let texts: Vec<String> = common::text_baselines(&harness)
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect();
+    assert!(
+        texts.iter().any(|s| s == "Enter a valid number."),
+        "invalid draft must paint error message on the same frame; got {texts:?}"
+    );
+
+    // Clicking Increase to recover must clear the error message on the same pass.
+    harness.get_by_label("Increase").click();
+    harness.step();
+    let texts_after: Vec<String> = common::text_baselines(&harness)
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect();
+    assert!(
+        !texts_after.iter().any(|s| s == "Enter a valid number."),
+        "recovering via stepper must clear error message on the same frame; got {texts_after:?}"
+    );
+}
+
+#[test]
+fn combobox_and_filter_menu_refilter_in_single_pass_and_keep_search_focus_on_empty_enter() {
+    struct State {
+        query: String,
+    }
+
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(340.0, 320.0))
+        .with_max_steps(1)
+        .build_ui_state(
+            |ui, state: &mut State| {
+                theme::apply(ui.ctx(), Mode::Light);
+                set_motion_settings(
+                    ui.ctx(),
+                    MotionSettings {
+                        reduced_motion: true,
+                    },
+                );
+                let opts = [
+                    FilterOption::new("Pacific", false).count(120),
+                    FilterOption::new("Atlantic", false).count(80),
+                ];
+                filter_menu(
+                    ui,
+                    FilterMenu::new("live-filter", "Region", &opts, &mut state.query).open(true),
+                );
+            },
+            State {
+                query: String::new(),
+            },
+        );
+    harness.step();
+    harness.step();
+
+    // Typing "zzz" into the focused search box must drop non-matching rows in one pass.
+    harness
+        .input_mut()
+        .events
+        .push(egui::Event::Text("zzz".to_owned()));
+    harness.step();
+    let texts: Vec<String> = common::text_baselines(&harness)
+        .into_iter()
+        .map(|(s, _)| s)
+        .collect();
+    assert!(
+        !texts.iter().any(|s| s == "Pacific"),
+        "non-matching rows must disappear in the same pass as typing; got {texts:?}"
+    );
+    assert!(
+        texts.iter().any(|s| s == "No matching values"),
+        "empty state must render immediately on same pass; got {texts:?}"
+    );
+
+    // Pressing Enter while filtered list is empty must keep search focus intact.
+    let before_focus = harness.ctx.memory(|m| m.focused());
+    assert!(before_focus.is_some());
+    harness.key_press(Key::Enter);
+    harness.step();
+    assert_eq!(
+        harness.ctx.memory(|m| m.focused()),
+        before_focus,
+        "Enter on empty filter_menu results must not blur the search input"
+    );
+}

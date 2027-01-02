@@ -177,14 +177,16 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
     let height = if config.dense { CHROME_SM } else { CHROME_MD };
     let trigger_w = ui.available_width().clamp(110.0, 180.0);
 
-    let q_lower = config.query.trim().to_lowercase();
-    let filtered: Vec<usize> = config
-        .options
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| q_lower.is_empty() || o.label.to_lowercase().contains(&q_lower))
-        .map(|(i, _)| i)
-        .collect();
+    let mut filtered: Vec<usize> = {
+        let q_lower = config.query.trim().to_lowercase();
+        config
+            .options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| q_lower.is_empty() || o.label.to_lowercase().contains(&q_lower))
+            .map(|(i, _)| i)
+            .collect()
+    };
 
     let was_open = ctx
         .data(|d| d.get_temp::<bool>(was_open_key))
@@ -209,24 +211,28 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
             .data(|d| d.get_temp::<usize>(cursor_key))
             .filter(|&i| i < len)
             .unwrap_or(0);
-        if len > 0 {
-            let mut commit = false;
-            ctx.input_mut(|i| {
-                if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
+        let mut commit = false;
+        ctx.input_mut(|i| {
+            if i.consume_key(Modifiers::NONE, Key::ArrowDown) {
+                if len > 0 {
                     cursor = (cursor + 1) % len;
-                } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
-                    cursor = (cursor + len - 1) % len;
-                } else if i.consume_key(Modifiers::NONE, Key::Home) {
-                    cursor = 0;
-                } else if i.consume_key(Modifiers::NONE, Key::End) {
-                    cursor = len - 1;
-                } else if i.consume_key(Modifiers::NONE, Key::Enter) {
-                    commit = true;
                 }
-            });
-            if commit {
-                toggled = Some(filtered[cursor]);
+            } else if i.consume_key(Modifiers::NONE, Key::ArrowUp) {
+                if len > 0 {
+                    cursor = (cursor + len - 1) % len;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::Home) {
+                cursor = 0;
+            } else if i.consume_key(Modifiers::NONE, Key::End) {
+                if len > 0 {
+                    cursor = len - 1;
+                }
+            } else if i.consume_key(Modifiers::NONE, Key::Enter) {
+                commit = true;
             }
+        });
+        if commit && len > 0 {
+            toggled = Some(filtered[cursor]);
         }
         ctx.data_mut(|d| d.insert_temp(cursor_key, cursor));
     }
@@ -273,7 +279,8 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
         }
     }
 
-    if open && (!was_open || opened_this_frame) {
+    let take_search_focus = open && (!was_open || opened_this_frame);
+    if take_search_focus {
         clear_transition(&ctx, reveal_id);
         reset_row_highlight(&ctx, glow_id);
         ctx.data_mut(|d| d.insert_temp(cursor_key, 0usize));
@@ -315,7 +322,7 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
         frame.stroke.color = scale_alpha(frame.stroke.color, reveal_t);
 
         let inner_w = (popup_w - 2.0 * t.surface_ring - 2.0 * t.list_inset).max(160.0);
-        let cursor = ctx.data(|d| d.get_temp::<usize>(cursor_key)).unwrap_or(0);
+        let mut cursor = ctx.data(|d| d.get_temp::<usize>(cursor_key)).unwrap_or(0);
 
         let area = egui::Area::new(area_id)
             .order(Order::Foreground)
@@ -361,7 +368,13 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
                             .hint_text(config.search_placeholder)
                             .text_color(c(sem.text.primary)),
                     );
-                    if search_r.has_focus() {
+                    if take_search_focus {
+                        // Re-request after drawing `TextEdit`: on a new Area's
+                        // first sizing pass egui disables widgets and drops an
+                        // earlier focus request (see `query_line_taking_focus`).
+                        edit_ui.ctx().memory_mut(|m| m.request_focus(search_id));
+                    }
+                    if search_r.has_focus() || take_search_focus {
                         edit_ui.ctx().memory_mut(|m| {
                             m.set_focus_lock_filter(
                                 search_id,
@@ -372,6 +385,22 @@ pub fn filter_menu<S: Hash + std::fmt::Debug>(
                                 },
                             );
                         });
+                    }
+                    // Re-filter on the same frame the user types so rows update
+                    // immediately without waiting for another pass.
+                    if search_r.changed() {
+                        let q_now = config.query.trim().to_lowercase();
+                        filtered = config
+                            .options
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, o)| {
+                                q_now.is_empty() || o.label.to_lowercase().contains(&q_now)
+                            })
+                            .map(|(i, _)| i)
+                            .collect();
+                        cursor = 0;
+                        ui.ctx().data_mut(|d| d.insert_temp(cursor_key, cursor));
                     }
 
                     // Top hairline.

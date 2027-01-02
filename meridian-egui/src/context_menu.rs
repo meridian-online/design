@@ -263,8 +263,11 @@ pub fn context_menu<S: Hash + std::fmt::Debug>(
                     // Register the non-pointer focus handle so egui preserves
                     // focus and arrow-key locking on `focus_id` across frames.
                     let _ = ui.interact(Rect::NOTHING, focus_id, Sense::focusable_noninteractive());
+                    if opened_this_frame {
+                        ui.ctx().memory_mut(|m| m.request_focus(focus_id));
+                    }
                     ui.ctx().memory_mut(|m| {
-                        if m.has_focus(focus_id) {
+                        if m.has_focus(focus_id) || opened_this_frame {
                             m.set_focus_lock_filter(
                                 focus_id,
                                 egui::EventFilter {
