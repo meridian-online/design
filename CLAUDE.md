@@ -17,7 +17,7 @@ If you are about to hard-code a colour, a radius, a control height, a duration o
 | `components/` | `file-just-opened.html`, one whole screen in both themes for judging the shared values together, and the component sheet: one hand-written HTML page that draws each `meridian-egui` component in every state, in both themes, over the emitted `tokens.css`, with the ruling on each look recorded on it. It is the reference a component is built and reviewed against. It reads `tokens.css` and the bundled fonts by relative path and restates neither. |
 | `motion/` | The offline, dependency-free Python generator for brand motion, plus preview and measurement pages. It emits **into `meridian-design/brand/motion/`** — ADR 0012's home — in both formats, reading the mark from `brand/` and every colour from `tokens.css` rather than copying either. `motion/output/` is untracked scratch for schemes that lost. |
 | `reference/` | Generated reference material, never hand-written. `tokens.md` today — every token, both themes, and every contrast ratio a gate defends. The published file *is* the pin; `reference/README.md` carries the regeneration ritual and what each gate holds. |
-| `scripts/` | Repo scripts and gates that are not Rust tests: the brand-motion pin, `build-pages.py` (which assembles the published evidence site and refuses to publish a dangling reference), and `build-fonts-woff2.py` (which emits lossless WOFF2 copies beside `meridian-design/fonts/*.ttf`). |
+| `scripts/` | Repo scripts and gates that are not Rust tests: the brand-motion pin, `build-pages.py` (which assembles the published evidence site and refuses to publish a dangling reference), and `build-fonts-woff2.py` (the offline script that emits lossless WOFF2 copies beside `meridian-design/fonts/*.ttf`). |
 | `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `LICENSE` | The public face, the guide for outside contributors, the sequence of work, and the MIT grant. |
 
 Toolchain is pinned by `rust-toolchain.toml` (1.95.0). CI: `.github/workflows/ci.yml`.
@@ -51,7 +51,6 @@ Every downstream artefact is generated from the crate and pinned byte-for-byte b
 | `brand/motion/form{,_dark}.svg` | `motion/svg_form.py`, from the Lottie above | the same two | the same command |
 | `brand/motion/lockup{,_dark}.json` | `motion/build_lockup.py` | the same two | `cd motion && python3 build_lockup.py` |
 | `brand/motion/lockup{,_dark}.svg` | `motion/svg_form.py`, from the Lottie above | the same two | the same command |
-| `fonts/*.woff2` | `scripts/build-fonts-woff2.py`, losslessly from `fonts/*.ttf` | `tests/conformance.rs` (WOFF2 header and 1-to-1 TTF pairing) + `build-fonts-woff2.py --check` | `uv run scripts/build-fonts-woff2.py` |
 
 The desktop app is themed through the `meridian-egui` adapter (ADR 0011), not a JSON theme artefact; the gpui-component `ThemeConfig` emitter was retired once that shell cut over to egui, so `tokens.css` is the only token artefact a *consumer* takes. `reference/tokens.md` is the second emitter and has no consuming repository — its reader is a person. It is generated all the same, and from `tokens_css` rather than from the token modules, because a hand-written reference is right on the day it is written and silently wrong afterwards.
 
@@ -63,6 +62,7 @@ Rules:
 - **A snapshot only catches a change, never a missing one.** `conformance.rs` carries extra structural tests for exactly this reason — an emitter that restates a token as a literal instead of reading its module makes editing that token a silent no-op, and a snapshot pinned against the emitter's own output cannot notice. When you add an emitter, add the test that proves it *reads* the tokens.
 - Palette maths is gated by `tests/palette_gate.rs` and chrome contrast by `tests/chrome_gate.rs` — both built on `src/validate.rs`, never approved by eye.
 - The `validation/*.mts` scripts are an offline, reproducible pipeline; their output is committed into the crate, never computed at build time (ADR 0007).
+- `scripts/build-fonts-woff2.py` is an offline, reproducible emitter for the lossless WOFF2 copies beside `meridian-design/fonts/*.ttf` (`uv run scripts/build-fonts-woff2.py` to regenerate, `--check` locally for byte equality and OpenType table round-trip verification). CI does not run that script; it gates the committed WOFF2 files structurally through `tests/conformance.rs` (48-byte WOFF2 header fields against each paired TTF and 1-to-1 directory/export pairing).
 
 Run the crate's gates from `meridian-design/`: `cargo build` and `cargo test`.
 
