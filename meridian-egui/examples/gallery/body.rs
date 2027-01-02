@@ -17,16 +17,18 @@ use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
 use meridian_egui::{
-    align, button, distribution_bar, icons, key_chip, key_tip, line_tabs, list_row, loading,
-    menu_item, menu_separator, overlay_frame, query_line, ribbon_row, ribbon_tabs,
-    row_highlight_scope, run_status, section, segmented, set_motion_settings, step_mark, step_row,
-    teaching_message, text_field, theme, tooltip_for_action, vertical_tab, widgets, Anchor, Bars,
-    Button, Callout, CalloutTone, DistributionBar, Fold, Gutter, LineTabs, ListRow, Loading,
-    MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings, Notification,
-    NotificationAction, NotificationId, NotificationLayer, Picker, PickerDelegate, PickerOutcome,
-    PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus, Section, Segmented,
-    SegmentedOption, Severity, StepEntry, StepMark, StepRow, TabPick, TextField, ThinMark,
-    Timeline, Toast, ToastLayer, VerticalTab, Weight,
+    align, button, distribution_bar, floating_panel, hover_card, icons, key_chip, key_tip,
+    line_tabs, list_row, loading, menu_item, menu_separator, number_ticker, overlay_frame,
+    query_line, ribbon_row, ribbon_tabs, row_highlight_scope, run_status, scroll_area, section,
+    segmented, set_motion_settings, splitter, step_mark, step_row, teaching_message, text_field,
+    theme, tooltip, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout,
+    CalloutTone, DistributionBar, FloatingPanel, Fold, Gutter, HoverCard, LineTabs, ListRow,
+    Loading, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings, Notification,
+    NotificationAction, NotificationId, NotificationLayer, NumberTicker, Picker, PickerDelegate,
+    PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus,
+    ScrollArea, Section, Segmented, SegmentedOption, Severity, Splitter, StepEntry, StepMark,
+    StepRow, TabPick, TextField, ThinMark, Timeline, Toast, ToastLayer, Tooltip, VerticalTab,
+    Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -61,6 +63,9 @@ pub struct GalleryState {
     toasts: ToastLayer,
     modal: bool,
     sheet_modal: bool,
+    split_width: f32,
+    hover_card_open: bool,
+    ticker_rows: f64,
 }
 
 impl Default for GalleryState {
@@ -98,6 +103,9 @@ impl Default for GalleryState {
             toasts: ToastLayer::new(),
             modal: false,
             sheet_modal: false,
+            split_width: 140.0,
+            hover_card_open: false,
+            ticker_rows: 19_028.0,
         }
     }
 }
@@ -267,7 +275,7 @@ fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) 
 
 /// The names [`show_part`] takes, one for each component page of the published
 /// site (`components/pages.toml`).
-pub const PARTS: [&str; 22] = [
+pub const PARTS: [&str; 28] = [
     "button",
     "segmented",
     "menu-item",
@@ -290,6 +298,12 @@ pub const PARTS: [&str; 22] = [
     "notification",
     "popover",
     "modal",
+    "floating-panel",
+    "splitter",
+    "scroll-area",
+    "tooltip",
+    "hover-card",
+    "number-ticker",
 ];
 
 /// Draw one component's part of the gallery, without the gallery's own heading.
@@ -326,6 +340,12 @@ pub fn show_part(ui: &mut egui::Ui, state: &mut GalleryState, part: &str) -> boo
         "notification" => notices(ui, state),
         "popover" => popovers(ui, state),
         "modal" => modals(ui, state),
+        "floating-panel" => floating_panels(ui),
+        "splitter" => splitters(ui, state),
+        "scroll-area" => scroll_areas(ui),
+        "tooltip" => tooltips(ui),
+        "hover-card" => hover_cards(ui, state),
+        "number-ticker" => number_tickers(ui, state),
         _ => return false,
     }
     raised(ui, state);
@@ -448,6 +468,17 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
         "the Meridian mark forming, in place of a spinner",
     );
     loadings(ui);
+    heading(
+        ui,
+        "15 · Floating panels, splitters, overlays, and counters",
+        "lifted rails, resize handles, reduced-motion scrollbars, tooltips, hover cards and tickers",
+    );
+    floating_panels(ui);
+    splitters(ui, state);
+    scroll_areas(ui);
+    tooltips(ui);
+    hover_cards(ui, state);
+    number_tickers(ui, state);
     heading(ui, "On the frame", "hover and press the quiet buttons");
     on_frame(ui);
     heading(
@@ -541,12 +572,12 @@ fn pane_headers(ui: &mut egui::Ui) {
             align::align_scope(ui, "gallery-pane-fields", |ui| {
                 widgets::field_row(
                     ui,
-                    "address",
+                    "Address",
                     "example/things",
                     Some("where it lives"),
                     true,
                 );
-                widgets::field_row(ui, "rows", "19,028", None, false);
+                widgets::field_row(ui, "Rows", "19,028", None, false);
             });
         });
     });
@@ -1174,11 +1205,11 @@ fn sections(ui: &mut egui::Ui, state: &mut GalleryState) {
                 let r = section(
                     ui,
                     Section::new("Parameters", state.sections[2]).count(2),
-                    |ui| fields(ui, "gallery-parameters", &[("bins", "12")]),
+                    |ui| fields(ui, "gallery-parameters", &[("Bins", "12")]),
                 );
                 state.sections[2] ^= r.toggled;
                 let r = section(ui, Section::new("Step", state.sections[3]), |ui| {
-                    fields(ui, "gallery-step", &[("name", "ranking")])
+                    fields(ui, "gallery-step", &[("Name", "ranking")])
                 });
                 state.sections[3] ^= r.toggled;
             },
@@ -1781,6 +1812,191 @@ fn loadings(ui: &mut egui::Ui) {
         figure(ui, 260.0, "large, with less motion asked for", |ui| {
             loading(ui, Loading::new("Reading the file").large().still(true));
         });
+    });
+}
+
+/// 15 · Floating panel.
+fn floating_panels(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            280.0,
+            "floating sidebar rail (14px radius, 12px inset)",
+            |ui| {
+                floating_panel(ui, FloatingPanel::new(), |ui| {
+                    ui.label(RichText::new("Recent Protocols").strong());
+                    ui.label(
+                        RichText::new("earthquakes_2024 · 3 tables")
+                            .small()
+                            .color(muted(ui)),
+                    );
+                    ui.label(
+                        RichText::new("census_naics · 19,028 rows")
+                            .small()
+                            .color(muted(ui)),
+                    );
+                });
+            },
+        );
+    });
+}
+
+/// 15 · Splitter.
+fn splitters(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            320.0,
+            "drag, press arrows when focused, or double-click to reset",
+            |ui| {
+                ui.allocate_ui(egui::vec2(320.0, 96.0), |ui| {
+                    ui.horizontal(|ui| {
+                        ui.allocate_ui(egui::vec2(state.split_width, 96.0), |ui| {
+                            floating_panel(ui, FloatingPanel::new().outer_inset(false), |ui| {
+                                ui.label(format!("Sidebar ({:.0} px)", state.split_width));
+                            });
+                        });
+                        splitter(
+                            ui,
+                            Splitter::new(140.0)
+                                .bounds(96.0, 220.0)
+                                .accessible_name("Resize sidebar"),
+                            &mut state.split_width,
+                        );
+                        ui.label(RichText::new("Canvas").small().color(muted(ui)));
+                    });
+                });
+            },
+        );
+    });
+}
+
+/// 15 · Scroll area.
+fn scroll_areas(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            260.0,
+            "quiet floating scrollbar; honours reduced motion",
+            |ui| {
+                floating_panel(ui, FloatingPanel::new().outer_inset(false), |ui| {
+                    scroll_area(
+                        ui,
+                        ScrollArea::vertical()
+                            .id_salt("gallery-scroll-area")
+                            .max_height(110.0),
+                        |ui| {
+                            for (name, kind) in [
+                                ("install_count", "whole number"),
+                                ("growth_30d", "decimal"),
+                                ("package_name", "words"),
+                                ("updated_at", "date"),
+                                ("category", "words"),
+                                ("region", "place"),
+                                ("score", "decimal"),
+                                ("active", "yes / no"),
+                            ] {
+                                widgets::field_row(ui, name, kind, None, false);
+                            }
+                        },
+                    );
+                });
+            },
+        );
+    });
+}
+
+/// 15 · Tooltip.
+fn tooltips(ui: &mut egui::Ui) {
+    figures(ui, |ui| {
+        figure(ui, 260.0, "hover or focus to show; Esc dismisses", |ui| {
+            ui.horizontal(|ui| {
+                let run = button(
+                    ui,
+                    Button::new("Run")
+                        .icon(&icons::PLAYER_PLAY)
+                        .weight(Weight::Primary),
+                )
+                .response;
+                tooltip(ui, &run, Tooltip::new("Run the Protocol").keystroke("⌘↩"));
+
+                let refresh = button(
+                    ui,
+                    Button::icon_only(&icons::REFRESH, "Refresh").weight(Weight::Quiet),
+                )
+                .response;
+                tooltip(ui, &refresh, Tooltip::new("Refresh sources"));
+            });
+        });
+    });
+}
+
+/// 15 · Hover card.
+fn hover_cards(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            280.0,
+            "hover, focus, or click to toggle; Esc dismisses",
+            |ui| {
+                let trigger = button(ui, Button::new("install_count").weight(Weight::Quiet));
+                if trigger.clicked {
+                    state.hover_card_open = !state.hover_card_open;
+                }
+                let card = if state.hover_card_open {
+                    HoverCard::new("install_count")
+                        .subtitle("whole number · 19,028 rows")
+                        .open(true)
+                } else {
+                    HoverCard::new("install_count").subtitle("whole number · 19,028 rows")
+                };
+                let r = hover_card(ui, &trigger.response, card, |ui| {
+                    ui.label("412 missing values (2.2%). Range 0 to 12,000.");
+                });
+                if r.dismissed {
+                    state.hover_card_open = false;
+                }
+            },
+        );
+    });
+}
+
+/// 15 · Number ticker.
+fn number_tickers(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            320.0,
+            "320 ms ease-out counter; snaps on reduced motion",
+            |ui| {
+                ui.horizontal(|ui| {
+                    number_ticker(
+                        ui,
+                        "gallery-rows",
+                        NumberTicker::new(state.ticker_rows)
+                            .suffix(" rows")
+                            .strong(true),
+                    );
+                    ui.add_space(ui.tokens().space[4]);
+                    number_ticker(
+                        ui,
+                        "gallery-pct",
+                        NumberTicker::new(98.4)
+                            .decimals(1)
+                            .suffix("%")
+                            .monospace(true),
+                    );
+                    ui.add_space(ui.tokens().space[4]);
+                    if button(ui, Button::new("Filter").dense()).clicked {
+                        state.ticker_rows = if (state.ticker_rows - 19_028.0).abs() < 1.0 {
+                            1_204.0
+                        } else {
+                            19_028.0
+                        };
+                    }
+                });
+            },
+        );
     });
 }
 

@@ -101,9 +101,8 @@ fn keycap_face(rect: Rect) -> Rect {
 /// bottom band: a rect only as tall as the foot would clamp its corners to half
 /// its height and poke out of the box's outline. It covers the hairline's
 /// bottom run.
-fn paint_keycap(ui: &egui::Ui, rect: Rect, ink: KeyInk) {
+fn paint_keycap_on(painter: &egui::Painter, ui: &egui::Ui, rect: Rect, ink: KeyInk) {
     let sem = semantic(ui.visuals().dark_mode);
-    let painter = ui.painter();
     let corner = CornerRadius::same(radius::CHIP.round() as u8);
     let (face, rule, foot) = match ink {
         KeyInk::Plain | KeyInk::Dimmed => (
@@ -263,15 +262,28 @@ pub(crate) fn control_key_rect(ui: &egui::Ui, control: Rect, size: Vec2) -> Rect
 /// Paint a keycap of [`key_size`] in `rect`: the box, then the keystroke centred
 /// on its face, placed on the glyphs it inks ([`optically_centred_galley_top`]).
 pub(crate) fn paint_key(ui: &egui::Ui, rect: Rect, keystroke: &str, size: KeySize, ink: KeyInk) {
+    paint_key_on(ui.painter(), ui, rect, keystroke, size, ink);
+}
+
+/// Like [`paint_key`], painting onto an explicit `painter` (for pointer-transparent
+/// overlay layers such as tooltips that do not register an `egui::Area`).
+pub(crate) fn paint_key_on(
+    painter: &egui::Painter,
+    ui: &egui::Ui,
+    rect: Rect,
+    keystroke: &str,
+    size: KeySize,
+    ink: KeyInk,
+) {
     let galley = chip_galley(ui, keystroke, ink);
-    paint_keycap(ui, rect, ink);
+    paint_keycap_on(painter, ui, rect, ink);
     let face = keycap_face(rect);
     let pad_x = match size {
         KeySize::Row => ui.tokens().chip_padding_x,
         KeySize::Control => ui.tokens().space[2],
     };
     let top = optically_centred_galley_top(&galley, face.center().y);
-    ui.painter().galley(
+    painter.galley(
         egui::pos2(face.min.x + pad_x, top),
         galley,
         chip_ink(ui, ink),
