@@ -53,13 +53,17 @@ pub use icons::Icon;
 // the token system.
 pub mod button;
 pub mod callout;
+pub mod checkbox;
+pub mod context_menu;
 pub mod distribution;
+pub mod filter_menu;
 pub mod floating_panel;
 pub mod key_chip;
 pub mod list_row;
 pub mod loading;
 pub mod menu;
 pub mod notify;
+pub mod number_input;
 pub mod number_ticker;
 pub mod overlay;
 pub mod picker;
@@ -70,16 +74,23 @@ pub mod run_status;
 pub mod scroll_area;
 pub mod section;
 pub mod segmented;
+pub mod select;
 pub mod splitter;
 pub mod step_row;
+pub mod switch;
 pub mod tabs;
+pub mod tag_input;
 pub mod text_field;
+pub mod toggle_group;
 pub mod tooltip;
 pub mod vertical_tab;
 
 pub use button::{button, Button, ButtonResponse, Weight};
 pub use callout::{Callout, CalloutTone};
+pub use checkbox::{checkbox, CheckState, Checkbox, CheckboxResponse};
+pub use context_menu::{context_menu, ContextMenu, ContextMenuEntry, ContextMenuResponse};
 pub use distribution::{distribution_bar, Bars, DistributionBar, DistributionResponse};
+pub use filter_menu::{filter_menu, FilterMenu, FilterMenuResponse, FilterOption};
 pub use floating_panel::{floating_panel, FloatingPanel, FloatingPanelResponse};
 pub use key_chip::{key_chip, key_chip_with, tooltip_for_action, KeyInk, KeySize};
 pub use list_row::{list_row, ListRow, ListRowResponse, RowHeight, RowState};
@@ -89,6 +100,7 @@ pub use notify::{
     Notification, NotificationAction, NotificationActionClick, NotificationId, NotificationLayer,
     NotificationLayerResponse, Severity, Toast, ToastLayer,
 };
+pub use number_input::{number_input, NumberInput, NumberInputResponse};
 pub use number_ticker::{number_ticker, NumberTicker, NumberTickerResponse};
 pub use overlay::{
     card_frame, overlay_frame, ModalChrome, ModalLayer, ModalLayerResponse, ModalWidth,
@@ -106,12 +118,18 @@ pub use run_status::{run_status, teaching_message, RunStatus};
 pub use scroll_area::{scroll_area, ScrollArea, ScrollAreaResponse, ScrollAxis};
 pub use section::{section, Section, SectionResponse};
 pub use segmented::{segmented, Segmented, SegmentedOption, SegmentedResponse};
+pub use select::{
+    combobox, select, Combobox, ComboboxResponse, Select, SelectOption, SelectResponse,
+};
 pub use splitter::{splitter, Splitter, SplitterAxis, SplitterResponse};
 pub use step_row::{
     step_mark, step_row, Fold, Gutter, StepEntry, StepMark, StepRow, StepRowResponse, ThinMark,
     Timeline,
 };
+pub use switch::{switch, Switch, SwitchResponse};
 pub use tabs::{line_tabs, LineTabs, LineTabsResponse};
+pub use tag_input::{tag_input, TagInput, TagInputResponse, TagItem};
 pub use text_field::{text_field, TextField, TextFieldResponse};
+pub use toggle_group::{toggle_group, ToggleGroup, ToggleGroupResponse, ToggleItem};
 pub use tooltip::{hover_card, tooltip, HoverCard, HoverCardResponse, Tooltip};
 pub use vertical_tab::{vertical_tab, VerticalTab, VerticalTabResponse};

@@ -27,6 +27,7 @@ const MARGIN: i8 = 16;
 fn room(part: &str) -> f32 {
     match part {
         "modal" | "notification" => 360.0,
+        "select" | "combobox" | "filter-menu" | "context-menu" => 260.0,
         "hover-card" => 220.0,
         "tooltip" => 140.0,
         _ => 0.0,

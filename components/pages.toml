@@ -19,11 +19,11 @@
 
 [[group]]
 title = "Act"
-slugs = ["button", "menu-item", "ribbon", "keycap"]
+slugs = ["button", "menu-item", "context-menu", "ribbon", "keycap"]
 
 [[group]]
 title = "Type and choose"
-slugs = ["text-field", "query-line", "picker", "segmented"]
+slugs = ["text-field", "query-line", "picker", "segmented", "switch", "checkbox", "select", "combobox", "filter-menu", "tag-input", "toggle-group", "number-input"]
 
 [[group]]
 title = "Move around"
@@ -617,3 +617,181 @@ access = [
 ]
 related = ["status-pill", "run-status", "distribution-bar"]
 # Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "switch"
+title = "Switch"
+summary = "A binary toggle on a 36 x 20 px pill track that takes effect immediately."
+items = ["switch"]
+use = [
+  "Preferences and live view toggles whose effect happens at once without a Save button.",
+  "Independent on/off settings stacked in an inspector or preferences pane.",
+]
+avoid = [
+  "Choices that wait for form submission or need an indeterminate state; use a checkbox.",
+  "Choosing between two named modes; use a segmented control.",
+]
+access = [
+  "Announced as a switch with its toggled state; Space and Enter toggle while focused.",
+  "Snaps on frame zero under reduced motion and stops requesting repaints once settled.",
+]
+related = ["checkbox", "segmented", "toggle-group"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "checkbox"
+title = "Checkbox"
+summary = "A 16 x 16 px selection box supporting unchecked, checked, and indeterminate states."
+items = ["checkbox"]
+use = [
+  "Multi-select rows, filter values, and form options that can be combined independently.",
+  "Parent group controls that need an indeterminate dash when only some children are selected.",
+]
+avoid = [
+  "Immediate live settings; use a switch.",
+  "Mutually exclusive choices; use a segmented control or select.",
+]
+access = [
+  "Announced as a checkbox with false, true, or mixed state.",
+  "Unavailable checkboxes stay in place, take no keyboard focus, and expose their reason as a description.",
+]
+related = ["switch", "filter-menu", "combobox"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "select"
+title = "Select"
+summary = "An anchored single-select dropdown with concentric 4 px menu inset, roving arrow navigation, and Escape focus return."
+items = ["select"]
+use = [
+  "Choosing one value from four or more mutually exclusive options in a compact control.",
+  "Encoding selectors, aggregate functions, and fixed preference choices.",
+]
+avoid = [
+  "Two or three always-visible views; use a segmented control.",
+  "Long lists that need filtering or multi-selection; use a combobox.",
+]
+access = [
+  "One Tab stop while closed; ArrowDown, ArrowUp, Enter, or Space opens the list.",
+  "Pressing Esc closes the list without committing and restores keyboard focus directly to the trigger.",
+]
+related = ["combobox", "filter-menu", "popover"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "combobox"
+title = "Combobox"
+summary = "A searchable single- or multi-select dropdown with live filtering, roving arrows, and strict Escape focus return."
+items = ["combobox"]
+use = [
+  "Choosing one or several columns, tags, or datasets from a list long enough to filter by typing.",
+  "Replacing ad-hoc search popups where the selected value stays visible on the trigger.",
+]
+avoid = [
+  "Short fixed lists of three to six items; use a select.",
+  "Global command or file jumping; use a picker.",
+]
+access = [
+  "Opening focuses the search box while ArrowDown, ArrowUp, Home, and End rove across matching rows.",
+  "Pressing Esc dismisses the popover and returns keyboard focus to the trigger.",
+]
+related = ["select", "filter-menu", "picker"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "filter-menu"
+title = "Filter menu"
+summary = "A composed column and table filter popover with search, checkable values, tabular count badges, and Clear all."
+items = ["filter_menu"]
+use = [
+  "Filtering table columns or datasets by one or more categorical values while seeing row counts.",
+  "Surfaces that need live search, multi-check toggles, and a one-click Clear all action.",
+]
+avoid = [
+  "Picking a single value without counts or clearing; use a select or combobox.",
+  "Displaying already-active filters inline on a toolbar; pair it with a tag input.",
+]
+access = [
+  "ArrowDown, ArrowUp, Home, and End rove across matching values; Enter toggles without closing.",
+  "Pressing Esc closes the menu and restores keyboard focus directly to the filter trigger.",
+]
+related = ["combobox", "tag-input", "checkbox"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "tag-input"
+title = "Tag input"
+summary = "Removable active filter chips with Backspace removal and an inline input to add new tags."
+items = ["tag_input"]
+use = [
+  "Showing active filters or criteria that can be dismissed one at a time or appended inline.",
+  "Compact filter bars where chips wrap cleanly without pushing surrounding controls off screen.",
+]
+avoid = [
+  "Static status labels that cannot be removed; use a status pill.",
+  "Choosing from a large fixed vocabulary; pair with a combobox or filter menu.",
+]
+access = [
+  "The inline input is one Tab stop; Backspace on an empty draft removes the last removable chip.",
+  "Each removable chip's close button carries an explicit Remove label for assistive technology.",
+]
+related = ["filter-menu", "text-field", "status-pill"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "toggle-group"
+title = "Toggle group"
+summary = "A compact single- or multi-option icon and label toggle strip inside one roving Tab stop."
+items = ["toggle_group"]
+use = [
+  "Chart mark toggles, alignment options, and compact view filters sitting inside a toolbar or inspector.",
+  "Multi-select toggle strips where zero, one, or several items can be active together.",
+]
+avoid = [
+  "Always-mutually-exclusive activity switchers with keycaps; use a segmented control.",
+  "One-shot commands that do not stay pressed; use buttons.",
+]
+access = [
+  "One Tab stop for the whole strip; ArrowLeft, ArrowRight, Home, and End rove across available items.",
+  "Each item publishes its pressed toggle state; unavailable items skip focus and keep their reason.",
+]
+related = ["segmented", "button", "switch"]
+# Website capture added once meridian.online ships this component.
+
+[[page]]
+slug = "number-input"
+title = "Number input"
+summary = "A tabular-figure numeric field with optional unit suffix, stepper buttons, arrow-key stepping, and inline validation."
+items = ["number_input"]
+use = [
+  "Numeric parameters such as histogram bins, row limits, intervals, and thresholds with clear bounds.",
+  "Fields where keyboard arrow stepping and fixed-width digit alignment prevent jitter.",
+]
+avoid = [
+  "Free-form text or identifiers; use a text field.",
+  "Read-only animated row counts; use a number ticker.",
+]
+access = [
+  "One Tab stop on the numeric input; ArrowUp and ArrowDown step (Shift multiplies by 10), clamped to min and max.",
+  "Invalid drafts trigger an inline danger rule and publish the error as the field's accessibility description.",
+]
+related = ["text-field", "number-ticker", "splitter"]
+
+[[page]]
+slug = "context-menu"
+title = "Context menu"
+summary = "A pointer-anchored menu built on concentric 4 px inset menu_item rows with roving arrow navigation and Escape focus return."
+items = ["context_menu"]
+use = [
+  "Secondary-click or Shift+F10 commands scoped to a table column, graph node, or list row.",
+  "Keeping row-level actions close to the pointer without crowding the canvas with buttons.",
+]
+avoid = [
+  "Primary menus anchored to a visible toolbar button; use a Popover with menu items.",
+  "Confirmations or forms that require an answer; use a modal.",
+]
+access = [
+  "Opens on secondary click or Shift+F10 while focused; ArrowDown, ArrowUp, Home, and End rove over items while skipping separators.",
+  "Pressing Esc closes the menu and restores keyboard focus directly to the target control.",
+]
+related = ["menu-item", "popover", "filter-menu"]

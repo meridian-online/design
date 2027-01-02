@@ -96,6 +96,10 @@ impl<'a> MenuItem<'a> {
         self.cursor = cursor;
         self
     }
+
+    pub(crate) fn is_unavailable(&self) -> bool {
+        self.reason.is_some()
+    }
 }
 
 /// What [`menu_item`] hands back.

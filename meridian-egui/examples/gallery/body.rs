@@ -17,18 +17,21 @@ use meridian_design::semantic::semantic;
 use meridian_design::spacing::{BAND_HEIGHT, ROW_GRID};
 use meridian_design::Role;
 use meridian_egui::{
-    align, button, distribution_bar, floating_panel, hover_card, icons, key_chip, key_tip,
-    line_tabs, list_row, loading, menu_item, menu_separator, number_ticker, overlay_frame,
-    query_line, ribbon_row, ribbon_tabs, row_highlight_scope, run_status, scroll_area, section,
-    segmented, set_motion_settings, splitter, step_mark, step_row, teaching_message, text_field,
-    theme, tooltip, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button, Callout,
-    CalloutTone, DistributionBar, FloatingPanel, Fold, Gutter, HoverCard, LineTabs, ListRow,
-    Loading, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings, Notification,
-    NotificationAction, NotificationId, NotificationLayer, NumberTicker, Picker, PickerDelegate,
-    PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs, RowHeight, RunStatus,
-    ScrollArea, Section, Segmented, SegmentedOption, Severity, Splitter, StepEntry, StepMark,
-    StepRow, TabPick, TextField, ThinMark, Timeline, Toast, ToastLayer, Tooltip, VerticalTab,
-    Weight,
+    align, button, checkbox, combobox, context_menu, distribution_bar, filter_menu, floating_panel,
+    hover_card, icons, key_chip, key_tip, line_tabs, list_row, loading, menu_item, menu_separator,
+    number_input, number_ticker, overlay_frame, query_line, ribbon_row, ribbon_tabs,
+    row_highlight_scope, run_status, scroll_area, section, segmented, select, set_motion_settings,
+    splitter, step_mark, step_row, switch, tag_input, teaching_message, text_field, theme,
+    toggle_group, tooltip, tooltip_for_action, vertical_tab, widgets, Anchor, Bars, Button,
+    Callout, CalloutTone, CheckState, Checkbox, Combobox, ContextMenu, ContextMenuEntry,
+    DistributionBar, FilterMenu, FilterOption, FloatingPanel, Fold, Gutter, HoverCard, LineTabs,
+    ListRow, Loading, MenuItem, MeridianUi, ModalChrome, ModalLayer, Mode, MotionSettings,
+    Notification, NotificationAction, NotificationId, NotificationLayer, NumberInput, NumberTicker,
+    Picker, PickerDelegate, PickerOutcome, PickerRow, Popover, RibbonRow, RibbonTab, RibbonTabs,
+    RowHeight, RunStatus, ScrollArea, Section, Segmented, SegmentedOption, Select, SelectOption,
+    Severity, Splitter, StepEntry, StepMark, StepRow, Switch, TabPick, TagInput, TagItem,
+    TextField, ThinMark, Timeline, Toast, ToastLayer, ToggleGroup, ToggleItem, Tooltip,
+    VerticalTab, Weight,
 };
 
 /// Everything the gallery's live parts hold between frames. The components
@@ -66,6 +69,21 @@ pub struct GalleryState {
     split_width: f32,
     hover_card_open: bool,
     ticker_rows: f64,
+    switch_on: bool,
+    check_state: CheckState,
+    select_open: bool,
+    select_choice: Option<usize>,
+    combo_open: bool,
+    combo_query: String,
+    combo_picks: Vec<usize>,
+    filter_open: bool,
+    filter_query: String,
+    filter_checked: [bool; 3],
+    tags: Vec<String>,
+    tag_draft: String,
+    toggle_marks: [bool; 3],
+    bins_value: f64,
+    ctx_open_at: Option<egui::Pos2>,
 }
 
 impl Default for GalleryState {
@@ -106,6 +124,21 @@ impl Default for GalleryState {
             split_width: 140.0,
             hover_card_open: false,
             ticker_rows: 19_028.0,
+            switch_on: true,
+            check_state: CheckState::Indeterminate,
+            select_open: false,
+            select_choice: Some(1),
+            combo_open: false,
+            combo_query: String::new(),
+            combo_picks: vec![0, 1],
+            filter_open: false,
+            filter_query: String::new(),
+            filter_checked: [true, true, false],
+            tags: vec!["mag >= 4.5".to_owned(), "depth < 70".to_owned()],
+            tag_draft: String::new(),
+            toggle_marks: [true, false, false],
+            bins_value: 20.0,
+            ctx_open_at: None,
         }
     }
 }
@@ -275,7 +308,7 @@ fn status_band(ui: &mut egui::Ui, width: f32, body: impl FnOnce(&mut egui::Ui)) 
 
 /// The names [`show_part`] takes, one for each component page of the published
 /// site (`components/pages.toml`).
-pub const PARTS: [&str; 28] = [
+pub const PARTS: [&str; 37] = [
     "button",
     "segmented",
     "menu-item",
@@ -304,6 +337,15 @@ pub const PARTS: [&str; 28] = [
     "tooltip",
     "hover-card",
     "number-ticker",
+    "switch",
+    "checkbox",
+    "select",
+    "combobox",
+    "filter-menu",
+    "tag-input",
+    "toggle-group",
+    "number-input",
+    "context-menu",
 ];
 
 /// Draw one component's part of the gallery, without the gallery's own heading.
@@ -346,6 +388,15 @@ pub fn show_part(ui: &mut egui::Ui, state: &mut GalleryState, part: &str) -> boo
         "tooltip" => tooltips(ui),
         "hover-card" => hover_cards(ui, state),
         "number-ticker" => number_tickers(ui, state),
+        "switch" => switches(ui, state),
+        "checkbox" => checkboxes(ui, state),
+        "select" => selects(ui, state),
+        "combobox" => comboboxes(ui, state),
+        "filter-menu" => filter_menus(ui, state),
+        "tag-input" => tag_inputs(ui, state),
+        "toggle-group" => toggle_groups(ui, state),
+        "number-input" => number_inputs(ui, state),
+        "context-menu" => context_menus(ui, state),
         _ => return false,
     }
     raised(ui, state);
@@ -479,6 +530,20 @@ pub fn show(ui: &mut egui::Ui, state: &mut GalleryState) {
     tooltips(ui);
     hover_cards(ui, state);
     number_tickers(ui, state);
+    heading(
+        ui,
+        "16 · Everyday controls",
+        "switches, checkboxes, selects, comboboxes, filter menus, tag inputs, toggle groups, numeric inputs and context menus",
+    );
+    switches(ui, state);
+    checkboxes(ui, state);
+    selects(ui, state);
+    comboboxes(ui, state);
+    filter_menus(ui, state);
+    tag_inputs(ui, state);
+    toggle_groups(ui, state);
+    number_inputs(ui, state);
+    context_menus(ui, state);
     heading(ui, "On the frame", "hover and press the quiet buttons");
     on_frame(ui);
     heading(
@@ -1995,6 +2060,265 @@ fn number_tickers(ui: &mut egui::Ui, state: &mut GalleryState) {
                         };
                     }
                 });
+            },
+        );
+    });
+}
+
+/// 16 · Switch.
+fn switches(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            260.0,
+            "live toggle, eases smoothly or snaps on reduced motion",
+            |ui| {
+                let r = switch(ui, Switch::new(state.switch_on).label("Auto-run on save"));
+                if r.changed {
+                    state.switch_on = r.checked;
+                }
+                switch(
+                    ui,
+                    Switch::new(false)
+                        .label("Read-only Protocol")
+                        .unavailable("This Protocol is read-only."),
+                );
+            },
+        );
+    });
+}
+
+/// 16 · Checkbox.
+fn checkboxes(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            260.0,
+            "unchecked, checked, and indeterminate states",
+            |ui| {
+                let r = checkbox(
+                    ui,
+                    Checkbox::new(state.check_state).label("Include missing rows"),
+                );
+                if r.changed {
+                    state.check_state = r.state;
+                }
+                checkbox(
+                    ui,
+                    Checkbox::new(CheckState::Checked)
+                        .label("Locked column")
+                        .unavailable("Primary key columns cannot be hidden."),
+                );
+            },
+        );
+    });
+}
+
+/// 16 · Select.
+fn selects(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            240.0,
+            "click or press arrows to open; Esc returns focus to trigger",
+            |ui| {
+                let opts = [
+                    SelectOption::new("Count"),
+                    SelectOption::new("Sum"),
+                    SelectOption::new("Median"),
+                    SelectOption::new("Standard deviation"),
+                ];
+                let r = select(
+                    ui,
+                    Select::new("gallery-select", &opts, state.select_choice)
+                        .open(state.select_open)
+                        .accessible_name("Aggregate"),
+                );
+                state.select_open = r.open;
+                if let Some(pick) = r.changed {
+                    state.select_choice = Some(pick);
+                }
+            },
+        );
+    });
+}
+
+/// 16 · Combobox.
+fn comboboxes(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            260.0,
+            "searchable multi-select; type to filter, Enter toggles, Esc closes",
+            |ui| {
+                let opts = [
+                    SelectOption::new("magnitude"),
+                    SelectOption::new("depth_km"),
+                    SelectOption::new("region_name"),
+                    SelectOption::new("recorded_at"),
+                ];
+                let r = combobox(
+                    ui,
+                    Combobox::new("gallery-combo", &opts, &mut state.combo_query)
+                        .selected_many(&state.combo_picks)
+                        .open(state.combo_open)
+                        .accessible_name("Columns"),
+                );
+                state.combo_open = r.open;
+                if let Some(idx) = r.changed {
+                    if let Some(pos) = state.combo_picks.iter().position(|&v| v == idx) {
+                        state.combo_picks.remove(pos);
+                    } else {
+                        state.combo_picks.push(idx);
+                    }
+                }
+            },
+        );
+    });
+}
+
+/// 16 · Filter menu.
+fn filter_menus(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            260.0,
+            "search, checkable values with tabular counts, and Clear all",
+            |ui| {
+                let opts = [
+                    FilterOption::new("Pacific", state.filter_checked[0]).count(1_204),
+                    FilterOption::new("Atlantic", state.filter_checked[1]).count(384),
+                    FilterOption::new("Indian", state.filter_checked[2]).count(192),
+                ];
+                let r = filter_menu(
+                    ui,
+                    FilterMenu::new("gallery-filter", "Region", &opts, &mut state.filter_query)
+                        .open(state.filter_open),
+                );
+                state.filter_open = r.open;
+                if let Some(i) = r.toggled {
+                    state.filter_checked[i] = !state.filter_checked[i];
+                }
+                if r.cleared {
+                    state.filter_checked = [false; 3];
+                }
+            },
+        );
+    });
+}
+
+/// 16 · Tag input.
+fn tag_inputs(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            340.0,
+            "type and press Enter to add, Backspace on empty removes last chip",
+            |ui| {
+                let items: Vec<TagItem<'_>> = state
+                    .tags
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| {
+                        let item = TagItem::new(s.as_str());
+                        if i % 2 == 1 {
+                            item.neutral()
+                        } else {
+                            item
+                        }
+                    })
+                    .collect();
+                let r = tag_input(
+                    ui,
+                    TagInput::new("gallery-tags", &items, &mut state.tag_draft)
+                        .placeholder("+ Add filter…")
+                        .accessible_name("Active filters"),
+                );
+                if let Some(idx) = r.removed {
+                    state.tags.remove(idx);
+                }
+                if let Some(added) = r.added {
+                    state.tags.push(added);
+                    state.tag_draft.clear();
+                }
+            },
+        );
+    });
+}
+
+/// 16 · Toggle group.
+fn toggle_groups(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            280.0,
+            "single Tab stop; arrows rove across items, Space toggles",
+            |ui| {
+                let items = [
+                    ToggleItem::new("Bar", state.toggle_marks[0]).icon(&icons::CHART_BAR),
+                    ToggleItem::new("Line", state.toggle_marks[1]).icon(&icons::CHART_LINE),
+                    ToggleItem::new("Dots", state.toggle_marks[2]).icon(&icons::CHART_DOTS),
+                ];
+                let r = toggle_group(ui, ToggleGroup::new(&items).accessible_name("Chart marks"));
+                if let Some(idx) = r.toggled {
+                    state.toggle_marks[idx] = !state.toggle_marks[idx];
+                }
+            },
+        );
+    });
+}
+
+/// 16 · Number input.
+fn number_inputs(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            220.0,
+            "tabular monospaced digits, unit suffix, steppers, and ArrowUp/Down",
+            |ui| {
+                number_input(
+                    ui,
+                    NumberInput::new("gallery-bins", &mut state.bins_value)
+                        .min(5.0)
+                        .max(100.0)
+                        .step(5.0)
+                        .unit("bins")
+                        .help("Between 5 and 100 bins.")
+                        .accessible_name("Histogram bins"),
+                );
+            },
+        );
+    });
+}
+
+/// 16 · Context menu.
+fn context_menus(ui: &mut egui::Ui, state: &mut GalleryState) {
+    figures(ui, |ui| {
+        figure(
+            ui,
+            280.0,
+            "right-click or press Shift+F10 on the trigger; Esc returns focus",
+            |ui| {
+                let trigger = button(ui, Button::new("magnitude · right-click or click"));
+                if trigger.clicked {
+                    state.ctx_open_at = if state.ctx_open_at.is_some() {
+                        None
+                    } else {
+                        Some(trigger.response.rect.left_bottom())
+                    };
+                }
+                let entries = [
+                    ContextMenuEntry::item(MenuItem::new("Sort ascending").keystroke("↑")),
+                    ContextMenuEntry::item(MenuItem::new("Filter values…")),
+                    ContextMenuEntry::separator(),
+                    ContextMenuEntry::item(MenuItem::new("Hide column")),
+                ];
+                let r = context_menu(
+                    ui,
+                    &trigger.response,
+                    ContextMenu::new("gallery-ctx", &entries).open_at(state.ctx_open_at),
+                );
+                state.ctx_open_at = r.open_at;
             },
         );
     });
